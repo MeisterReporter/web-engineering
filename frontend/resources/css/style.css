@@ -16,11 +16,19 @@
 /* Borders */
 
 @utility pixel-border {
-    box-shadow: -4px 0 0 var(--color-line-hi), 4px 0 0 var(--color-line-hi), 0 -4px 0 var(--color-line-hi), 0 4px 0 var(--color-line-hi);
+    box-shadow:
+        -4px 0 0 var(--color-line-hi),
+        4px 0 0 var(--color-line-hi),
+        0 -4px 0 var(--color-line-hi),
+        0 4px 0 var(--color-line-hi);
 }
 
 @utility pixel-border-hi {
-    box-shadow: -4px 0 0 var(--color-bus), 4px 0 0 var(--color-bus), 0 -4px 0 var(--color-bus), 0 4px 0 var(--color-bus);
+    box-shadow:
+        -4px 0 0 var(--color-bus),
+        4px 0 0 var(--color-bus),
+        0 -4px 0 var(--color-bus),
+        0 4px 0 var(--color-bus);
 }
 
 /* Normal Style */
@@ -40,7 +48,8 @@ button:has(span:not(.tooltip-text)) {
     overflow: clip;
 
     /* Border with hard drop shadows */
-    filter: drop-shadow(0.25rem 0 0 var(--edge)) drop-shadow(-0.25rem 0 0 var(--edge)) drop-shadow(0 0.25rem 0 var(--edge)) drop-shadow(0 -0.25rem 0 var(--edge));
+    filter: drop-shadow(0.25rem 0 0 var(--edge)) drop-shadow(-0.25rem 0 0 var(--edge))
+        drop-shadow(0 0.25rem 0 var(--edge)) drop-shadow(0 -0.25rem 0 var(--edge));
 }
 
 button.bus {
@@ -77,19 +86,27 @@ button > span:not(.tooltip-text) {
 button > span:not(.tooltip-text)::after {
     --shine: rgba(255, 255, 255, 0.5);
     --width: 24px;
-    content: '';
+    content: "";
     position: absolute;
     top: 0;
     bottom: 0;
     left: calc(var(--width) * -1);
     width: var(--width);
     pointer-events: none;
-    background: /* dithered left edge */ conic-gradient(var(--shine) 25%, transparent 0 50%, var(--shine) 0 75%, transparent 0) 0 0 / 8px 8px repeat-y,
+    background: /* dithered left edge */
+        conic-gradient(var(--shine) 25%, transparent 0 50%, var(--shine) 0 75%, transparent 0) 0 0 / 8px 8px repeat-y,
         /* solid core */ linear-gradient(var(--shine), var(--shine)) 8px 0 / 8px 100% no-repeat,
-        /* dithered right edge */ conic-gradient(transparent 25%, var(--shine) 0 50%, transparent 0 75%, var(--shine) 0) 16px 0 / 8px 8px repeat-y;
+        /* dithered right edge */ conic-gradient(transparent 25%, var(--shine) 0 50%, transparent 0 75%, var(--shine) 0)
+            16px 0 / 8px 8px repeat-y;
     background-repeat: repeat-y, no-repeat, repeat-y;
-    background-size: 8px 8px, 8px 100%, 8px 8px;
-    background-position: 0 0, 8px 0, 16px 0;
+    background-size:
+        8px 8px,
+        8px 100%,
+        8px 8px;
+    background-position:
+        0 0,
+        8px 0,
+        16px 0;
     opacity: 0;
 }
 
@@ -127,10 +144,27 @@ button:has(span:not(.tooltip-text)):active > span {
 button.rounded > span {
     /* Pixelated Rounded Edges */
     clip-path: polygon(
-            0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0,
-            calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px,
-            100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%,
-            8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px));
+        0 8px,
+        4px 8px,
+        4px 4px,
+        8px 4px,
+        8px 0,
+        calc(100% - 8px) 0,
+        calc(100% - 8px) 4px,
+        calc(100% - 4px) 4px,
+        calc(100% - 4px) 8px,
+        100% 8px,
+        100% calc(100% - 8px),
+        calc(100% - 4px) calc(100% - 8px),
+        calc(100% - 4px) calc(100% - 4px),
+        calc(100% - 8px) calc(100% - 4px),
+        calc(100% - 8px) 100%,
+        8px 100%,
+        8px calc(100% - 4px),
+        4px calc(100% - 4px),
+        4px calc(100% - 8px),
+        0 calc(100% - 8px)
+    );
 }
 
 /* Animated */

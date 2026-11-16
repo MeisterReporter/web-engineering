@@ -2,26 +2,26 @@
 
 @theme {
     /* Colors */
-    --color-bg: #0B0D17;
+    --color-bg: #0b0d17;
     --color-bg-raised: #101528;
-    --color-panel: #141A2B;
-    --color-panel-alt: #1C2540;
-    --color-line: #2C3A63;
-    --color-line-hi: #4A5D96;
-    --color-black: #05060C;
-    --color-ink: #E8ECFF;
-    --color-mute: #A9B4E0;
-    --color-bus: #FFBF3C;
-    --color-bus-dark: #C98A1C;
-    --color-train: #4AA8FF;
-    --color-train-dark: #2F6FB5;
-    --color-plane: #E8ECFF;
-    --color-plane-dark: #8C97C2;
-    --color-win: #5BE8C4;
-    --color-lose: #E8534A;
+    --color-panel: #141a2b;
+    --color-panel-alt: #1c2540;
+    --color-line: #2c3a63;
+    --color-line-hi: #4a5d96;
+    --color-black: #05060c;
+    --color-ink: #e8ecff;
+    --color-mute: #a9b4e0;
+    --color-bus: #ffbf3c;
+    --color-bus-dark: #c98a1c;
+    --color-train: #4aa8ff;
+    --color-train-dark: #2f6fb5;
+    --color-plane: #e8ecff;
+    --color-plane-dark: #8c97c2;
+    --color-win: #5be8c4;
+    --color-lose: #e8534a;
 
     /* Font */
-    --font-pixel: 'Silkscreen', ui-monospace, monospace;
+    --font-pixel: "Silkscreen", ui-monospace, monospace;
 
     /* Font sizes (with matching line heights) */
     --text-hero: 64px;
@@ -40,8 +40,12 @@
     --text-hero-sm--line-height: 40px;
 
     /* Hard pixel shadows (notched border + drop shadow) */
-    --shadow-pixel: -4px 0 0 var(--color-line), 4px 0 0 var(--color-line), 0 -4px 0 var(--color-line), 0 4px 0 var(--color-line), 12px 12px 0 0 var(--color-black);
-    --shadow-pixel-hi: -4px 0 0 var(--color-bus), 4px 0 0 var(--color-bus), 0 -4px 0 var(--color-bus), 0 4px 0 var(--color-bus), 16px 16px 0 0 var(--color-black);
+    --shadow-pixel:
+        -4px 0 0 var(--color-line), 4px 0 0 var(--color-line), 0 -4px 0 var(--color-line), 0 4px 0 var(--color-line),
+        12px 12px 0 0 var(--color-black);
+    --shadow-pixel-hi:
+        -4px 0 0 var(--color-bus), 4px 0 0 var(--color-bus), 0 -4px 0 var(--color-bus), 0 4px 0 var(--color-bus),
+        16px 16px 0 0 var(--color-black);
 }
 
 /* Base: dark pixel look without font smoothing */

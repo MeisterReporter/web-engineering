@@ -6,7 +6,6 @@
  * @property {number} a - Alpha channel, 0..1.
  */
 
-
 /**
  * Creates a function that evaluates a linear gradient at arbitrary points.
  *
@@ -31,10 +30,13 @@ export function createLinearGradient({start, angleDeg, colors, width, height}) {
     const dx = Math.sin(theta);
     const dy = -Math.cos(theta);
 
-    const corners = [[0, 0], [width, 0], [0, height], [width, height]];
-    const length = Math.max(
-        ...corners.map(([cx, cy]) => (cx - start.x) * dx + (cy - start.y) * dy)
-    );
+    const corners = [
+        [0, 0],
+        [width, 0],
+        [0, height],
+        [width, height],
+    ];
+    const length = Math.max(...corners.map(([cx, cy]) => (cx - start.x) * dx + (cy - start.y) * dy));
 
     const stops = colors.map(({r, g, b, a}) => ({
         r: (r / 255) * a,
@@ -98,7 +100,7 @@ export const HEX_COLOR_PATTERN = /^#?([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
  * hexToRgba('ff880080');  // { r: 255, g: 136, b: 0, a: 0.5019607843137255 }
  */
 export function hexToRgba(hex) {
-    if (typeof hex !== 'string') {
+    if (typeof hex !== "string") {
         throw new TypeError(`Expected a string, received ${typeof hex}.`);
     }
 
@@ -111,7 +113,7 @@ export function hexToRgba(hex) {
 
     // Expand shorthand notation (RGB / RGBA) to full form (RRGGBB / RRGGBBAA).
     if (digits.length <= 4) {
-        digits = Array.from(digits, (c) => c + c).join('');
+        digits = Array.from(digits, (c) => c + c).join("");
     }
 
     const channel = (start) => parseInt(digits.slice(start, start + 2), 16);
@@ -149,8 +151,7 @@ export function startFrameLoop(frames, fps, show) {
 export function getImageSize(src) {
     return new Promise((resolve, reject) => {
         const img = new Image();
-        img.onload = () =>
-            resolve({ width: img.naturalWidth, height: img.naturalHeight });
+        img.onload = () => resolve({width: img.naturalWidth, height: img.naturalHeight});
         img.onerror = () => reject(new Error(`Failed to load image: ${src}`));
         img.src = src;
     });

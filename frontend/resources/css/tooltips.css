@@ -17,7 +17,7 @@
     padding: 0.5rem;
 
     background-color: black;
-    color: #FFFFFF;
+    color: #ffffff;
     @apply pixel-border-hi;
 
     z-index: 1; /* Ensure tooltip is displayed above content */

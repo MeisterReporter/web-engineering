@@ -11,22 +11,20 @@ const __dirname = path.dirname(__filename);
 
 const rootDir = path.resolve(__dirname, "..");
 
-app.use(express.json())
+app.use(express.json());
 
 // API
 
 app.get("/api", (request, response) => {
-    response.json(
-        {
-            "version": "1.0.0",
-            "status": "ok"
-        }
-    )
-})
+    response.json({
+        version: "1.0.0",
+        status: "ok",
+    });
+});
 
 // Frontend
 app.use(express.static(path.join(rootDir, "frontend")));
 
 app.listen(PORT, () => {
     console.log("Server is running on port " + PORT);
-})
+});

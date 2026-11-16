@@ -2,8 +2,9 @@ import {MIN_PASSWORD_LENGTH} from "./constants.js";
 import {showInfoLabel} from "./core.js";
 
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-const PASSWORD_REGEX = new RegExp(`^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@.#$!%*?&])[A-Za-z\\d@.#$!%*?&]{${MIN_PASSWORD_LENGTH},}$`);
-
+const PASSWORD_REGEX = new RegExp(
+    `^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@.#$!%*?&])[A-Za-z\\d@.#$!%*?&]{${MIN_PASSWORD_LENGTH},}$`,
+);
 
 export function validateLogin() {
     let valid = true;
@@ -17,7 +18,7 @@ export function validateLogin() {
     }
     const passwordField = form["password"];
     if (passwordField == null) {
-        console.error("validateLogin: Could not find password field in login form")
+        console.error("validateLogin: Could not find password field in login form");
         valid = false;
     }
 
@@ -31,7 +32,12 @@ export function validateLogin() {
     }
     const password = passwordField.value.trim();
     if (password.length < MIN_PASSWORD_LENGTH) {
-        showInfoLabel(passwordField, `Passwort muss mindestens ${MIN_PASSWORD_LENGTH} Zeichen lang sein.`, "error", true);
+        showInfoLabel(
+            passwordField,
+            `Passwort muss mindestens ${MIN_PASSWORD_LENGTH} Zeichen lang sein.`,
+            "error",
+            true,
+        );
         valid = false;
     }
 
@@ -55,7 +61,7 @@ export function validateRegister() {
     }
     const passwordField = form["password"];
     if (passwordField == null) {
-        console.error("validateLogin: Could not find password field in login form")
+        console.error("validateLogin: Could not find password field in login form");
         valid = false;
     }
 
@@ -79,11 +85,21 @@ export function validateRegister() {
     }
     const password = passwordField.value.trim();
     if (password.length < MIN_PASSWORD_LENGTH) {
-        showInfoLabel(passwordField, `Passwort muss mindestens ${MIN_PASSWORD_LENGTH} Zeichen lang sein.`, "error", true);
+        showInfoLabel(
+            passwordField,
+            `Passwort muss mindestens ${MIN_PASSWORD_LENGTH} Zeichen lang sein.`,
+            "error",
+            true,
+        );
         valid = false;
     }
     if (password.length >= MIN_PASSWORD_LENGTH && !PASSWORD_REGEX.test(password)) {
-        showInfoLabel(passwordField, "Passwort muss mindestens einen Großbuchstaben, einen Kleinbuchstaben, eine Zahl und ein Sonderzeichen enthalten.", "error", true);
+        showInfoLabel(
+            passwordField,
+            "Passwort muss mindestens einen Großbuchstaben, einen Kleinbuchstaben, eine Zahl und ein Sonderzeichen enthalten.",
+            "error",
+            true,
+        );
         valid = false;
     }
 

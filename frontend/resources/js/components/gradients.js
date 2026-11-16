@@ -1,5 +1,5 @@
 import {CSSComponent} from "./base.js";
-import {createLinearGradient, hexToRgba, HEX_COLOR_PATTERN} from "../util.js"
+import {createLinearGradient, hexToRgba, HEX_COLOR_PATTERN} from "../util.js";
 
 /**
  * A reactive radial gradient component that creates a grid of divs to simulate a radial gradient effect.
@@ -17,7 +17,10 @@ export class ReactiveRadialGradient extends CSSComponent {
             this.lastGrid.remove();
         }
 
-        const BAYER = [[0, 2], [3, 1]];
+        const BAYER = [
+            [0, 2],
+            [3, 1],
+        ];
         const CELL = 32;
         const COLOR_FAR = "#2C3A63";
         const COLOR_NEAR = "#FFBF3C";
@@ -95,7 +98,10 @@ export class LinearGradient extends CSSComponent {
             this.lastGrid.remove();
         }
 
-        const BAYER = [[0, 2], [3, 1]];
+        const BAYER = [
+            [0, 2],
+            [3, 1],
+        ];
         const CELL = 32;
         const COLOR_FAR = "#2C3A63";
         const COLOR_NEAR = "#FFBF3C";
@@ -133,11 +139,14 @@ export class LinearGradient extends CSSComponent {
         }
         let colors = domElement.attributes.getNamedItem("colors");
         if (colors == null) {
-            colors = [{r: 255, g: 255, b: 255, a: 1.0}, {r: 0, g: 0, b: 0, a: 1.0}];
+            colors = [
+                {r: 255, g: 255, b: 255, a: 1.0},
+                {r: 0, g: 0, b: 0, a: 1.0},
+            ];
         } else {
-            let tmp = []
+            let tmp = [];
             colors = colors.value;
-            colors.split(",").forEach(color => {
+            colors.split(",").forEach((color) => {
                 color = color.trim();
                 if (HEX_COLOR_PATTERN.exec(color)) {
                     tmp.push(hexToRgba(color));
@@ -153,15 +162,13 @@ export class LinearGradient extends CSSComponent {
 
         const cols = Math.ceil(domElement.clientWidth / cell);
         const rows = Math.ceil(domElement.clientHeight / cell);
-        const colorAt = createLinearGradient(
-            {
-                start: {x: start.x * cols, y: (1.0 - start.y) * rows},
-                angleDeg: angle,
-                colors: colors,
-                width: cols,
-                height: rows
-            }
-        );
+        const colorAt = createLinearGradient({
+            start: {x: start.x * cols, y: (1.0 - start.y) * rows},
+            angleDeg: angle,
+            colors: colors,
+            width: cols,
+            height: rows,
+        });
         let grid = document.createElement("div");
         this.lastGrid = grid;
         grid.classList.add("gradient-grid");

@@ -1,5 +1,5 @@
-import {ReactiveRadialGradient, LinearGradient} from './components/gradients.js';
-import {AnimatedButton} from './components/buttons.js';
+import {ReactiveRadialGradient, LinearGradient} from "./components/gradients.js";
+import {AnimatedButton} from "./components/buttons.js";
 
 const components = [];
 
@@ -19,7 +19,7 @@ function initializeComponents() {
             let lastWidth = -1;
             let lastHeight = -1;
             const o = new ResizeObserver((entries) => {
-                const { width, height } = entries[0].contentRect;
+                const {width, height} = entries[0].contentRect;
 
                 // Skip if the size did not effectively change (e.g. sub-pixel noise).
                 if (Math.round(width) === lastWidth && Math.round(height) === lastHeight) {

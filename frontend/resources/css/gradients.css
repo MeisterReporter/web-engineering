@@ -13,8 +13,8 @@
     pointer-events: none;
     /* Custom Properties */
     --radius: 7;
-    --color-far: #2C3A63;
-    --color-near: #FFBF3C;
+    --color-far: #2c3a63;
+    --color-near: #ffbf3c;
     --steps: 4;
 
     --mx: -99;
