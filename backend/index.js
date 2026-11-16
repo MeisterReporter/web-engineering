@@ -22,8 +22,8 @@ app.get("/api", (request, response) => {
     });
 });
 
-// Frontend
-app.use(express.static(path.join(rootDir, "frontend")));
+// Frontend (built by vite, during development the vite dev server is used instead)
+app.use(express.static(path.join(rootDir, "frontend", "dist")));
 
 app.listen(PORT, () => {
     console.log("Server is running on port " + PORT);
