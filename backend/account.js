@@ -1,0 +1,60 @@
+import express from "express";
+import bcrypt from "bcryptjs";
+import {checkPassword} from "../shared/validation.js";
+
+const LANGUAGES = ["de", "en"];
+
+/**
+ * Routes for the own account: read, change language/password and delete.
+ */
+export function accountRoutes({db}) {
+    const router = express.Router();
+
+    router.get("/", (request, response) => {
+        const user = request.user;
+        response.json({
+            id: user.id,
+            username: user.username,
+            email: user.email,
+            language: user.language,
+            rating: user.rating,
+        });
+    });
+
+    router.patch("/", async (request, response) => {
+        const {language, oldPassword, newPassword} = request.body ?? {};
+        if (language !== undefined) {
+            if (!LANGUAGES.includes(language)) {
+                response.status(400).json({error: "invalid_language"});
+                return;
+            }
+            db.prepare("UPDATE users SET language = ? WHERE id = ?").run(language, request.user.id);
+        }
+        if (newPassword !== undefined) {
+            if (!(await bcrypt.compare(String(oldPassword ?? ""), request.user.password_hash))) {
+                response.status(403).json({error: "wrong_password"});
+                return;
+            }
+            const error = checkPassword(newPassword);
+            if (error != null) {
+                response.status(400).json({error});
+                return;
+            }
+            const hash = await bcrypt.hash(newPassword, 10);
+            db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hash, request.user.id);
+        }
+        response.json({ok: true});
+    });
+
+    router.delete("/", async (request, response) => {
+        if (!(await bcrypt.compare(String(request.body?.password ?? ""), request.user.password_hash))) {
+            response.status(403).json({error: "wrong_password"});
+            return;
+        }
+        db.prepare("DELETE FROM users WHERE id = ?").run(request.user.id);
+        response.clearCookie("sid", {path: "/"});
+        response.json({ok: true});
+    });
+
+    return router;
+}

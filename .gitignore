@@ -28,3 +28,7 @@ coverage/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Local database and tile cache
+backend/data/
+backend/cache/
