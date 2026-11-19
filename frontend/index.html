@@ -12,11 +12,13 @@
         <link rel="stylesheet" href="/resources/css/style.css" />
         <script type="module">
             import {openOverlay} from "/resources/js/core.js";
-            import {validateLogin, validateRegister} from "/resources/js/forms.js";
+            import {submitLogin, submitRegister, submitMailRequest, submitReset} from "/resources/js/forms.js";
 
             window.openOverlay = openOverlay;
-            window.validateLogin = validateLogin;
-            window.validateRegister = validateRegister;
+            window.submitLogin = submitLogin;
+            window.submitRegister = submitRegister;
+            window.submitMailRequest = submitMailRequest;
+            window.submitReset = submitReset;
         </script>
         <script type="module" src="/resources/js/tooltip.js"></script>
         <script type="module" src="/resources/js/components.js"></script>
@@ -32,16 +34,11 @@
                 <div class="tabs">
                     <button class="tab" for="tab-login">Login</button>
                     <button class="tab" for="tab-register">Registrieren</button>
+                    <button class="tab" for="tab-help">Hilfe</button>
                 </div>
                 <div class="content">
                     <div id="tab-login">
-                        <form
-                            name="login"
-                            action="/login"
-                            onsubmit="return validateLogin();"
-                            method="post"
-                            class="flex flex-col w-72"
-                        >
+                        <form name="login" onsubmit="submitLogin(event)" class="flex flex-col w-72" novalidate>
                             <label for="login-username">Spielername</label>
                             <input type="text" id="login-username" name="username" placeholder="Pixel_Pendler" />
                             <label for="login-username" class="info">ERROR</label>
@@ -53,13 +50,7 @@
                         </form>
                     </div>
                     <div id="tab-register" class="flex flex-col">
-                        <form
-                            name="register"
-                            action="/register"
-                            onsubmit="return validateRegister();"
-                            method="post"
-                            class="flex flex-col w-72"
-                        >
+                        <form name="register" onsubmit="submitRegister(event)" class="flex flex-col w-72" novalidate>
                             <label for="register-username">Spielername</label>
                             <input type="text" id="register-username" name="username" placeholder="Pixel_Pendler" />
                             <label for="register-username" class="info">ERROR</label>
@@ -90,9 +81,42 @@
                             <button type="submit" class="rounded bus mt-2 self-end"><span>Weiter</span></button>
                         </form>
                     </div>
+                    <div id="tab-help" class="flex flex-col">
+                        <form onsubmit="submitMailRequest(event, 'reset')" class="flex flex-col w-72" novalidate>
+                            <label for="forgot-email">Passwort vergessen?</label>
+                            <input
+                                type="email"
+                                id="forgot-email"
+                                name="email"
+                                placeholder="pixel_pendler@beispiel.de"
+                            />
+                            <label for="forgot-email" class="info">ERROR</label>
+                            <button type="submit" class="rounded train self-end"><span>Link senden</span></button>
+                        </form>
+                        <form onsubmit="submitMailRequest(event, 'verify')" class="flex flex-col w-72 mt-8" novalidate>
+                            <label for="resend-email">Keinen Bestätigungslink bekommen?</label>
+                            <input
+                                type="email"
+                                id="resend-email"
+                                name="email"
+                                placeholder="pixel_pendler@beispiel.de"
+                            />
+                            <label for="resend-email" class="info">ERROR</label>
+                            <button type="submit" class="rounded train self-end"><span>Erneut senden</span></button>
+                        </form>
+                    </div>
                 </div>
             </div>
         </header>
+        <p id="notice" class="hidden text-center p-4 bg-panel"></p>
+        <div id="reset-overlay" class="overlay center hidden p-8">
+            <form name="reset" onsubmit="submitReset(event)" class="flex flex-col w-72" novalidate>
+                <label for="reset-password">Neues Passwort</label>
+                <input type="password" id="reset-password" name="password" placeholder="********" />
+                <label for="reset-password" class="info">ERROR</label>
+                <button type="submit" class="rounded bus mt-2 self-end"><span>Speichern</span></button>
+            </form>
+        </div>
         <section>
             <div
                 class="flex flex-col items-center linear-gradient reactive-radial-gradient overflow-clip"
@@ -106,7 +130,7 @@
                     Baue deine Stadt auf echtem Gelände. Baue Schienen, Straßen und Gebäude um das beste Transportnetz
                     zu entwickeln. Teste dein angebot gegen Passagierfluten, allein oder im PvP.
                 </p>
-                <a class="animated-button bp-10" href="#" fps="10" size="6">
+                <a class="animated-button bp-10" href="/game.html" fps="10" size="6">
                     <span id="text" class="text-black font-bold">Jetzt Spielen</span>
                     <div id="frames" hidden aria-hidden="true">
                         <img src="resources/img/train_button_frame_1.png" alt="Train Frame 1" />

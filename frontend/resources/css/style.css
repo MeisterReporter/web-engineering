@@ -194,6 +194,13 @@ button.rounded > span {
     margin-top: 2rem;
 }
 
+.overlay.center {
+    position: fixed;
+    left: 50%;
+    top: 30%;
+    transform: translateX(-50%);
+}
+
 .overlay.top.right {
     right: 1rem;
     top: 5rem;
