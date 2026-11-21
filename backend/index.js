@@ -4,6 +4,7 @@ import {fileURLToPath} from "url";
 import {createApp} from "./app.js";
 import {openDatabase} from "./db.js";
 import {createMailer} from "./mail.js";
+import {TileLoader} from "./tiles.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -17,6 +18,7 @@ const db = openDatabase(path.resolve(rootDir, process.env.DATABASE_FILE ?? "back
 const app = createApp({
     db,
     sendMail: createMailer(process.env),
+    tiles: new TileLoader({cacheDir: path.join(rootDir, "backend", "cache", "tiles")}),
     appUrl: process.env.APP_URL ?? "http://localhost:" + PORT,
     secureCookies: process.env.NODE_ENV === "production",
 });
