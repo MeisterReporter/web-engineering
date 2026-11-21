@@ -25,6 +25,7 @@ export default defineConfig({
         rollupOptions: {
             input: {
                 main: path.resolve(import.meta.dirname, "frontend/index.html"),
+                game: path.resolve(import.meta.dirname, "frontend/game.html"),
             },
         },
     },

@@ -11,6 +11,8 @@ export const CELL_METERS = 30;
 export const TILE_ZOOM = 13;
 /** Heights are multiplied by this for the 3D view, otherwise most places look completely flat. */
 export const HEIGHT_EXAGGERATION = 2.5;
+/** Max. visible height difference in cells, the exaggeration is reduced for mountains. */
+export const MAX_RELIEF = 16;
 /** Cells with an average height at or below this are water. */
 export const SEA_LEVEL = 0;
 /** Max. slope (height difference / cell size) of a cell that can carry a building. */

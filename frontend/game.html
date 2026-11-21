@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+        <title>ÖPNV Empire</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+        <link rel="stylesheet" href="/resources/css/style.css" />
+        <link rel="stylesheet" href="/resources/css/game.css" />
+        <script type="module" src="/resources/js/game/main.js"></script>
+    </head>
+    <body class="game">
+        <canvas id="game-canvas"></canvas>
+
+        <div id="hud-top" class="hud-bar">
+            <div class="hud-value" id="hud-money"><span class="value">0</span></div>
+            <div class="grow"></div>
+            <button class="outlined" id="settings-button">Einstellungen</button>
+        </div>
+
+        <div id="settings" class="overlay top right hidden p-6 flex flex-col gap-4" tabindex="-1">
+            <button class="rounded train" id="change-land"><span>Land wechseln</span></button>
+            <button class="rounded bus" id="logout"><span>Abmelden</span></button>
+        </div>
+
+        <div id="world-map-overlay" class="fullscreen-overlay hidden">
+            <p class="p-4">Klicke auf die Karte, um den Mittelpunkt deiner Stadt zu wählen.</p>
+            <div id="world-map"></div>
+            <div class="flex justify-end gap-6 p-4">
+                <button class="outlined" id="world-map-cancel">Abbrechen</button>
+                <button class="rounded bus" id="world-map-confirm"><span>Hier bauen</span></button>
+            </div>
+        </div>
+
+        <div id="loading" class="fullscreen-overlay flex items-center justify-center">
+            <p>Lädt...</p>
+        </div>
+    </body>
+</html>
