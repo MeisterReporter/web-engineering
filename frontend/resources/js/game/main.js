@@ -1,6 +1,8 @@
 import {api, ApiError} from "../api.js";
 import {GameScene} from "./scene.js";
 import {Terrain} from "./terrain.js";
+import {CityView, MODEL_NAMES} from "./cityview.js";
+import {model, preloadModels} from "./models.js";
 import {pickLocation} from "./worldmap.js";
 
 class Game {
@@ -29,6 +31,8 @@ class Game {
             throw e;
         }
 
+        await preloadModels(MODEL_NAMES);
+
         let city = null;
         try {
             city = await api("GET", "/city");
@@ -56,10 +60,12 @@ class Game {
     setCity(city) {
         this.city = city;
         if (this.terrain != null) {
-            this.scene.scene.remove(this.terrain.group);
+            this.scene.scene.remove(this.terrain.group, this.cityView.group);
         }
         this.terrain = new Terrain(city.heights, city.seed);
-        this.scene.scene.add(this.terrain.group);
+        this.cityView = new CityView(this.terrain, model);
+        this.cityView.update(city.objects);
+        this.scene.scene.add(this.terrain.group, this.cityView.group);
         this.scene.pickables = [this.terrain.mesh];
         this.updateHud();
     }
