@@ -19,6 +19,8 @@ describe("city api", () => {
         const res = await agent.post("/api/city").send({lat: 52.52, lon: 13.4}).expect(201);
         expect(res.body.heights).toHaveLength((GRID_SIZE + 1) ** 2);
         expect(res.body.money).toBe(START_MONEY);
+        expect(res.body.objects.some((o) => o.type === "road" && o.generated === 1)).toBe(true);
+        expect(res.body.objects.filter((o) => o.type === "power_plant")).toHaveLength(1);
         await agent.post("/api/city").send({lat: 52.52, lon: 13.4}).expect(409);
 
         const again = await agent.get("/api/city").expect(200);

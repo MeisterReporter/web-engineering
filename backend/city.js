@@ -1,6 +1,7 @@
 import express from "express";
 import crypto from "crypto";
-import {START_MONEY} from "../shared/balancing.js";
+import {BUILDINGS, START_MONEY} from "../shared/balancing.js";
+import {generateCity} from "../shared/citygen.js";
 
 function parseLocation(body) {
     const lat = Number(body?.lat);
@@ -47,20 +48,36 @@ export function cityRoutes({db, tiles}) {
     const createCity = async (userId, location) => {
         const heights = await tiles.field(location.lat, location.lon);
         const seed = crypto.randomInt(0, 2 ** 31);
+        const objects = generateCity(heights, seed);
         db.transaction(() => {
             db.prepare("DELETE FROM cities WHERE user_id = ?").run(userId);
-            db.prepare(
-                "INSERT INTO cities (user_id, lat, lon, seed, heights, money, last_tick, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            ).run(
-                userId,
-                location.lat,
-                location.lon,
-                seed,
-                JSON.stringify(heights),
-                START_MONEY,
-                Date.now(),
-                Date.now(),
+            const info = db
+                .prepare(
+                    "INSERT INTO cities (user_id, lat, lon, seed, heights, money, last_tick, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                )
+                .run(
+                    userId,
+                    location.lat,
+                    location.lon,
+                    seed,
+                    JSON.stringify(heights),
+                    START_MONEY,
+                    Date.now(),
+                    Date.now(),
+                );
+            const insert = db.prepare(
+                "INSERT INTO objects (city_id, type, x, y, rot, level, spent, generated) VALUES (?, ?, ?, ?, ?, 1, ?, 1)",
             );
+            for (const object of objects) {
+                insert.run(
+                    info.lastInsertRowid,
+                    object.type,
+                    object.x,
+                    object.y,
+                    object.rot,
+                    BUILDINGS[object.type].cost,
+                );
+            }
         })();
     };
 

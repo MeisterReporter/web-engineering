@@ -9,8 +9,8 @@
         "build": "vite build",
         "start": "NODE_ENV=production node backend/index.js",
         "test": "vitest run",
-        "lint": "eslint . && prettier --check .",
-        "format": "prettier --write ."
+        "lint": "eslint backend frontend shared *.js && prettier --check backend frontend shared *.js *.json",
+        "format": "prettier --write backend frontend shared *.js *.json"
     },
     "dependencies": {
         "bcryptjs": "^3.0.3",
