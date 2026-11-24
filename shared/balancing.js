@@ -30,6 +30,16 @@ export const START_MONEY = 20000;
 // capacity: passengers that can be there at the same time without damage.
 // fun: 0..1, dampens the health loss. health: max. health at level 1.
 // supply: power plants supply every building within this radius (in cells).
+// vehicles: how many vehicles a depot (or airport) can maintain.
+// unlock / levelUnlock: conditions that all have to be met, see shared/unlocks.js.
+// Possible conditions:
+//   {type: "level", min}                       player level (derived from the city value)
+//   {type: "value", min}                       city value
+//   {type: "money", min}                       current money
+//   {type: "building", id, minLevel?, count?}  existing building(s)
+//   {type: "capacity", category, min}          sum of the capacity of one category
+
+export const BUILD_CATEGORIES = ["transport", "destination", "city", "infrastructure"];
 
 export const BUILDINGS = {
     road: {
@@ -40,6 +50,112 @@ export const BUILDINGS = {
         track: "road",
         maxSlope: MAX_SLOPE_ROAD,
         maxLevel: 1,
+    },
+    rail: {
+        category: "transport",
+        size: [1, 1],
+        cost: 120,
+        upkeep: 0.3,
+        track: "rail",
+        maxSlope: MAX_SLOPE_RAIL,
+        maxLevel: 1,
+    },
+    bus_stop: {
+        category: "transport",
+        size: [1, 1],
+        cost: 300,
+        upkeep: 0.5,
+        capacity: 30,
+        fun: 0.1,
+        health: 60,
+        maxLevel: 3,
+        station: "bus",
+        connects: "road",
+    },
+    train_station: {
+        category: "transport",
+        size: [2, 3],
+        cost: 3000,
+        upkeep: 3,
+        capacity: 120,
+        fun: 0.2,
+        health: 150,
+        maxLevel: 3,
+        station: "train",
+        connects: "rail",
+        maxSlope: MAX_SLOPE_RAIL,
+        unlock: [{type: "building", id: "bus_stop", count: 2}],
+        levelUnlock: {3: [{type: "money", min: 10000}]},
+    },
+    airport: {
+        category: "transport",
+        size: [4, 4],
+        cost: 15000,
+        upkeep: 12,
+        capacity: 200,
+        fun: 0.3,
+        health: 300,
+        maxLevel: 3,
+        station: "plane",
+        vehicles: 2,
+        maxSlope: 0.1,
+        unlock: [
+            {type: "building", id: "train_station"},
+            {type: "capacity", category: "transport", min: 200},
+        ],
+        levelUnlock: {2: [{type: "building", id: "train_station", minLevel: 2}]},
+    },
+    hotel: {
+        category: "destination",
+        size: [2, 2],
+        cost: 2500,
+        upkeep: 2,
+        income: 7,
+        capacity: 60,
+        fun: 0.3,
+        health: 100,
+        maxLevel: 3,
+        needsPower: true,
+        unlock: [{type: "level", min: 2}],
+    },
+    museum: {
+        category: "destination",
+        size: [2, 2],
+        cost: 3500,
+        upkeep: 3,
+        income: 6,
+        capacity: 80,
+        fun: 0.6,
+        health: 110,
+        maxLevel: 3,
+        needsPower: true,
+        unlock: [{type: "building", id: "hotel"}],
+    },
+    park: {
+        category: "destination",
+        size: [2, 2],
+        cost: 800,
+        upkeep: 0.8,
+        capacity: 50,
+        fun: 0.5,
+        health: 80,
+        maxLevel: 2,
+    },
+    stadium: {
+        category: "destination",
+        size: [3, 3],
+        cost: 12000,
+        upkeep: 8,
+        income: 15,
+        capacity: 400,
+        fun: 0.7,
+        health: 250,
+        maxLevel: 3,
+        needsPower: true,
+        unlock: [
+            {type: "value", min: 80000},
+            {type: "money", min: 15000},
+        ],
     },
     residential: {
         category: "city",
@@ -65,6 +181,19 @@ export const BUILDINGS = {
         maxLevel: 3,
         needsPower: true,
     },
+    industrial: {
+        category: "city",
+        size: [2, 2],
+        cost: 1500,
+        upkeep: 2,
+        income: 11,
+        capacity: 40,
+        fun: 0,
+        health: 80,
+        maxLevel: 3,
+        needsPower: true,
+        unlock: [{type: "building", id: "power_plant"}],
+    },
     power_plant: {
         category: "infrastructure",
         size: [2, 2],
@@ -76,7 +205,51 @@ export const BUILDINGS = {
         supply: 18,
         maxLevel: 3,
     },
+    bus_depot: {
+        category: "infrastructure",
+        size: [2, 2],
+        cost: 2000,
+        upkeep: 2,
+        capacity: 10,
+        fun: 0,
+        health: 80,
+        vehicles: 6,
+        connects: "road",
+        maxLevel: 3,
+    },
+    train_depot: {
+        category: "infrastructure",
+        size: [2, 3],
+        cost: 6000,
+        upkeep: 5,
+        capacity: 10,
+        fun: 0,
+        health: 120,
+        vehicles: 3,
+        connects: "rail",
+        maxSlope: MAX_SLOPE_RAIL,
+        maxLevel: 3,
+        unlock: [{type: "building", id: "train_station"}],
+    },
 };
+
+// Levels
+
+/** Upgrade price = cost * factor * current level */
+export const UPGRADE_COST_FACTOR = 0.8;
+/** Bonus per level above 1, relative to the level 1 value. */
+export const LEVEL_BONUS = {capacity: 0.5, fun: 0.1, health: 0.4, upkeep: 0.5, income: 0.3, vehicles: 0.5};
+/** The player level goes up every LEVEL_STEP of city value. */
+export const LEVEL_STEP = 25000;
+
+// Building
+
+/** Bridges cost this times the normal price per cell over water. */
+export const BRIDGE_COST_FACTOR = 4;
+/** Share of the money spent (building + upgrades) that is paid back on demolition. */
+export const DEMOLISH_REFUND = 0.5;
+/** The last action can be undone for this many seconds, with a full refund. */
+export const UNDO_SECONDS = 10;
 
 // City generation
 

@@ -2,6 +2,7 @@ import express from "express";
 import crypto from "crypto";
 import {BUILDINGS, START_MONEY} from "../shared/balancing.js";
 import {generateCity} from "../shared/citygen.js";
+import {buildRoutes} from "./build.js";
 
 function parseLocation(body) {
     const lat = Number(body?.lat);
@@ -31,10 +32,28 @@ export function loadCity(db, userId) {
 }
 
 /**
+ * Loads the city row of the logged in user for an action. Answers with 404 and returns null if there is none.
+ */
+function cityPreparer(db) {
+    return (request, response) => {
+        const city = db.prepare("SELECT * FROM cities WHERE user_id = ?").get(request.user.id);
+        if (city == null) {
+            response.status(404).json({error: "no_city"});
+            return null;
+        }
+        city.heights = JSON.parse(city.heights);
+        return city;
+    };
+}
+
+/**
  * Routes for creating, loading and restarting the own city.
  */
 export function cityRoutes({db, tiles}) {
     const router = express.Router();
+    const prepareCity = cityPreparer(db);
+
+    router.use(buildRoutes({db, prepareCity}));
 
     router.get("/", (request, response) => {
         const city = loadCity(db, request.user.id);
