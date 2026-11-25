@@ -221,6 +221,29 @@ export class Terrain {
         return this.scale.toWorld(Math.max(cellHeight(this.heights, x, y), SEA_LEVEL));
     }
 
+    /**
+     * World height of the terrain surface at a world position. Uses the same two triangles per cell
+     * as the PlaneGeometry, so things placed with it lie exactly on the mesh.
+     */
+    heightAt(wx, wz) {
+        const x = Math.min(Math.max(wx, 0), GRID_SIZE - 0.001);
+        const z = Math.min(Math.max(wz, 0), GRID_SIZE - 0.001);
+        const ix = Math.floor(x);
+        const iz = Math.floor(z);
+        const fx = x - ix;
+        const fz = z - iz;
+        const w = GRID_SIZE + 1;
+        const corner = (cx, cz) => this.scale.toWorld(this.heights[cz * w + cx]);
+        const a = corner(ix, iz);
+        const b = corner(ix, iz + 1);
+        const c = corner(ix + 1, iz + 1);
+        const d = corner(ix + 1, iz);
+        if (fx + fz <= 1) {
+            return a + (d - a) * fx + (b - a) * fz;
+        }
+        return c + (b - c) * (1 - fx) + (d - c) * (1 - fz);
+    }
+
     isWater(x, y) {
         return isWater(this.heights, x, y);
     }

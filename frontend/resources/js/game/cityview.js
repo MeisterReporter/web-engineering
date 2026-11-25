@@ -25,6 +25,31 @@ function trackOf(type) {
     return BUILDINGS[type].track ?? BUILDINGS[type].connects ?? null;
 }
 
+const vertex = new THREE.Vector3();
+
+/**
+ * Bends all meshes of `object` so they follow the terrain surface. The height of a vertex above
+ * the model origin is kept. Every mesh gets its own geometry for that.
+ */
+function conformToTerrain(object, terrain) {
+    object.updateMatrixWorld(true);
+    object.traverse((child) => {
+        if (!child.isMesh) return;
+        const geometry = child.geometry.clone();
+        const position = geometry.attributes.position;
+        const inverse = child.matrixWorld.clone().invert();
+        for (let i = 0; i < position.count; i++) {
+            vertex.fromBufferAttribute(position, i).applyMatrix4(child.matrixWorld);
+            // small offset against z-fighting with the terrain
+            vertex.y += terrain.heightAt(vertex.x, vertex.z) - object.position.y + 0.01;
+            vertex.applyMatrix4(inverse);
+            position.setXYZ(i, vertex.x, vertex.y, vertex.z);
+        }
+        geometry.computeVertexNormals();
+        child.geometry = geometry;
+    });
+}
+
 /**
  * The 3D representation of all objects of a city.
  */
@@ -85,6 +110,8 @@ export class CityView {
             if (this.terrain.isWater(object.x, object.y)) {
                 group.position.y = this.terrain.scale.toWorld(SEA_LEVEL) + 0.3;
                 group.add(this.model("bridge"));
+            } else {
+                conformToTerrain(group, this.terrain);
             }
             return group;
         }
