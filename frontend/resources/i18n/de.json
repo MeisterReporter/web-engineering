@@ -1,0 +1,86 @@
+{
+    "game": {
+        "loading": "Lädt...",
+        "settings": "Einstellungen",
+        "changeLand": "Land wechseln",
+        "changeLandConfirm": "Deine Stadt wird gelöscht und neu generiert. Rating und Statistiken bleiben, dein Geld wird zurückgesetzt. Fortfahren?",
+        "logout": "Abmelden",
+        "mapHint": "Klicke auf die Karte, um den Mittelpunkt deiner Stadt zu wählen.",
+        "mapCancel": "Abbrechen",
+        "mapConfirm": "Hier bauen"
+    },
+    "hud": {
+        "money": "Geld",
+        "value": "Stadtwert"
+    },
+    "categories": {
+        "transport": "Verkehr",
+        "destination": "Ziele",
+        "city": "Stadt",
+        "infrastructure": "Versorgung"
+    },
+    "buildings": {
+        "road": "Straße",
+        "rail": "Schiene",
+        "bus_stop": "Bushaltestelle",
+        "train_station": "Bahnhof",
+        "airport": "Flughafen",
+        "hotel": "Hotel",
+        "museum": "Museum",
+        "park": "Park",
+        "stadium": "Stadion",
+        "residential": "Wohngebiet",
+        "commercial": "Gewerbegebiet",
+        "industrial": "Industriegebiet",
+        "power_plant": "Kraftwerk",
+        "bus_depot": "Busdepot",
+        "train_depot": "Zugdepot"
+    },
+    "tools": {
+        "inspect": "Info",
+        "demolish": "Abreißen",
+        "undo": "Rückgängig ({seconds})",
+        "rotateHint": "R: drehen, Esc: abbrechen"
+    },
+    "object": {
+        "level": "Level {level} / {max}",
+        "capacity": "Kapazität",
+        "fun": "Spaß",
+        "health": "Health",
+        "upkeep": "Unterhalt",
+        "income": "Einnahmen",
+        "vehicles": "Fahrzeuge",
+        "perMinute": "{value} / min",
+        "unsupplied": "Nicht versorgt: kein Kraftwerk in Reichweite",
+        "upgrade": "Upgrade ({cost})",
+        "demolish": "Abreißen (+{refund})",
+        "generated": "Generiert",
+        "cost": "Kosten: {cost}",
+        "size": "Größe: {w} x {h}",
+        "locked": "Gesperrt:"
+    },
+    "conditions": {
+        "level": "Spieler-Level {min}",
+        "value": "Stadtwert {min}",
+        "money": "Kontostand {min}",
+        "capacity": "Kapazität {category} {min}",
+        "building": "{count}x {building}",
+        "buildingLevel": "{count}x {building} (Level {level})"
+    },
+    "errors": {
+        "unauthorized": "Bitte melde dich an.",
+        "not_found": "Nicht gefunden.",
+        "server_error": "Etwas ist schiefgelaufen.",
+        "invalid_request": "Ungültige Anfrage.",
+        "locked": "Noch nicht freigeschaltet.",
+        "occupied": "Hier steht schon etwas.",
+        "out_of_bounds": "Außerhalb des Spielfelds.",
+        "water": "Auf Wasser kann man nur Straßen und Schienen (als Brücke) bauen.",
+        "too_steep": "Das Gelände ist hier zu steil.",
+        "not_enough_money": "Nicht genug Geld.",
+        "max_level": "Maximales Level erreicht.",
+        "nothing_to_undo": "Nichts zum Rückgängig machen.",
+        "invalid_location": "Ungültiger Ort.",
+        "tile_unavailable": "Die Höhendaten konnten nicht geladen werden."
+    }
+}

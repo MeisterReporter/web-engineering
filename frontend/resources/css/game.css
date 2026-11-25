@@ -71,3 +71,165 @@ button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
+
+#hud-bottom {
+    bottom: 0;
+    border-top: 4px solid var(--color-line);
+    align-items: flex-end;
+    padding-top: 0;
+}
+
+#hud-bottom .tools {
+    display: flex;
+    gap: 0.5rem;
+    padding-bottom: 0.5rem;
+}
+
+#build-menu {
+    min-height: 0;
+    padding: 0.5rem 0 0;
+    flex-grow: 1;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+#build-menu .content {
+    margin-top: 0.5rem;
+}
+
+.build-list {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.icon-button,
+.build-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 4px solid transparent;
+    cursor: pointer;
+    color: var(--color-ink);
+    background: var(--color-panel);
+}
+
+.icon-button {
+    flex-direction: row;
+}
+
+.icon-button img,
+.build-item img,
+.side-panel img.icon {
+    width: 32px;
+    height: 32px;
+    image-rendering: pixelated;
+}
+
+.side-panel img.icon {
+    width: 48px;
+    height: 48px;
+}
+
+.build-item {
+    width: 6.5rem;
+    font-size: 10px;
+    line-height: 12px;
+}
+
+.build-item:hover,
+.icon-button:hover {
+    border-color: var(--color-line-hi);
+}
+
+.build-item.active,
+.icon-button.active {
+    border-color: var(--color-bus);
+}
+
+.build-item.locked img {
+    filter: grayscale(1) brightness(0.6);
+}
+
+.build-item.locked .label {
+    color: var(--color-mute);
+}
+
+.build-item.expensive .label {
+    color: var(--color-lose);
+}
+
+.build-item .tooltip-text {
+    white-space: pre;
+    text-align: left;
+    font-size: 12px;
+    line-height: 16px;
+    z-index: 30;
+}
+
+.side-panel {
+    position: fixed;
+    top: 5rem;
+    z-index: 20;
+    width: min(22rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 14rem);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.5rem;
+    background: var(--color-bg-raised);
+    border: 12px solid transparent;
+    border-image: url("/resources/img/hud_frame.png") 4 / 12px stretch;
+    image-rendering: pixelated;
+}
+
+.side-panel.right {
+    right: 1rem;
+}
+
+.side-panel.left {
+    left: 1rem;
+}
+
+.side-panel.hidden {
+    display: none;
+}
+
+.side-panel .close {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+}
+
+.side-panel .tooltip-text {
+    white-space: pre;
+}
+
+#toast {
+    position: fixed;
+    left: 50%;
+    bottom: 11rem;
+    transform: translateX(-50%);
+    z-index: 300;
+    padding: 0.75rem 1.25rem;
+    background: var(--color-black);
+    box-shadow: var(--shadow-pixel);
+}
+
+#toast.error {
+    color: var(--color-lose);
+}
+
+#toast.success {
+    color: var(--color-win);
+}
+
+#toast.hidden {
+    display: none;
+}
+
+.hidden {
+    display: none;
+}

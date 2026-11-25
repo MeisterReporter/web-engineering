@@ -9,33 +9,79 @@
         <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
         <link rel="stylesheet" href="/resources/css/style.css" />
         <link rel="stylesheet" href="/resources/css/game.css" />
+        <script type="module" src="/resources/js/tooltip.js"></script>
         <script type="module" src="/resources/js/game/main.js"></script>
     </head>
     <body class="game">
         <canvas id="game-canvas"></canvas>
 
         <div id="hud-top" class="hud-bar">
-            <div class="hud-value" id="hud-money"><span class="value">0</span></div>
+            <div class="hud-value" id="hud-money">
+                <img src="/img/icons/money.png" alt="" /><span class="value">0</span>
+            </div>
+            <div class="hud-value" id="hud-value">
+                <img src="/img/icons/value.png" alt="" /><span class="value">0</span>
+            </div>
             <div class="grow"></div>
-            <button class="outlined" id="settings-button">Einstellungen</button>
+            <button class="icon-button" id="settings-button" data-i18n="game.settings" data-i18n-attr="title">
+                <img src="/img/icons/settings.png" alt="" />
+            </button>
         </div>
 
         <div id="settings" class="overlay top right hidden p-6 flex flex-col gap-4" tabindex="-1">
-            <button class="rounded train" id="change-land"><span>Land wechseln</span></button>
-            <button class="rounded bus" id="logout"><span>Abmelden</span></button>
+            <button class="rounded train" id="change-land"><span data-i18n="game.changeLand"></span></button>
+            <button class="rounded bus" id="logout"><span data-i18n="game.logout"></span></button>
         </div>
 
+        <div id="hud-bottom" class="hud-bar">
+            <div class="tools">
+                <button class="icon-button tool" id="tool-inspect" data-i18n="tools.inspect" data-i18n-attr="title">
+                    <img src="/img/icons/inspect.png" alt="" />
+                </button>
+                <button class="icon-button tool" id="tool-demolish" data-i18n="tools.demolish" data-i18n-attr="title">
+                    <img src="/img/icons/demolish.png" alt="" />
+                </button>
+                <button class="icon-button hidden" id="undo-button">
+                    <img src="/img/icons/undo.png" alt="" /><b class="countdown"></b>
+                </button>
+            </div>
+            <div class="tab-pane" id="build-menu">
+                <div class="tabs"></div>
+                <div class="content"></div>
+            </div>
+        </div>
+
+        <div id="object-panel" class="side-panel right hidden">
+            <button class="icon-button close"><img src="/img/icons/close.png" alt="" /></button>
+            <div class="flex items-center gap-4">
+                <img class="icon" alt="" />
+                <div>
+                    <h2 class="name font-bold"></h2>
+                    <p class="level text-mute"></p>
+                </div>
+            </div>
+            <ul class="values"></ul>
+            <p class="warning text-lose"></p>
+            <button class="rounded train upgrade tooltip left">
+                <span></span>
+                <span class="tooltip-text text-left"></span>
+            </button>
+            <button class="rounded bus demolish"><span></span></button>
+        </div>
+
+        <div id="toast" class="hidden"></div>
+
         <div id="world-map-overlay" class="fullscreen-overlay hidden">
-            <p class="p-4">Klicke auf die Karte, um den Mittelpunkt deiner Stadt zu wählen.</p>
+            <p class="p-4" data-i18n="game.mapHint"></p>
             <div id="world-map"></div>
             <div class="flex justify-end gap-6 p-4">
-                <button class="outlined" id="world-map-cancel">Abbrechen</button>
-                <button class="rounded bus" id="world-map-confirm"><span>Hier bauen</span></button>
+                <button class="outlined" id="world-map-cancel" data-i18n="game.mapCancel"></button>
+                <button class="rounded bus" id="world-map-confirm"><span data-i18n="game.mapConfirm"></span></button>
             </div>
         </div>
 
         <div id="loading" class="fullscreen-overlay flex items-center justify-center">
-            <p>Lädt...</p>
+            <p data-i18n="game.loading"></p>
         </div>
     </body>
 </html>
