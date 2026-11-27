@@ -39,7 +39,7 @@ describe("build api", () => {
             .post("/api/city/objects")
             .send({type: "bus_stop", ...spot, rot: 0})
             .expect(201);
-        expect(res.body.money).toBe(city.money - BUILDINGS.bus_stop.cost);
+        expect(res.body.money).toBeCloseTo(city.money - BUILDINGS.bus_stop.cost, 0);
         expect(res.body.objects.some((o) => o.type === "bus_stop" && o.x === spot.x)).toBe(true);
 
         const again = await agent
@@ -76,7 +76,7 @@ describe("build api", () => {
             .post("/api/city/objects")
             .send({type: "road", ...water})
             .expect(201);
-        expect(bridge.body.money).toBe(city.money - BUILDINGS.road.cost * BRIDGE_COST_FACTOR);
+        expect(bridge.body.money).toBeCloseTo(city.money - BUILDINGS.road.cost * BRIDGE_COST_FACTOR, 0);
     });
 
     it("demolishes with a refund and upgrades", async () => {
@@ -86,7 +86,7 @@ describe("build api", () => {
 
         const spent = upgraded.body.objects.find((o) => o.id === house.id).spent;
         const res = await agent.delete(`/api/city/objects/${house.id}`).expect(200);
-        expect(res.body.money).toBeCloseTo(upgraded.body.money + spent * DEMOLISH_REFUND);
+        expect(res.body.money).toBeCloseTo(upgraded.body.money + spent * DEMOLISH_REFUND, 0);
         await agent.delete(`/api/city/objects/${house.id}`).expect(404);
     });
 
@@ -102,7 +102,7 @@ describe("build api", () => {
         const zone = city.objects.find((o) => o.type === "commercial");
         await agent.delete(`/api/city/objects/${zone.id}`).expect(200);
         const res = await agent.post("/api/city/undo").expect(200);
-        expect(res.body.money).toBe(city.money);
+        expect(res.body.money).toBeCloseTo(city.money, 0);
         expect(res.body.objects.find((o) => o.id === zone.id)).toEqual(zone);
         await agent.post("/api/city/undo").expect(409);
 

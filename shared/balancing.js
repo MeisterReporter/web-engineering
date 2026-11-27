@@ -24,6 +24,8 @@ export const MAX_SLOPE_RAIL = 0.12;
 // Economy
 
 export const START_MONEY = 20000;
+/** Income while offline is only paid for this many hours. */
+export const MAX_OFFLINE_HOURS = 24;
 
 // Buildings
 // size: [width, depth] in cells. cost: building price, upkeep and income: per minute.
@@ -250,6 +252,20 @@ export const BRIDGE_COST_FACTOR = 4;
 export const DEMOLISH_REFUND = 0.5;
 /** The last action can be undone for this many seconds, with a full refund. */
 export const UNDO_SECONDS = 10;
+
+// Vehicles
+// speed in cells per second, income: ticket sales per minute, depot: building that maintains the vehicle.
+
+export const VEHICLES = {
+    bus: {cost: 1500, upkeep: 1.5, income: 3.5, capacity: 30, speed: 3, depot: "bus_depot", station: "bus"},
+    train: {cost: 6000, upkeep: 5, income: 10, capacity: 150, speed: 6, depot: "train_depot", station: "train"},
+    plane: {cost: 25000, upkeep: 16, income: 30, capacity: 80, speed: 14, depot: "airport", station: "plane"},
+};
+
+/** Max. number of stops of one line. */
+export const MAX_LINE_STOPS = 8;
+/** Share of the vehicle price that is paid back when it is sold. */
+export const VEHICLE_REFUND = 0.5;
 
 // City generation
 

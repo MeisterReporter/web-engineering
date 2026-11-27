@@ -2,7 +2,9 @@ import express from "express";
 import crypto from "crypto";
 import {BUILDINGS, START_MONEY} from "../shared/balancing.js";
 import {generateCity} from "../shared/citygen.js";
+import {accrue, cityRates} from "../shared/economy.js";
 import {buildRoutes} from "./build.js";
+import {lineRoutes} from "./lines.js";
 
 function parseLocation(body) {
     const lat = Number(body?.lat);
@@ -15,19 +17,48 @@ function parseLocation(body) {
 }
 
 /**
+ * Objects, lines and vehicles of a city.
+ */
+export function cityContent(db, cityId) {
+    return {
+        objects: db.prepare("SELECT * FROM objects WHERE city_id = ? ORDER BY id").all(cityId),
+        lines: db
+            .prepare("SELECT * FROM lines WHERE city_id = ? ORDER BY id")
+            .all(cityId)
+            .map((line) => ({...line, stops: JSON.parse(line.stops)})),
+        vehicles: db.prepare("SELECT * FROM vehicles WHERE city_id = ? ORDER BY id").all(cityId),
+    };
+}
+
+/**
+ * Books income minus upkeep since the last time and returns the new money.
+ */
+export function settleMoney(db, cityId) {
+    const city = db.prepare("SELECT money, last_tick FROM cities WHERE id = ?").get(cityId);
+    const {objects, vehicles} = cityContent(db, cityId);
+    const now = Date.now();
+    const money = accrue(city.money, city.last_tick, now, cityRates(objects, vehicles));
+    db.prepare("UPDATE cities SET money = ?, last_tick = ? WHERE id = ?").run(money, now, cityId);
+    return money;
+}
+
+/**
  * Loads the city of a user with everything the client needs, or null if the user has no city yet.
  */
 export function loadCity(db, userId) {
     const city = db.prepare("SELECT * FROM cities WHERE user_id = ?").get(userId);
     if (city == null) return null;
+    const money = settleMoney(db, city.id);
+    const content = cityContent(db, city.id);
     return {
         id: city.id,
         lat: city.lat,
         lon: city.lon,
         seed: city.seed,
         heights: JSON.parse(city.heights),
-        money: city.money,
-        objects: db.prepare("SELECT * FROM objects WHERE city_id = ? ORDER BY id").all(city.id),
+        money,
+        rates: cityRates(content.objects, content.vehicles),
+        ...content,
     };
 }
 
@@ -42,6 +73,7 @@ function cityPreparer(db) {
             return null;
         }
         city.heights = JSON.parse(city.heights);
+        city.money = settleMoney(db, city.id);
         return city;
     };
 }
@@ -54,6 +86,7 @@ export function cityRoutes({db, tiles}) {
     const prepareCity = cityPreparer(db);
 
     router.use(buildRoutes({db, prepareCity}));
+    router.use(lineRoutes({db, prepareCity}));
 
     router.get("/", (request, response) => {
         const city = loadCity(db, request.user.id);

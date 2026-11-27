@@ -2,6 +2,8 @@ import express from "express";
 import {BUILDINGS, DEMOLISH_REFUND, UNDO_SECONDS} from "../shared/balancing.js";
 import {buildCost, cityStats, unlockConditions, unmetConditions, upgradeCost} from "../shared/buildings.js";
 import {checkPlacement, Occupancy} from "../shared/grid.js";
+import {cityRates} from "../shared/economy.js";
+import {cityContent} from "./city.js";
 
 /**
  * Routes for building, demolishing, upgrading and undo. Everything is checked again on the server
@@ -11,6 +13,7 @@ export function buildRoutes({db, prepareCity}) {
     const router = express.Router();
 
     const objectsOf = (cityId) => db.prepare("SELECT * FROM objects WHERE city_id = ? ORDER BY id").all(cityId);
+    const vehiclesOf = (cityId) => db.prepare("SELECT * FROM vehicles WHERE city_id = ?").all(cityId);
     const setMoney = (city, money, action) => {
         db.prepare("UPDATE cities SET money = ?, last_action = ? WHERE id = ?").run(
             money,
@@ -20,7 +23,10 @@ export function buildRoutes({db, prepareCity}) {
     };
     const answer = (response, city, status = 200) => {
         const row = db.prepare("SELECT money FROM cities WHERE id = ?").get(city.id);
-        response.status(status).json({money: row.money, objects: objectsOf(city.id)});
+        const content = cityContent(db, city.id);
+        response
+            .status(status)
+            .json({money: row.money, rates: cityRates(content.objects, content.vehicles), ...content});
     };
 
     router.post("/objects", (request, response) => {
@@ -36,7 +42,7 @@ export function buildRoutes({db, prepareCity}) {
         }
 
         const objects = objectsOf(city.id);
-        const stats = cityStats(objects);
+        const stats = cityStats(objects, vehiclesOf(city.id));
         if (unmetConditions(unlockConditions(type), stats, city.money).length > 0) {
             response.status(403).json({error: "locked"});
             return;
@@ -81,6 +87,11 @@ export function buildRoutes({db, prepareCity}) {
         if (city == null) return;
         const object = findObject(request, response, city);
         if (object == null) return;
+        const lines = db.prepare("SELECT stops FROM lines WHERE city_id = ?").pluck().all(city.id);
+        if (lines.some((stops) => JSON.parse(stops).includes(object.id))) {
+            response.status(409).json({error: "station_in_use"});
+            return;
+        }
 
         const refund = object.spent * DEMOLISH_REFUND;
         db.prepare("DELETE FROM objects WHERE id = ?").run(object.id);
@@ -98,7 +109,7 @@ export function buildRoutes({db, prepareCity}) {
             response.status(409).json({error: "max_level"});
             return;
         }
-        const stats = cityStats(objectsOf(city.id));
+        const stats = cityStats(objectsOf(city.id), vehiclesOf(city.id));
         if (unmetConditions(unlockConditions(object.type, object.level + 1), stats, city.money).length > 0) {
             response.status(403).json({error: "locked"});
             return;

@@ -18,7 +18,7 @@ describe("city api", () => {
         await agent.post("/api/city").send({lat: 99, lon: 0}).expect(400);
         const res = await agent.post("/api/city").send({lat: 52.52, lon: 13.4}).expect(201);
         expect(res.body.heights).toHaveLength((GRID_SIZE + 1) ** 2);
-        expect(res.body.money).toBe(START_MONEY);
+        expect(res.body.money).toBeCloseTo(START_MONEY, 0);
         expect(res.body.objects.some((o) => o.type === "road" && o.generated === 1)).toBe(true);
         expect(res.body.objects.filter((o) => o.type === "power_plant")).toHaveLength(1);
         await agent.post("/api/city").send({lat: 52.52, lon: 13.4}).expect(409);
@@ -34,7 +34,7 @@ describe("city api", () => {
         db.prepare("UPDATE cities SET money = 5").run();
         const res = await agent.post("/api/city/restart").send({lat: 48.1, lon: 11.5}).expect(200);
         expect(res.body.lat).toBe(48.1);
-        expect(res.body.money).toBe(START_MONEY);
+        expect(res.body.money).toBeCloseTo(START_MONEY, 0);
     });
 
     it("serves tiles through the cache", async () => {
