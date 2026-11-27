@@ -134,3 +134,38 @@ export function freeDepotSlots(objects, vehicles, type) {
         .reduce((sum, o) => sum + buildingStats(o.type, o.level).vehicles, 0);
     return slots - vehicles.filter((v) => v.type === type).length;
 }
+
+/**
+ * Position on a line route after driving `distance` cells from the first stop. Wraps around.
+ *
+ * @param {LineRoute} route
+ * @param {number} distance
+ * @returns {{x: number, y: number, angle: number, segment: number}} angle is the driving direction in radians.
+ */
+export function routePoint(route, distance) {
+    const total = route.lengths.reduce((a, b) => a + b, 0);
+    let rest = ((distance % total) + total) % total;
+    for (let s = 0; s < route.segments.length; s++) {
+        if (rest > route.lengths[s] && s < route.segments.length - 1) {
+            rest -= route.lengths[s];
+            continue;
+        }
+        const path = route.segments[s];
+        for (let i = 1; i < path.length; i++) {
+            const a = path[i - 1];
+            const b = path[i];
+            const length = Math.hypot(b.x - a.x, b.y - a.y);
+            if (rest <= length || i === path.length - 1) {
+                const t = length > 0 ? Math.min(rest / length, 1) : 0;
+                return {
+                    x: a.x + (b.x - a.x) * t,
+                    y: a.y + (b.y - a.y) * t,
+                    angle: Math.atan2(b.y - a.y, b.x - a.x),
+                    segment: s,
+                };
+            }
+            rest -= length;
+        }
+    }
+    return {x: 0, y: 0, angle: 0, segment: 0};
+}

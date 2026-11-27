@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {freeDepotSlots, planLine} from "./lines.js";
+import {freeDepotSlots, planLine, routePoint} from "./lines.js";
 
 let nextId = 1;
 const make = (type, x, y, rot = 0) => ({id: nextId++, type, x, y, rot, level: 1});
@@ -40,5 +40,27 @@ describe("lines", () => {
         expect(freeDepotSlots([depot], [], "bus")).toBe(6);
         expect(freeDepotSlots([depot], [{type: "bus"}, {type: "train"}], "bus")).toBe(5);
         expect(freeDepotSlots([], [], "train")).toBe(0);
+    });
+});
+
+describe("routePoint", () => {
+    const route = {
+        segments: [
+            [
+                {x: 0, y: 0},
+                {x: 10, y: 0},
+            ],
+            [
+                {x: 10, y: 0},
+                {x: 0, y: 0},
+            ],
+        ],
+        lengths: [10, 10],
+    };
+
+    it("walks along the segments and wraps around", () => {
+        expect(routePoint(route, 5)).toMatchObject({x: 5, y: 0, segment: 0});
+        expect(routePoint(route, 15)).toMatchObject({x: 5, y: 0, segment: 1});
+        expect(routePoint(route, 25)).toMatchObject({x: 5, y: 0, segment: 0});
     });
 });

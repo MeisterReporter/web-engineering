@@ -11,7 +11,8 @@
     },
     "hud": {
         "money": "Geld",
-        "value": "Stadtwert"
+        "value": "Stadtwert",
+        "rate": "{value} / min"
     },
     "categories": {
         "transport": "Verkehr",
@@ -81,6 +82,30 @@
         "max_level": "Maximales Level erreicht.",
         "nothing_to_undo": "Nichts zum Rückgängig machen.",
         "invalid_location": "Ungültiger Ort.",
-        "tile_unavailable": "Die Höhendaten konnten nicht geladen werden."
+        "tile_unavailable": "Die Höhendaten konnten nicht geladen werden.",
+        "station_in_use": "Die Station wird noch von einer Linie benutzt.",
+        "no_depot_space": "Kein Platz im Depot. Baue ein passendes Depot (bzw. Flughafen) oder werte es auf.",
+        "wrong_station": "Das ist keine passende Station für diese Linie.",
+        "too_few_stops": "Eine Linie braucht mindestens zwei Halte.",
+        "too_many_stops": "Zu viele Halte.",
+        "duplicate_stop": "Ein Halt ist doppelt.",
+        "not_connected": "Die Halte sind nicht über Straßen bzw. Schienen verbunden."
+    },
+    "lines": {
+        "title": "Linien",
+        "new": "Neue Linie",
+        "empty": "Noch keine Linien.",
+        "line": "Linie {number}: {stops} Halte",
+        "pickStops": "{type}: Klicke nacheinander auf die Halte ({count} gewählt). Nach dem letzten Halt fährt die Linie zurück zum ersten.",
+        "finish": "Fertig",
+        "cancel": "Abbrechen",
+        "buyVehicle": "Fahrzeug kaufen ({cost})",
+        "sellVehicle": "Fahrzeug verkaufen",
+        "delete": "Linie löschen"
+    },
+    "vehicles": {
+        "bus": "Bus",
+        "train": "Zug",
+        "plane": "Flugzeug"
     }
 }

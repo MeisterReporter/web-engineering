@@ -11,6 +11,9 @@ import {model, preloadModels} from "./models.js";
 import {pickLocation} from "./worldmap.js";
 import {BuildMenu} from "./buildmenu.js";
 import {ObjectPanel} from "./objectpanel.js";
+import {LineView} from "./lineview.js";
+import {LinesPanel} from "./linespanel.js";
+import {BUILDINGS, VEHICLES} from "@shared/balancing.js";
 
 const TOAST_DURATION = 3000;
 
@@ -19,7 +22,7 @@ class Game {
     stats = null;
     terrain = null;
     hover = null;
-    // {mode: "build", type, rot} | {mode: "demolish"} | {mode: "inspect"}
+    // {mode: "build", type, rot} | {mode: "demolish"} | {mode: "inspect"} | {mode: "line", type, stops}
     tool = {mode: "inspect"};
     undoUntil = 0;
     busy = false;
@@ -34,6 +37,8 @@ class Game {
         });
         this.scene.onUpdate((dt, time) => {
             this.terrain?.update(time);
+            this.lineView?.animate(time);
+            this.tickMoney(dt);
             this.updateUndo();
         });
 
@@ -46,6 +51,14 @@ class Game {
             onDemolish: (object) => this.action("DELETE", `/city/objects/${object.id}`, null),
             onClose: () => this.select(null),
         });
+
+        this.linesPanel = new LinesPanel(document.getElementById("lines-panel"), {
+            onStart: (type) => this.setTool({mode: "line", type, stops: []}),
+            onFinish: () => this.finishLine(),
+            onCancel: () => this.setTool({mode: "inspect"}),
+            onAction: (method, url) => this.action(method, url),
+        });
+        document.getElementById("lines-button").addEventListener("click", () => this.linesPanel.toggle());
 
         document.getElementById("tool-inspect").addEventListener("click", () => this.setTool({mode: "inspect"}));
         document.getElementById("tool-demolish").addEventListener("click", () => this.setTool({mode: "demolish"}));
@@ -105,11 +118,12 @@ class Game {
     setCity(city) {
         this.city = city;
         if (this.terrain != null) {
-            this.scene.scene.remove(this.terrain.group, this.cityView.group);
+            this.scene.scene.remove(this.terrain.group, this.cityView.group, this.lineView.group);
         }
         this.terrain = new Terrain(city.heights, city.seed);
         this.cityView = new CityView(this.terrain, model);
-        this.scene.scene.add(this.terrain.group, this.cityView.group);
+        this.lineView = new LineView(this.terrain, model);
+        this.scene.scene.add(this.terrain.group, this.cityView.group, this.lineView.group);
         this.scene.pickables = [this.terrain.mesh];
         this.select(null);
         this.updateCity();
@@ -119,8 +133,10 @@ class Game {
      * Has to be called after the objects or the money changed.
      */
     updateCity() {
-        this.stats = cityStats(this.city.objects);
+        this.stats = cityStats(this.city.objects, this.city.vehicles);
         this.cityView.update(this.city.objects);
+        this.lineView.update(this.city);
+        this.linesPanel.update(this.city, this.tool.mode === "line" ? this.tool : null);
         this.buildMenu.update(this.stats, this.city.money);
         if (this.selected != null) {
             this.select(this.city.objects.find((o) => o.id === this.selected.id) ?? null);
@@ -129,7 +145,23 @@ class Game {
         this.updateFootprint();
     }
 
+    /**
+     * The server books the money, in between it just ticks with the current rates.
+     */
+    tickMoney(dt) {
+        if (this.city == null) return;
+        const before = Math.floor(this.city.money);
+        this.city.money = Math.max(this.city.money + ((this.city.rates.income - this.city.rates.upkeep) * dt) / 60, 0);
+        if (Math.floor(this.city.money) !== before) {
+            this.updateHud();
+        }
+    }
+
     updateHud() {
+        const net = this.city.rates.income - this.city.rates.upkeep;
+        document.querySelector("#hud-money .rate").textContent = t("hud.rate", {
+            value: (net >= 0 ? "+" : "") + formatNumber(net, 1),
+        });
         document.querySelector("#hud-money .value").textContent = formatNumber(Math.floor(this.city.money));
         document.querySelector("#hud-value .value").textContent = formatNumber(this.stats.value);
     }
@@ -142,6 +174,7 @@ class Game {
         }
         document.getElementById("tool-inspect").classList.toggle("active", tool.mode === "inspect");
         document.getElementById("tool-demolish").classList.toggle("active", tool.mode === "demolish");
+        this.linesPanel.update(this.city, tool.mode === "line" ? tool : null);
         this.terrain?.showGrid(tool.mode === "build", (x, y) => this.cityView.occupancy.get(x, y) != null);
         this.updateFootprint();
         if (tool.mode === "build") {
@@ -188,7 +221,9 @@ class Game {
     click(cell) {
         if (cell == null || this.city == null) return;
         const object = this.cityView.occupancy.get(cell.x, cell.y);
-        if (this.tool.mode === "build") {
+        if (this.tool.mode === "line") {
+            this.addStop(object);
+        } else if (this.tool.mode === "build") {
             const {type, rot} = this.tool;
             this.action("POST", "/city/objects", null, {type, x: cell.x, y: cell.y, rot});
         } else if (this.tool.mode === "demolish") {
@@ -196,6 +231,23 @@ class Game {
         } else {
             this.select(object);
         }
+    }
+
+    addStop(object) {
+        if (object == null || BUILDINGS[object.type].station !== VEHICLES[this.tool.type].station) {
+            this.toast(t("errors.wrong_station"), "error");
+            return;
+        }
+        if (!this.tool.stops.includes(object.id)) {
+            this.tool.stops.push(object.id);
+        }
+        this.linesPanel.update(this.city, this.tool);
+    }
+
+    async finishLine() {
+        const {type, stops} = this.tool;
+        await this.action("POST", "/city/lines", null, {type, stops});
+        this.setTool({mode: "inspect"});
     }
 
     /**
@@ -206,9 +258,11 @@ class Game {
         this.busy = true;
         try {
             const answer = await api(method, url, body);
-            this.city.money = answer.money;
-            this.city.objects = answer.objects;
-            this.undoUntil = url === "/city/undo" ? 0 : performance.now() + UNDO_SECONDS * 1000;
+            Object.assign(this.city, answer);
+            // undo only works for build actions
+            if (url.startsWith("/city/objects") || url === "/city/undo") {
+                this.undoUntil = url === "/city/undo" ? 0 : performance.now() + UNDO_SECONDS * 1000;
+            }
             if (selectId != null) {
                 this.selected = this.city.objects.find((o) => o.id === selectId) ?? null;
             }

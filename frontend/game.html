@@ -17,12 +17,15 @@
 
         <div id="hud-top" class="hud-bar">
             <div class="hud-value" id="hud-money">
-                <img src="/img/icons/money.png" alt="" /><span class="value">0</span>
+                <img src="/img/icons/money.png" alt="" /><span class="value">0</span><small class="rate"></small>
             </div>
             <div class="hud-value" id="hud-value">
                 <img src="/img/icons/value.png" alt="" /><span class="value">0</span>
             </div>
             <div class="grow"></div>
+            <button class="icon-button" id="lines-button" data-i18n="lines.title" data-i18n-attr="title">
+                <img src="/img/icons/lines.png" alt="" />
+            </button>
             <button class="icon-button" id="settings-button" data-i18n="game.settings" data-i18n-attr="title">
                 <img src="/img/icons/settings.png" alt="" />
             </button>
@@ -67,6 +70,33 @@
                 <span class="tooltip-text text-left"></span>
             </button>
             <button class="rounded bus demolish"><span></span></button>
+        </div>
+
+        <div id="lines-panel" class="side-panel left hidden">
+            <button class="icon-button close"><img src="/img/icons/close.png" alt="" /></button>
+            <h2 class="font-bold" data-i18n="lines.title"></h2>
+            <ul class="line-list"></ul>
+            <div class="new-line flex flex-col gap-2">
+                <p class="text-mute" data-i18n="lines.new"></p>
+                <div class="flex gap-2">
+                    <button class="icon-button" vehicle="bus" data-i18n="vehicles.bus" data-i18n-attr="title">
+                        <img src="/img/icons/bus.png" alt="" />
+                    </button>
+                    <button class="icon-button" vehicle="train" data-i18n="vehicles.train" data-i18n-attr="title">
+                        <img src="/img/icons/train.png" alt="" />
+                    </button>
+                    <button class="icon-button" vehicle="plane" data-i18n="vehicles.plane" data-i18n-attr="title">
+                        <img src="/img/icons/plane.png" alt="" />
+                    </button>
+                </div>
+            </div>
+            <div class="draft hidden flex flex-col gap-4">
+                <p class="hint"></p>
+                <div class="flex gap-4">
+                    <button class="outlined cancel" data-i18n="lines.cancel"></button>
+                    <button class="rounded bus finish"><span data-i18n="lines.finish"></span></button>
+                </div>
+            </div>
         </div>
 
         <div id="toast" class="hidden"></div>

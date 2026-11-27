@@ -10,6 +10,9 @@ const NEIGHBOURS = [
 ];
 
 export const MODEL_NAMES = [
+    "bus",
+    "train",
+    "plane",
     "road_node",
     "road_arm",
     "rail_node",

@@ -233,3 +233,42 @@ button:disabled {
 .hidden {
     display: none;
 }
+
+.hud-value .rate {
+    color: var(--color-mute);
+    font-weight: 400;
+}
+
+.line-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.line-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.5rem;
+    background: var(--color-panel);
+    border-left: 4px solid var(--color-bus);
+}
+
+.line-item.train {
+    border-left-color: var(--color-train);
+}
+
+.line-item.plane {
+    border-left-color: var(--color-plane);
+}
+
+.line-item img {
+    width: 32px;
+    height: 32px;
+    image-rendering: pixelated;
+}
+
+.line-item .grow {
+    flex-grow: 1;
+    font-size: 12px;
+}
