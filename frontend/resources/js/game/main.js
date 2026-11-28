@@ -14,6 +14,8 @@ import {ObjectPanel} from "./objectpanel.js";
 import {LineView} from "./lineview.js";
 import {LinesPanel} from "./linespanel.js";
 import {BUILDINGS, VEHICLES} from "@shared/balancing.js";
+import {TestMode} from "./testmode.js";
+import {showResult} from "./results.js";
 
 const TOAST_DURATION = 3000;
 
@@ -37,7 +39,12 @@ class Game {
         });
         this.scene.onUpdate((dt, time) => {
             this.terrain?.update(time);
-            this.lineView?.animate(time);
+            if (this.testMode?.active) {
+                this.testMode.update(dt);
+                this.updateHealth(this.testMode.health);
+            } else {
+                this.lineView?.animate(time);
+            }
             this.tickMoney(dt);
             this.updateUndo();
         });
@@ -59,6 +66,17 @@ class Game {
             onAction: (method, url) => this.action(method, url),
         });
         document.getElementById("lines-button").addEventListener("click", () => this.linesPanel.toggle());
+        document.getElementById("attack-button").addEventListener("click", () => {
+            document.getElementById("attack-panel").classList.toggle("hidden");
+        });
+        document.querySelector("#attack-panel .close").addEventListener("click", () => {
+            document.getElementById("attack-panel").classList.add("hidden");
+        });
+        document.getElementById("solo-button").addEventListener("click", (e) => {
+            e.preventDefault();
+            this.startTest("solo");
+        });
+        document.getElementById("result-back").addEventListener("click", () => this.backToCity());
 
         document.getElementById("tool-inspect").addEventListener("click", () => this.setTool({mode: "inspect"}));
         document.getElementById("tool-demolish").addEventListener("click", () => this.setTool({mode: "demolish"}));
@@ -89,7 +107,14 @@ class Game {
             throw e;
         }
 
-        await preloadModels(MODEL_NAMES);
+        await preloadModels([...MODEL_NAMES, "passenger"]);
+        this.testMode = new TestMode({
+            panel: document.getElementById("test-panel"),
+            scene: this.scene,
+            model,
+            onFinish: (inputs) => this.finishTest(inputs),
+            toast: (message, type) => this.toast(message, type),
+        });
 
         let city = null;
         try {
@@ -115,18 +140,28 @@ class Game {
         return city;
     }
 
-    setCity(city) {
-        this.city = city;
+    /**
+     * Builds terrain, objects and lines of a city. Used for the own city and for the city of a test.
+     */
+    showWorld(world, seed) {
         if (this.terrain != null) {
             this.scene.scene.remove(this.terrain.group, this.cityView.group, this.lineView.group);
         }
-        this.terrain = new Terrain(city.heights, city.seed);
+        this.terrain = new Terrain(world.heights, seed);
         this.cityView = new CityView(this.terrain, model);
         this.lineView = new LineView(this.terrain, model);
         this.scene.scene.add(this.terrain.group, this.cityView.group, this.lineView.group);
         this.scene.pickables = [this.terrain.mesh];
+        this.cityView.update(world.objects);
+        this.lineView.update(world);
+    }
+
+    setCity(city) {
+        this.city = city;
+        this.showWorld(city, city.seed);
         this.select(null);
         this.updateCity();
+        this.updateHealth(1);
     }
 
     /**
@@ -157,6 +192,58 @@ class Game {
         }
     }
 
+    updateHealth(health) {
+        const element = document.querySelector("#hud-health .value");
+        element.textContent = formatNumber(health * 100) + " %";
+        element.classList.toggle("text-lose", health < 0.75);
+    }
+
+    /**
+     * Starts a test: the backend saves a snapshot of the city and returns it with the seed.
+     */
+    async startTest(mode) {
+        let test;
+        try {
+            test = await api("POST", mode === "solo" ? "/solo" : "/pvp/opponent");
+        } catch (e) {
+            this.toast(t(`errors.${e.code ?? "server_error"}`), "error");
+            return;
+        }
+        this.mode = mode;
+        this.currentTest = test;
+        this.setTool({mode: "inspect"});
+        this.select(null);
+        document.body.classList.add("testing");
+        document.getElementById("attack-panel").classList.add("hidden");
+        document.getElementById("lines-panel").classList.add("hidden");
+        this.showWorld(test.city, test.seed);
+        this.testMode.start(test, this.terrain, this.lineView);
+        const title = mode === "solo" ? t("test.soloTitle") : t("test.pvpTitle", {name: test.opponent.username});
+        document.querySelector("#test-panel .test-title").textContent = title;
+    }
+
+    async finishTest(inputs) {
+        const url = this.mode === "solo" ? `/solo/${this.currentTest.id}/finish` : `/pvp/${this.currentTest.id}/finish`;
+        try {
+            const result = await api("POST", url, {inputs});
+            // in the solo test the player defends, in PvP the player attacks
+            const won = this.mode === "solo" ? result.defenderWon : !result.defenderWon;
+            showResult(document.getElementById("result"), {won, result, mode: this.mode});
+        } catch (e) {
+            this.toast(t(`errors.${e.code ?? "server_error"}`), "error");
+            this.backToCity();
+        }
+    }
+
+    async backToCity() {
+        document.getElementById("result").classList.add("hidden");
+        document.body.classList.remove("testing");
+        this.testMode.stop();
+        this.setCity(await api("GET", "/city"));
+        this.user = await api("GET", "/me");
+        this.updateHud();
+    }
+
     updateHud() {
         const net = this.city.rates.income - this.city.rates.upkeep;
         document.querySelector("#hud-money .rate").textContent = t("hud.rate", {
@@ -183,7 +270,7 @@ class Game {
     }
 
     updateFootprint() {
-        if (this.terrain == null) return;
+        if (this.terrain == null || this.testMode?.active) return;
         const cell = this.hover;
         if (cell == null) {
             this.terrain.clearFootprint();
@@ -219,6 +306,10 @@ class Game {
     }
 
     click(cell) {
+        if (this.testMode?.active) {
+            this.testMode.place(cell);
+            return;
+        }
         if (cell == null || this.city == null) return;
         const object = this.cityView.occupancy.get(cell.x, cell.y);
         if (this.tool.mode === "line") {

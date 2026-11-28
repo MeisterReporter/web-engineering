@@ -174,6 +174,7 @@ button:disabled {
     z-index: 20;
     width: min(22rem, calc(100vw - 2rem));
     max-height: calc(100dvh - 14rem);
+    overflow-x: hidden;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -271,4 +272,39 @@ button:disabled {
 .line-item .grow {
     flex-grow: 1;
     font-size: 12px;
+}
+
+body.testing #hud-bottom,
+body.testing #lines-button,
+body.testing #attack-button,
+body.testing #object-panel {
+    display: none;
+}
+
+.passenger-type {
+    justify-content: flex-start;
+    gap: 0.75rem;
+    font-size: 12px;
+}
+
+#test-panel {
+    gap: 0.75rem;
+    font-size: 12px;
+}
+
+#test-panel .group-size,
+#test-panel .speed {
+    padding: 0.25rem 0.75rem;
+}
+
+.group-size.active {
+    border-color: var(--color-bus);
+    color: var(--color-bus);
+}
+
+#result .health-chart {
+    width: min(640px, 90vw);
+    aspect-ratio: 160 / 60;
+    image-rendering: pixelated;
+    box-shadow: var(--shadow-pixel);
 }

@@ -10,6 +10,7 @@
         <link rel="stylesheet" href="/resources/css/style.css" />
         <link rel="stylesheet" href="/resources/css/game.css" />
         <script type="module" src="/resources/js/tooltip.js"></script>
+        <script type="module" src="/resources/js/components.js"></script>
         <script type="module" src="/resources/js/game/main.js"></script>
     </head>
     <body class="game">
@@ -19,10 +20,16 @@
             <div class="hud-value" id="hud-money">
                 <img src="/img/icons/money.png" alt="" /><span class="value">0</span><small class="rate"></small>
             </div>
+            <div class="hud-value" id="hud-health">
+                <img src="/img/icons/health.png" alt="" /><span class="value">100 %</span>
+            </div>
             <div class="hud-value" id="hud-value">
                 <img src="/img/icons/value.png" alt="" /><span class="value">0</span>
             </div>
             <div class="grow"></div>
+            <button class="icon-button" id="attack-button" data-i18n="test.title" data-i18n-attr="title">
+                <img src="/img/icons/attack.png" alt="" />
+            </button>
             <button class="icon-button" id="lines-button" data-i18n="lines.title" data-i18n-attr="title">
                 <img src="/img/icons/lines.png" alt="" />
             </button>
@@ -97,6 +104,43 @@
                     <button class="rounded bus finish"><span data-i18n="lines.finish"></span></button>
                 </div>
             </div>
+        </div>
+
+        <div id="attack-panel" class="side-panel left hidden">
+            <button class="icon-button close"><img src="/img/icons/close.png" alt="" /></button>
+            <h2 class="font-bold" data-i18n="test.title"></h2>
+            <p class="text-mute" data-i18n="test.soloText"></p>
+            <a class="animated-button self-center" id="solo-button" href="#" fps="10" size="5">
+                <span id="text" class="text-black font-bold" data-i18n="test.solo"></span>
+                <div hidden aria-hidden="true">
+                    <img src="/resources/img/bus_button_frame_1.png" alt="" />
+                    <img src="/resources/img/bus_button_frame_2.png" alt="" />
+                    <img src="/resources/img/bus_button_frame_3.png" alt="" />
+                    <img src="/resources/img/bus_button_frame_4.png" alt="" />
+                </div>
+            </a>
+        </div>
+
+        <div id="test-panel" class="side-panel right hidden">
+            <h2 class="test-title font-bold"></h2>
+            <p class="hint text-mute"></p>
+            <div class="passenger-types flex flex-col gap-2"></div>
+            <div class="group-sizes flex gap-2"></div>
+            <p class="budget"></p>
+            <div class="flex items-center gap-4">
+                <p class="time grow"></p>
+                <button class="outlined speed">x1</button>
+            </div>
+            <button class="rounded bus start"><span data-i18n="test.start"></span></button>
+        </div>
+
+        <div id="result" class="fullscreen-overlay hidden items-center justify-center gap-6 text-center">
+            <h1 class="title text-h1 font-bold"></h1>
+            <p class="subtitle text-mute"></p>
+            <canvas class="health-chart"></canvas>
+            <p class="health"></p>
+            <p class="reward text-bus"></p>
+            <button class="rounded bus" id="result-back"><span data-i18n="result.back"></span></button>
         </div>
 
         <div id="toast" class="hidden"></div>

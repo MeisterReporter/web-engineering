@@ -30,6 +30,12 @@
     --color-terrain-snow: #e8ecff;
     --color-grid: #05060c;
 
+    /* Passenger types */
+    --color-commuter: #a9b4e0;
+    --color-tourist: #5be8c4;
+    --color-fans: #e8534a;
+    --color-business: #ffbf3c;
+
     /* Font */
     --font-pixel: "Silkscreen", ui-monospace, monospace;
 

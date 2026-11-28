@@ -12,7 +12,8 @@
     "hud": {
         "money": "Geld",
         "value": "Stadtwert",
-        "rate": "{value} / min"
+        "rate": "{value} / min",
+        "health": "Health"
     },
     "categories": {
         "transport": "Verkehr",
@@ -89,7 +90,12 @@
         "too_few_stops": "Eine Linie braucht mindestens zwei Halte.",
         "too_many_stops": "Zu viele Halte.",
         "duplicate_stop": "Ein Halt ist doppelt.",
-        "not_connected": "Die Halte sind nicht über Straßen bzw. Schienen verbunden."
+        "not_connected": "Die Halte sind nicht über Straßen bzw. Schienen verbunden.",
+        "no_city": "Du hast noch keine Stadt.",
+        "invalid_inputs": "Ungültige Eingaben.",
+        "over_budget": "Das Budget wurde überschritten.",
+        "test_finished": "Der Test ist schon beendet.",
+        "test_expired": "Der Test ist abgelaufen."
     },
     "lines": {
         "title": "Linien",
@@ -107,5 +113,48 @@
         "bus": "Bus",
         "train": "Zug",
         "plane": "Flugzeug"
+    },
+    "test": {
+        "title": "Stabilitätstest",
+        "solo": "Solo-Test",
+        "soloText": "Teste dein Netz gegen eigene Passagiere. Reine Übung: kein Geld, kein Rating.",
+        "soloTitle": "Solo-Test",
+        "pvpTitle": "Angriff auf {name}",
+        "start": "Test starten",
+        "hintPlace": "Wähle Passagiertyp und Gruppengröße und klicke auf die Karte, um Gruppen zu platzieren.",
+        "hintRunning": "Der Test läuft. Du kannst weiter Gruppen platzieren.",
+        "budget": "Budget: {left} / {total}",
+        "time": "Zeit: {seconds} s",
+        "noBudget": "Nicht genug Budget für diese Gruppe.",
+        "noWater": "Passagiere können nicht auf Wasser starten."
+    },
+    "passengers": {
+        "commuter": {
+            "name": "Pendler",
+            "description": "Viele und günstig, wollen zu Gewerbegebieten. Belasten Bus und Bahn."
+        },
+        "tourist": {
+            "name": "Touristen",
+            "description": "Wollen zu Hotels und Attraktionen, kommen oft mit dem Flugzeug."
+        },
+        "fans": {
+            "name": "Fußballfans",
+            "description": "Kommen als Welle auf einen Ort und überlasten einzelne Haltestellen."
+        },
+        "business": {
+            "name": "Geschäftsreisende",
+            "description": "Wenige, aber sehr ungeduldig. Wollen zum Flughafen oder Bahnhof."
+        }
+    },
+    "result": {
+        "win": "Sieg!",
+        "lose": "Niederlage",
+        "solo": "Solo-Test",
+        "pvp": "PvP-Angriff",
+        "health": "Health am Ende: {health} % nach {seconds} s",
+        "practice": "Übung: kein Geld, kein Rating",
+        "money": "+{money} Geld",
+        "rating": "Rating {rating}",
+        "back": "Zurück zur Stadt"
     }
 }
