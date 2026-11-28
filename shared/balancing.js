@@ -267,6 +267,57 @@ export const MAX_LINE_STOPS = 8;
 /** Share of the vehicle price that is paid back when it is sold. */
 export const VEHICLE_REFUND = 0.5;
 
+// Stability test
+
+/** Length of one simulation tick in seconds. */
+export const SIM_TICK = 0.25;
+export const TEST_SECONDS = 180;
+/** The defender loses as soon as the total health drops below this share. */
+export const HEALTH_THRESHOLD = 0.6;
+/** Passenger budget of the attacker (PvP) and in the solo test. */
+export const PASSENGER_BUDGET = 600;
+export const GROUP_SIZES = [10, 25, 50];
+
+/** Walking speed in cells per second. */
+export const WALK_SPEED = 0.6;
+/** Extra time for getting on a vehicle, so the router doesn't change lines for nothing. */
+export const TRANSFER_SECONDS = 4;
+/** How long a vehicle stays at a stop. */
+export const STOP_SECONDS = 2;
+
+// Health loss
+/** Per second and passenger above the capacity of a building. */
+export const OVERLOAD_DAMAGE = 0.05;
+/** Per second and impatience for every passenger that waits longer than its patience at a stop. */
+export const WAIT_DAMAGE = 0.08;
+/** Per second the passenger arrives too late (times impatience), goes to the transport network. */
+export const LATE_DAMAGE = 0.25;
+/** fun = 1 reduces the health loss by this share. */
+export const FUN_DAMPING = 0.6;
+/** Weight of a building in the total health, multiplied with its max. health. */
+export const HEALTH_WEIGHTS = {transport: 3, destination: 2, city: 0.5, infrastructure: 1};
+/** The transport network as a whole is a system too, its max. health is this share of all buildings. */
+export const NETWORK_HEALTH_SHARE = 1;
+
+// spread: seconds over which a group appears, dwell: seconds they stay at the destination.
+// airportChance: share of the group that arrives at the airport instead of the clicked place.
+export const PASSENGERS = {
+    commuter: {cost: 1, patience: 45, impatience: 1, dwell: 20, spread: 20},
+    tourist: {cost: 2, patience: 70, impatience: 1, dwell: 40, spread: 20, airportChance: 0.5},
+    fans: {cost: 1.5, patience: 40, impatience: 1.5, dwell: 60, spread: 0},
+    business: {cost: 4, patience: 25, impatience: 4, dwell: 15, spread: 10},
+};
+
+// Rewards
+export const PVP_WIN_MONEY = 3000;
+export const PVP_WIN_RATING = 25;
+export const PVP_LOSS_RATING = 15;
+export const DEFENSE_MONEY = 1000;
+/** A player can't attack the same city again for this many hours. */
+export const ATTACK_COOLDOWN_HOURS = 12;
+/** Max. rating difference for the matchmaking, it is widened if nobody is found. */
+export const MATCH_RATING_RANGE = 200;
+
 // City generation
 
 /** Length of the main roads from the center, in cells. */
