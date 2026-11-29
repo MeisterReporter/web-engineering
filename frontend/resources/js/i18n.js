@@ -1,7 +1,22 @@
 import de from "../i18n/de.json";
+import en from "../i18n/en.json";
 
-const LANGUAGES = {de};
-let current = "de";
+export const LANGUAGES = {de, en};
+const STORAGE_KEY = "language";
+const DEFAULT_LANGUAGE = "de";
+
+/**
+ * Saved language, otherwise the browser language, otherwise German.
+ */
+function detectLanguage() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (LANGUAGES[saved] != null) return saved;
+    const browser = (navigator.language ?? "").slice(0, 2).toLowerCase();
+    return LANGUAGES[browser] != null ? browser : DEFAULT_LANGUAGE;
+}
+
+let current = detectLanguage();
+document.documentElement.lang = current;
 
 /**
  * Returns the text for a key in the current language. `{name}` placeholders are replaced with the params.
@@ -25,6 +40,21 @@ export function t(key, params = {}) {
 
 export function language() {
     return current;
+}
+
+/**
+ * Switches the language, saves it in the browser and translates the page again.
+ * Texts that were created by code have to be updated by the caller.
+ */
+export function setLanguage(language) {
+    if (LANGUAGES[language] == null) {
+        console.warn("setLanguage: unknown language " + language);
+        return;
+    }
+    current = language;
+    localStorage.setItem(STORAGE_KEY, language);
+    document.documentElement.lang = language;
+    applyTranslations();
 }
 
 /**

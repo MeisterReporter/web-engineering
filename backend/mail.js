@@ -1,4 +1,29 @@
+import fs from "fs";
+import path from "path";
+import {fileURLToPath} from "url";
 import nodemailer from "nodemailer";
+
+const I18N_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "frontend", "resources", "i18n");
+const texts = {
+    de: JSON.parse(fs.readFileSync(path.join(I18N_DIR, "de.json"), "utf8")).mail,
+    en: JSON.parse(fs.readFileSync(path.join(I18N_DIR, "en.json"), "utf8")).mail,
+};
+
+/**
+ * Text of a mail from the language files, same placeholders as in the frontend.
+ *
+ * @param {string} language - "de" or "en", anything else falls back to German.
+ * @param {string} key - Key below "mail".
+ * @param {Object} params
+ * @returns {string}
+ */
+export function mailText(language, key, params) {
+    let text = (texts[language] ?? texts.de)[key];
+    for (const [name, value] of Object.entries(params)) {
+        text = text.replaceAll(`{${name}}`, value);
+    }
+    return text;
+}
 
 /**
  * Creates the function used to send mails. Without SMTP_HOST the mail is only printed to the console,

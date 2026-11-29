@@ -21,10 +21,14 @@ async function setupBusLine(agent, city) {
             if (free(r.x + dx, r.y + dy)) spots.push({x: r.x + dx, y: r.y + dy});
         }
     }
+    // the generated roads are all connected, but a stop can fail on a steep cell, so try until two are built
     let objects = city.objects;
     const stops = [];
-    for (const spot of [spots[0], spots.at(-1)]) {
+    const candidates = [spots[0], spots.at(-1), ...spots.slice(1, 10), ...spots.slice(-10, -1)];
+    for (const spot of candidates) {
+        if (stops.length === 2) break;
         const res = await agent.post("/api/city/objects").send({type: "bus_stop", ...spot});
+        if (res.status !== 201) continue;
         objects = res.body.objects;
         stops.push(objects.find((o) => o.type === "bus_stop" && o.x === spot.x && o.y === spot.y).id);
     }

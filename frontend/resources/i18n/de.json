@@ -43,7 +43,8 @@
         "inspect": "Info",
         "demolish": "Abreißen",
         "undo": "Rückgängig ({seconds})",
-        "rotateHint": "R: drehen, Esc: abbrechen"
+        "rotateHint": "R: drehen, Esc: abbrechen",
+        "rotate": "Drehen"
     },
     "object": {
         "level": "Level {level} / {max}",
@@ -97,7 +98,21 @@
         "over_budget": "Das Budget wurde überschritten.",
         "test_finished": "Der Test ist schon beendet.",
         "test_expired": "Der Test ist abgelaufen.",
-        "no_opponent": "Gerade ist kein passender Gegner verfügbar."
+        "no_opponent": "Gerade ist kein passender Gegner verfügbar.",
+        "username_empty": "Spielername darf nicht leer sein.",
+        "invalid_username": "Spielername: 3 bis 20 Zeichen, nur Buchstaben, Zahlen und _.",
+        "email_empty": "E-Mail darf nicht leer sein.",
+        "invalid_email": "Die E-Mail hat kein gültiges Format.",
+        "password_too_short": "Das Passwort muss mindestens 12 Zeichen lang sein.",
+        "password_too_weak": "Das Passwort braucht einen Groß- und einen Kleinbuchstaben, eine Zahl und ein Sonderzeichen (@.#$!%*?&).",
+        "username_taken": "Der Spielername ist schon vergeben.",
+        "email_taken": "Die E-Mail wird schon verwendet.",
+        "invalid_credentials": "Spielername oder Passwort falsch.",
+        "not_verified": "Bitte bestätige zuerst deine E-Mail.",
+        "invalid_token": "Der Link ist ungültig.",
+        "token_expired": "Der Link ist abgelaufen.",
+        "wrong_password": "Das Passwort ist falsch.",
+        "invalid_language": "Unbekannte Sprache."
     },
     "lines": {
         "title": "Linien",
@@ -177,5 +192,66 @@
         "title": "Rangliste",
         "player": "Spieler",
         "rating": "Rating"
+    },
+    "landing": {
+        "title": "ÖPNV Empire",
+        "login": "Anmelden",
+        "tagline": "Stadt - Transport - Ansturm",
+        "headline1": "Baue dein Netz.",
+        "headline2": "Halte dem Ansturm stand.",
+        "text": "Baue deine Stadt auf echtem Gelände. Baue Schienen, Straßen und Gebäude, um das beste Transportnetz zu entwickeln. Teste dein Angebot gegen Passagierfluten, allein oder im PvP.",
+        "play": "Jetzt spielen",
+        "footer": "ÖPNV Empire - Immer im Aufbau",
+        "language": "English"
+    },
+    "forms": {
+        "tabLogin": "Login",
+        "tabRegister": "Registrieren",
+        "tabHelp": "Hilfe",
+        "username": "Spielername",
+        "usernamePlaceholder": "Pixel_Pendler",
+        "email": "E-Mail",
+        "emailPlaceholder": "pixel_pendler@beispiel.de",
+        "password": "Passwort",
+        "next": "Weiter",
+        "passwordRules": "- Mindestens 12 Zeichen\n- Mindestens ein Großbuchstabe\n- Mindestens ein Kleinbuchstabe\n- Mindestens eine Zahl\n- Mindestens ein Sonderzeichen (@.#$!%*?&)",
+        "forgot": "Passwort vergessen?",
+        "sendLink": "Link senden",
+        "resend": "Keinen Bestätigungslink bekommen?",
+        "resendButton": "Erneut senden",
+        "newPassword": "Neues Passwort",
+        "save": "Speichern",
+        "registered": "Fast geschafft! Wir haben dir einen Bestätigungslink geschickt.",
+        "linkSent": "Falls die E-Mail bei uns bekannt ist, ist der Link unterwegs.",
+        "passwordChanged": "Passwort geändert, du kannst dich jetzt anmelden.",
+        "verified": "E-Mail bestätigt! Du kannst dich jetzt anmelden."
+    },
+    "settings": {
+        "title": "Profil & Einstellungen",
+        "stats": "Statistiken",
+        "tests": "Tests",
+        "wins": "Siege",
+        "losses": "Niederlagen",
+        "value": "Stadtwert",
+        "rating": "Rating",
+        "language": "Sprache",
+        "changePassword": "Passwort ändern",
+        "oldPassword": "Aktuelles Passwort",
+        "newPassword": "Neues Passwort",
+        "save": "Speichern",
+        "passwordChanged": "Passwort geändert.",
+        "deleteAccount": "Account löschen",
+        "deleteConfirm": "Dein Account und deine Stadt werden endgültig gelöscht. Gib zur Bestätigung dein Passwort ein.",
+        "delete": "Endgültig löschen"
+    },
+    "mail": {
+        "verifySubject": "ÖPNV Empire: E-Mail bestätigen",
+        "verifyText": "Hallo {username},\n\nbitte bestätige deine E-Mail-Adresse:\n{link}\n\nDer Link ist 24 Stunden gültig.",
+        "resetSubject": "ÖPNV Empire: Passwort zurücksetzen",
+        "resetText": "Hallo {username},\n\nüber diesen Link kannst du ein neues Passwort setzen:\n{link}\n\nDer Link ist eine Stunde gültig."
+    },
+    "languages": {
+        "de": "Deutsch",
+        "en": "English"
     }
 }

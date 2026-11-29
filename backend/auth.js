@@ -2,6 +2,7 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import {checkEmail, checkPassword, checkUsername} from "../shared/validation.js";
+import {mailText} from "./mail.js";
 
 const SESSION_COOKIE = "sid";
 const SESSION_DAYS = 30;
@@ -93,8 +94,11 @@ export function authRoutes({db, sendMail, appUrl, secureCookies}) {
         const token = createToken(db, user.id, "verify", VERIFY_TOKEN_HOURS);
         await sendMail({
             to: user.email,
-            subject: "ÖPNV Empire: E-Mail bestätigen",
-            text: `Hallo ${user.username},\n\nbitte bestätige deine E-Mail-Adresse:\n${appUrl}/api/auth/verify?token=${token}\n\nDer Link ist 24 Stunden gültig.`,
+            subject: mailText(user.language, "verifySubject", {}),
+            text: mailText(user.language, "verifyText", {
+                username: user.username,
+                link: `${appUrl}/api/auth/verify?token=${token}`,
+            }),
         });
     };
 
@@ -117,11 +121,12 @@ export function authRoutes({db, sendMail, appUrl, secureCookies}) {
             return;
         }
 
+        const lang = language === "en" ? "en" : "de";
         const hash = await bcrypt.hash(password, BCRYPT_ROUNDS);
         const info = db
             .prepare("INSERT INTO users (username, email, password_hash, language, created_at) VALUES (?, ?, ?, ?, ?)")
-            .run(name, mail, hash, language === "en" ? "en" : "de", Date.now());
-        await sendVerifyMail({id: info.lastInsertRowid, username: name, email: mail});
+            .run(name, mail, hash, lang, Date.now());
+        await sendVerifyMail({id: info.lastInsertRowid, username: name, email: mail, language: lang});
         response.status(201).json({ok: true});
     });
 
@@ -195,8 +200,11 @@ export function authRoutes({db, sendMail, appUrl, secureCookies}) {
             const token = createToken(db, user.id, "reset", RESET_TOKEN_HOURS);
             await sendMail({
                 to: user.email,
-                subject: "ÖPNV Empire: Passwort zurücksetzen",
-                text: `Hallo ${user.username},\n\nüber diesen Link kannst du ein neues Passwort setzen:\n${appUrl}/?reset=${token}\n\nDer Link ist eine Stunde gültig.`,
+                subject: mailText(user.language, "resetSubject", {}),
+                text: mailText(user.language, "resetText", {
+                    username: user.username,
+                    link: `${appUrl}/?reset=${token}`,
+                }),
             });
         }
         response.json({ok: true});

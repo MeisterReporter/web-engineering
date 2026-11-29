@@ -54,3 +54,7 @@
 .tooltip:hover .tooltip-text {
     visibility: visible;
 }
+
+.tooltip-text.multiline {
+    white-space: pre-line;
+}

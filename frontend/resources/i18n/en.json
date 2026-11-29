@@ -1,0 +1,257 @@
+{
+    "game": {
+        "loading": "Loading...",
+        "settings": "Settings",
+        "changeLand": "Change land",
+        "changeLandConfirm": "Your city will be deleted and generated again. Rating and stats stay, your money is reset. Continue?",
+        "logout": "Log out",
+        "mapHint": "Click on the map to choose the center of your city.",
+        "mapCancel": "Cancel",
+        "mapConfirm": "Build here"
+    },
+    "hud": {
+        "money": "Money",
+        "value": "City value",
+        "rate": "{value} / min",
+        "health": "Health",
+        "rating": "Rating"
+    },
+    "categories": {
+        "transport": "Transport",
+        "destination": "Destinations",
+        "city": "City",
+        "infrastructure": "Supply"
+    },
+    "buildings": {
+        "road": "Road",
+        "rail": "Rail",
+        "bus_stop": "Bus stop",
+        "train_station": "Train station",
+        "airport": "Airport",
+        "hotel": "Hotel",
+        "museum": "Museum",
+        "park": "Park",
+        "stadium": "Stadium",
+        "residential": "Residential",
+        "commercial": "Commercial",
+        "industrial": "Industrial",
+        "power_plant": "Power plant",
+        "bus_depot": "Bus depot",
+        "train_depot": "Train depot"
+    },
+    "tools": {
+        "inspect": "Info",
+        "demolish": "Demolish",
+        "undo": "Undo ({seconds})",
+        "rotateHint": "R: rotate, Esc: cancel",
+        "rotate": "Rotate"
+    },
+    "object": {
+        "level": "Level {level} / {max}",
+        "capacity": "Capacity",
+        "fun": "Fun",
+        "health": "Health",
+        "upkeep": "Upkeep",
+        "income": "Income",
+        "vehicles": "Vehicles",
+        "perMinute": "{value} / min",
+        "unsupplied": "Not supplied: no power plant in range",
+        "upgrade": "Upgrade ({cost})",
+        "demolish": "Demolish (+{refund})",
+        "generated": "Generated",
+        "cost": "Cost: {cost}",
+        "size": "Size: {w} x {h}",
+        "locked": "Locked:"
+    },
+    "conditions": {
+        "level": "Player level {min}",
+        "value": "City value {min}",
+        "money": "Money {min}",
+        "capacity": "Capacity {category} {min}",
+        "building": "{count}x {building}",
+        "buildingLevel": "{count}x {building} (level {level})"
+    },
+    "errors": {
+        "unauthorized": "Please log in.",
+        "not_found": "Not found.",
+        "server_error": "Something went wrong.",
+        "invalid_request": "Invalid request.",
+        "locked": "Not unlocked yet.",
+        "occupied": "Something is already here.",
+        "out_of_bounds": "Outside of the field.",
+        "water": "On water you can only build roads and rails (as bridge).",
+        "too_steep": "The terrain is too steep here.",
+        "not_enough_money": "Not enough money.",
+        "max_level": "Max. level reached.",
+        "nothing_to_undo": "Nothing to undo.",
+        "invalid_location": "Invalid location.",
+        "tile_unavailable": "The height data could not be loaded.",
+        "station_in_use": "The station is still used by a line.",
+        "no_depot_space": "No space in the depot. Build a matching depot (or airport) or upgrade it.",
+        "wrong_station": "This is not a matching station for this line.",
+        "too_few_stops": "A line needs at least two stops.",
+        "too_many_stops": "Too many stops.",
+        "duplicate_stop": "A stop is there twice.",
+        "not_connected": "The stops are not connected by roads or rails.",
+        "no_city": "You don't have a city yet.",
+        "invalid_inputs": "Invalid inputs.",
+        "over_budget": "The budget was exceeded.",
+        "test_finished": "The test is already finished.",
+        "test_expired": "The test has expired.",
+        "no_opponent": "There is no matching opponent right now.",
+        "username_empty": "Player name must not be empty.",
+        "invalid_username": "Player name: 3 to 20 characters, only letters, digits and _.",
+        "email_empty": "Email must not be empty.",
+        "invalid_email": "The email has no valid format.",
+        "password_too_short": "The password needs at least 12 characters.",
+        "password_too_weak": "The password needs an upper and a lower case letter, a digit and a special character (@.#$!%*?&).",
+        "username_taken": "The player name is already taken.",
+        "email_taken": "The email is already in use.",
+        "invalid_credentials": "Wrong player name or password.",
+        "not_verified": "Please confirm your email first.",
+        "invalid_token": "The link is invalid.",
+        "token_expired": "The link has expired.",
+        "wrong_password": "The password is wrong.",
+        "invalid_language": "Unknown language."
+    },
+    "lines": {
+        "title": "Lines",
+        "new": "New line",
+        "empty": "No lines yet.",
+        "line": "Line {number}: {stops} stops",
+        "pickStops": "{type}: Click the stops one after another ({count} selected). After the last stop the line goes back to the first one.",
+        "finish": "Done",
+        "cancel": "Cancel",
+        "buyVehicle": "Buy vehicle ({cost})",
+        "sellVehicle": "Sell vehicle",
+        "delete": "Delete line"
+    },
+    "vehicles": {
+        "bus": "Bus",
+        "train": "Train",
+        "plane": "Plane"
+    },
+    "test": {
+        "title": "Stability test",
+        "solo": "Solo test",
+        "soloText": "Test your network against your own passengers. Only practice: no money, no rating.",
+        "soloTitle": "Solo test",
+        "pvpTitle": "Attack on {name}",
+        "start": "Start test",
+        "hintPlace": "Choose passenger type and group size and click on the map to place groups.",
+        "hintRunning": "The test is running. You can still place groups.",
+        "budget": "Budget: {left} / {total}",
+        "time": "Time: {seconds} s",
+        "noBudget": "Not enough budget for this group.",
+        "noWater": "Passengers can't start on water.",
+        "pvp": "PvP attack",
+        "pvpText": "Attack the saved state of a random player with a similar rating. Win money and rating, lose rating if the city holds.",
+        "findOpponent": "Find opponent"
+    },
+    "passengers": {
+        "commuter": {
+            "name": "Commuters",
+            "description": "Many and cheap, want to go to commercial zones. Load bus and train."
+        },
+        "tourist": {
+            "name": "Tourists",
+            "description": "Want to go to hotels and attractions, often arrive by plane."
+        },
+        "fans": {
+            "name": "Football fans",
+            "description": "Arrive as one wave and overload single stops."
+        },
+        "business": {
+            "name": "Business travellers",
+            "description": "Only a few, but very impatient. Want to go to the airport or train station."
+        }
+    },
+    "result": {
+        "win": "Victory!",
+        "lose": "Defeat",
+        "solo": "Solo test",
+        "pvp": "PvP attack",
+        "health": "Health at the end: {health} % after {seconds} s",
+        "practice": "Practice: no money, no rating",
+        "money": "+{money} money",
+        "rating": "Rating {rating}",
+        "back": "Back to the city"
+    },
+    "log": {
+        "title": "Attack log",
+        "empty": "Your city has not been attacked yet.",
+        "attacker": "Attacker",
+        "date": "Date",
+        "result": "Result",
+        "money": "Money",
+        "defended": "Held",
+        "lost": "Fell",
+        "deleted": "(deleted)"
+    },
+    "leaderboard": {
+        "title": "Leaderboard",
+        "player": "Player",
+        "rating": "Rating"
+    },
+    "landing": {
+        "title": "ÖPNV Empire",
+        "login": "Log in",
+        "tagline": "City - Transport - Rush",
+        "headline1": "Build your network.",
+        "headline2": "Withstand the rush.",
+        "text": "Build your city on real terrain. Build rails, roads and buildings to develop the best transport network. Test it against floods of passengers, alone or in PvP.",
+        "play": "Play now",
+        "footer": "ÖPNV Empire - Always under construction",
+        "language": "Deutsch"
+    },
+    "forms": {
+        "tabLogin": "Login",
+        "tabRegister": "Register",
+        "tabHelp": "Help",
+        "username": "Player name",
+        "usernamePlaceholder": "Pixel_Commuter",
+        "email": "Email",
+        "emailPlaceholder": "pixel_commuter@example.com",
+        "password": "Password",
+        "next": "Continue",
+        "passwordRules": "- At least 12 characters\n- At least one upper case letter\n- At least one lower case letter\n- At least one digit\n- At least one special character (@.#$!%*?&)",
+        "forgot": "Forgot your password?",
+        "sendLink": "Send link",
+        "resend": "No confirmation link received?",
+        "resendButton": "Send again",
+        "newPassword": "New password",
+        "save": "Save",
+        "registered": "Almost done! We sent you a confirmation link.",
+        "linkSent": "If we know the email, the link is on its way.",
+        "passwordChanged": "Password changed, you can log in now.",
+        "verified": "Email confirmed! You can log in now."
+    },
+    "settings": {
+        "title": "Profile & settings",
+        "stats": "Stats",
+        "tests": "Tests",
+        "wins": "Wins",
+        "losses": "Losses",
+        "value": "City value",
+        "rating": "Rating",
+        "language": "Language",
+        "changePassword": "Change password",
+        "oldPassword": "Current password",
+        "newPassword": "New password",
+        "save": "Save",
+        "passwordChanged": "Password changed.",
+        "deleteAccount": "Delete account",
+        "deleteConfirm": "Your account and your city will be deleted for good. Enter your password to confirm.",
+        "delete": "Delete for good"
+    },
+    "mail": {
+        "verifySubject": "ÖPNV Empire: Confirm your email",
+        "verifyText": "Hi {username},\n\nplease confirm your email address:\n{link}\n\nThe link is valid for 24 hours.",
+        "resetSubject": "ÖPNV Empire: Reset your password",
+        "resetText": "Hi {username},\n\nyou can set a new password with this link:\n{link}\n\nThe link is valid for one hour."
+    },
+    "languages": {
+        "de": "Deutsch",
+        "en": "English"
+    }
+}

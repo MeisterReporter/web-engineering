@@ -123,3 +123,19 @@ describe("account api", () => {
         expect(db.prepare("SELECT COUNT(*) FROM users").pluck().get()).toBe(0);
     });
 });
+
+describe("mails", () => {
+    it("are sent in the language of the player", async () => {
+        const {app, mails} = createTestApp();
+        await request(app)
+            .post("/api/auth/register")
+            .send({username: "emma", email: "emma@test.de", password: PASSWORD, language: "en"})
+            .expect(201);
+        expect(mails[0].subject).toMatch(/Confirm/);
+        await request(app)
+            .post("/api/auth/register")
+            .send({username: "fritz", email: "fritz@test.de", password: PASSWORD})
+            .expect(201);
+        expect(mails[1].subject).toMatch(/bestätigen/);
+    });
+});
