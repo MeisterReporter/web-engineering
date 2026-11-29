@@ -308,3 +308,24 @@ body.testing #object-panel {
     image-rendering: pixelated;
     box-shadow: var(--shadow-pixel);
 }
+
+.side-panel table {
+    width: 100%;
+    font-size: 12px;
+    border-collapse: collapse;
+}
+
+.side-panel th {
+    text-align: left;
+    color: var(--color-mute);
+    padding-bottom: 0.5rem;
+}
+
+.side-panel td {
+    padding: 0.25rem 0.5rem 0.25rem 0;
+    border-top: 2px solid var(--color-line);
+}
+
+.side-panel tr.own td {
+    color: var(--color-bus);
+}

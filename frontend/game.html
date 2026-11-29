@@ -23,12 +23,21 @@
             <div class="hud-value" id="hud-health">
                 <img src="/img/icons/health.png" alt="" /><span class="value">100 %</span>
             </div>
+            <div class="hud-value" id="hud-rating">
+                <img src="/img/icons/rating.png" alt="" /><span class="value">0</span>
+            </div>
             <div class="hud-value" id="hud-value">
                 <img src="/img/icons/value.png" alt="" /><span class="value">0</span>
             </div>
             <div class="grow"></div>
             <button class="icon-button" id="attack-button" data-i18n="test.title" data-i18n-attr="title">
                 <img src="/img/icons/attack.png" alt="" />
+            </button>
+            <button class="icon-button" id="log-button" data-i18n="log.title" data-i18n-attr="title">
+                <img src="/img/icons/log.png" alt="" />
+            </button>
+            <button class="icon-button" id="leaderboard-button" data-i18n="leaderboard.title" data-i18n-attr="title">
+                <img src="/img/icons/leaderboard.png" alt="" />
             </button>
             <button class="icon-button" id="lines-button" data-i18n="lines.title" data-i18n-attr="title">
                 <img src="/img/icons/lines.png" alt="" />
@@ -119,6 +128,43 @@
                     <img src="/resources/img/bus_button_frame_4.png" alt="" />
                 </div>
             </a>
+            <h3 class="font-bold mt-4" data-i18n="test.pvp"></h3>
+            <p class="text-mute" data-i18n="test.pvpText"></p>
+            <button class="rounded train self-center" id="pvp-button">
+                <span data-i18n="test.findOpponent"></span>
+            </button>
+        </div>
+
+        <div id="log-panel" class="side-panel left hidden">
+            <button class="icon-button close"><img src="/img/icons/close.png" alt="" /></button>
+            <h2 class="font-bold" data-i18n="log.title"></h2>
+            <p class="empty text-mute" data-i18n="log.empty"></p>
+            <table>
+                <thead>
+                    <tr>
+                        <th data-i18n="log.attacker"></th>
+                        <th data-i18n="log.date"></th>
+                        <th data-i18n="log.result"></th>
+                        <th data-i18n="log.money"></th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div id="leaderboard-panel" class="side-panel left hidden">
+            <button class="icon-button close"><img src="/img/icons/close.png" alt="" /></button>
+            <h2 class="font-bold" data-i18n="leaderboard.title"></h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th data-i18n="leaderboard.player"></th>
+                        <th data-i18n="leaderboard.rating"></th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
         </div>
 
         <div id="test-panel" class="side-panel right hidden">

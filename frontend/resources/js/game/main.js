@@ -16,6 +16,7 @@ import {LinesPanel} from "./linespanel.js";
 import {BUILDINGS, VEHICLES} from "@shared/balancing.js";
 import {TestMode} from "./testmode.js";
 import {showResult} from "./results.js";
+import {showAttackLog, showLeaderboard} from "./panels.js";
 
 const TOAST_DURATION = 3000;
 
@@ -77,6 +78,18 @@ class Game {
             this.startTest("solo");
         });
         document.getElementById("result-back").addEventListener("click", () => this.backToCity());
+        document.getElementById("pvp-button").addEventListener("click", () => this.startTest("pvp"));
+        document
+            .getElementById("log-button")
+            .addEventListener("click", () => this.togglePanel("log-panel", showAttackLog));
+        document
+            .getElementById("leaderboard-button")
+            .addEventListener("click", () => this.togglePanel("leaderboard-panel", showLeaderboard));
+        for (const id of ["log-panel", "leaderboard-panel"]) {
+            document.querySelector(`#${id} .close`).addEventListener("click", () => {
+                document.getElementById(id).classList.add("hidden");
+            });
+        }
 
         document.getElementById("tool-inspect").addEventListener("click", () => this.setTool({mode: "inspect"}));
         document.getElementById("tool-demolish").addEventListener("click", () => this.setTool({mode: "demolish"}));
@@ -192,6 +205,21 @@ class Game {
         }
     }
 
+    /**
+     * Opens one of the left side panels and closes the others.
+     */
+    async togglePanel(id, show) {
+        const panel = document.getElementById(id);
+        const open = panel.classList.contains("hidden");
+        document.querySelectorAll(".side-panel.left").forEach((p) => p.classList.add("hidden"));
+        if (!open) return;
+        try {
+            await show(panel);
+        } catch (e) {
+            this.toast(t(`errors.${e.code ?? "server_error"}`), "error");
+        }
+    }
+
     updateHealth(health) {
         const element = document.querySelector("#hud-health .value");
         element.textContent = formatNumber(health * 100) + " %";
@@ -251,6 +279,7 @@ class Game {
         });
         document.querySelector("#hud-money .value").textContent = formatNumber(Math.floor(this.city.money));
         document.querySelector("#hud-value .value").textContent = formatNumber(this.stats.value);
+        document.querySelector("#hud-rating .value").textContent = formatNumber(this.user.rating);
     }
 
     setTool(tool) {

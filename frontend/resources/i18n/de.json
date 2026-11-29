@@ -13,7 +13,8 @@
         "money": "Geld",
         "value": "Stadtwert",
         "rate": "{value} / min",
-        "health": "Health"
+        "health": "Health",
+        "rating": "Rating"
     },
     "categories": {
         "transport": "Verkehr",
@@ -95,7 +96,8 @@
         "invalid_inputs": "Ungültige Eingaben.",
         "over_budget": "Das Budget wurde überschritten.",
         "test_finished": "Der Test ist schon beendet.",
-        "test_expired": "Der Test ist abgelaufen."
+        "test_expired": "Der Test ist abgelaufen.",
+        "no_opponent": "Gerade ist kein passender Gegner verfügbar."
     },
     "lines": {
         "title": "Linien",
@@ -126,7 +128,10 @@
         "budget": "Budget: {left} / {total}",
         "time": "Zeit: {seconds} s",
         "noBudget": "Nicht genug Budget für diese Gruppe.",
-        "noWater": "Passagiere können nicht auf Wasser starten."
+        "noWater": "Passagiere können nicht auf Wasser starten.",
+        "pvp": "PvP-Angriff",
+        "pvpText": "Greife den gespeicherten Stand eines zufälligen Spielers mit ähnlichem Rating an. Bei Sieg gibt es Geld und Rating, bei Niederlage verlierst du Rating.",
+        "findOpponent": "Gegner suchen"
     },
     "passengers": {
         "commuter": {
@@ -156,5 +161,21 @@
         "money": "+{money} Geld",
         "rating": "Rating {rating}",
         "back": "Zurück zur Stadt"
+    },
+    "log": {
+        "title": "Angriffsprotokoll",
+        "empty": "Deine Stadt wurde noch nicht angegriffen.",
+        "attacker": "Angreifer",
+        "date": "Datum",
+        "result": "Ergebnis",
+        "money": "Geld",
+        "defended": "Gehalten",
+        "lost": "Gefallen",
+        "deleted": "(gelöscht)"
+    },
+    "leaderboard": {
+        "title": "Rangliste",
+        "player": "Spieler",
+        "rating": "Rating"
     }
 }
