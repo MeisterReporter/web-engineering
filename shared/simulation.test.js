@@ -106,10 +106,12 @@ describe("simulation", () => {
         expect(result.ticks).toBeLessThan(TEST_TICKS);
     });
 
-    it("holds the same attack with bus lines", () => {
-        const result = runSimulation({city: cityWithBuses(), seed: 7, inputs: groups("commuter", 50, 12)});
+    it("does a lot better with bus lines", () => {
+        const inputs = groups("commuter", 50, 10);
+        const without = runSimulation({city, seed: 7, inputs});
+        const result = runSimulation({city: cityWithBuses(), seed: 7, inputs});
         expect(result.defenderWon).toBe(true);
-        expect(result.arrived).toBe(600);
+        expect(result.health).toBeGreaterThan(without.health);
     });
 
     it("records the health once per second", () => {

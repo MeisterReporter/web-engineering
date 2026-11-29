@@ -21,6 +21,38 @@ export function accountRoutes({db}) {
         });
     });
 
+    router.get("/stats", (request, response) => {
+        const stats = db
+            .prepare(
+                `SELECT COUNT(*) AS tests,
+                    COALESCE(SUM(CASE
+                        WHEN mode = 'solo' THEN defender_won
+                        WHEN attacker_id = @id THEN 1 - defender_won
+                        ELSE defender_won
+                    END), 0) AS wins
+                 FROM tests WHERE status = 'done' AND (attacker_id = @id OR (mode = 'pvp' AND defender_id = @id))`,
+            )
+            .get({id: request.user.id});
+        const city = db.prepare("SELECT id FROM cities WHERE user_id = ?").get(request.user.id);
+        const value =
+            city == null
+                ? 0
+                : db
+                      .prepare(
+                          `SELECT (SELECT COALESCE(SUM(spent), 0) FROM objects WHERE city_id = @city)
+                                + (SELECT COALESCE(SUM(cost), 0) FROM vehicles WHERE city_id = @city)`,
+                      )
+                      .pluck()
+                      .get({city: city.id});
+        response.json({
+            tests: stats.tests,
+            wins: stats.wins,
+            losses: stats.tests - stats.wins,
+            value: Math.round(value),
+            rating: request.user.rating,
+        });
+    });
+
     router.patch("/", async (request, response) => {
         const {language, oldPassword, newPassword} = request.body ?? {};
         if (language !== undefined) {

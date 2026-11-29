@@ -5,6 +5,7 @@ import {authRoutes, requireLogin} from "./auth.js";
 import {accountRoutes} from "./account.js";
 import {cityRoutes, terrainRoutes} from "./city.js";
 import {soloRoutes} from "./stability.js";
+import {leaderboardRoutes, pvpRoutes} from "./pvp.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
@@ -40,6 +41,8 @@ export function createApp({db, sendMail, tiles, appUrl = "http://localhost:5173"
     app.use("/api/city", requireLogin(db), cityRoutes({db, tiles}));
     app.use("/api/terrain", requireLogin(db), terrainRoutes({tiles}));
     app.use("/api/solo", requireLogin(db), soloRoutes({db}));
+    app.use("/api/pvp", requireLogin(db), pvpRoutes({db}));
+    app.use("/api/leaderboard", requireLogin(db), leaderboardRoutes({db}));
 
     app.use("/api", (request, response) => {
         response.status(404).json({error: "not_found"});

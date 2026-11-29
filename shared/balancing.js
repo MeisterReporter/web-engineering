@@ -291,7 +291,7 @@ export const OVERLOAD_DAMAGE = 0.05;
 /** Per second and impatience for every passenger that waits longer than its patience at a stop. */
 export const WAIT_DAMAGE = 0.08;
 /** Per second the passenger arrives too late (times impatience), goes to the transport network. */
-export const LATE_DAMAGE = 0.25;
+export const LATE_DAMAGE = 0.35;
 /** fun = 1 reduces the health loss by this share. */
 export const FUN_DAMPING = 0.6;
 /** Weight of a building in the total health, multiplied with its max. health. */
