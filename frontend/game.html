@@ -47,9 +47,44 @@
             </button>
         </div>
 
-        <div id="settings" class="overlay top right hidden p-6 flex flex-col gap-4" tabindex="-1">
+        <div id="settings-panel" class="side-panel right hidden">
+            <button class="icon-button close"><img src="/img/icons/close.png" alt="" /></button>
+            <div class="flex items-center gap-4">
+                <img class="icon" src="/img/icons/profile.png" alt="" />
+                <h2 class="font-bold username"></h2>
+            </div>
+            <h3 class="font-bold" data-i18n="settings.stats"></h3>
+            <ul class="stats">
+                <li><span data-i18n="settings.tests"></span>: <b class="stat-tests"></b></li>
+                <li><span data-i18n="settings.wins"></span>: <b class="stat-wins"></b></li>
+                <li><span data-i18n="settings.losses"></span>: <b class="stat-losses"></b></li>
+                <li><span data-i18n="settings.value"></span>: <b class="stat-value"></b></li>
+                <li><span data-i18n="settings.rating"></span>: <b class="stat-rating"></b></li>
+            </ul>
+            <h3 class="font-bold flex items-center gap-2">
+                <img class="small-icon" src="/img/icons/language.png" alt="" /><span
+                    data-i18n="settings.language"
+                ></span>
+            </h3>
+            <div class="languages flex gap-2"></div>
+            <h3 class="font-bold" data-i18n="settings.changePassword"></h3>
+            <form name="change-password" class="flex flex-col" novalidate>
+                <label for="old-password" data-i18n="settings.oldPassword"></label>
+                <input type="password" id="old-password" name="old-password" autocomplete="current-password" />
+                <label for="new-password" data-i18n="settings.newPassword"></label>
+                <input type="password" id="new-password" name="new-password" autocomplete="new-password" />
+                <label for="new-password" class="info"></label>
+                <button type="submit" class="rounded train self-end"><span data-i18n="settings.save"></span></button>
+            </form>
             <button class="rounded train" id="change-land"><span data-i18n="game.changeLand"></span></button>
             <button class="rounded bus" id="logout"><span data-i18n="game.logout"></span></button>
+            <h3 class="font-bold text-lose" data-i18n="settings.deleteAccount"></h3>
+            <form name="delete-account" class="flex flex-col" novalidate>
+                <label for="delete-password" data-i18n="settings.deleteConfirm"></label>
+                <input type="password" id="delete-password" name="delete-password" autocomplete="current-password" />
+                <label for="delete-password" class="info"></label>
+                <button type="submit" class="outlined self-end" data-i18n="settings.delete"></button>
+            </form>
         </div>
 
         <div id="hud-bottom" class="hud-bar">
@@ -59,6 +94,9 @@
                 </button>
                 <button class="icon-button tool" id="tool-demolish" data-i18n="tools.demolish" data-i18n-attr="title">
                     <img src="/img/icons/demolish.png" alt="" />
+                </button>
+                <button class="icon-button hidden" id="rotate-button" data-i18n="tools.rotate" data-i18n-attr="title">
+                    <b>R</b>
                 </button>
                 <button class="icon-button hidden" id="undo-button">
                     <img src="/img/icons/undo.png" alt="" /><b class="countdown"></b>

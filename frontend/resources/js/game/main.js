@@ -1,5 +1,5 @@
 import {api, ApiError} from "../api.js";
-import {applyTranslations, formatNumber, t} from "../i18n.js";
+import {applyTranslations, formatNumber, language, setLanguage, t} from "../i18n.js";
 import {initTabPane} from "../components/tabs.js";
 import {UNDO_SECONDS} from "@shared/balancing.js";
 import {buildCost, cityStats} from "@shared/buildings.js";
@@ -17,6 +17,7 @@ import {BUILDINGS, VEHICLES} from "@shared/balancing.js";
 import {TestMode} from "./testmode.js";
 import {showResult} from "./results.js";
 import {showAttackLog, showLeaderboard} from "./panels.js";
+import {SettingsPanel} from "./settingspanel.js";
 
 const TOAST_DURATION = 3000;
 
@@ -32,7 +33,7 @@ class Game {
 
     constructor() {
         this.scene = new GameScene(document.getElementById("game-canvas"), {
-            onClick: (cell) => this.click(cell),
+            onClick: (cell, event) => this.click(cell, event),
             onHover: (cell) => {
                 this.hover = cell;
                 this.updateFootprint();
@@ -78,6 +79,11 @@ class Game {
             this.startTest("solo");
         });
         document.getElementById("result-back").addEventListener("click", () => this.backToCity());
+        this.settingsPanel = new SettingsPanel(document.getElementById("settings-panel"), {
+            onChangeLand: () => this.changeLand(),
+        });
+        document.getElementById("settings-button").addEventListener("click", () => this.settingsPanel.toggle());
+        document.getElementById("rotate-button").addEventListener("click", () => this.rotate());
         document.getElementById("pvp-button").addEventListener("click", () => this.startTest("pvp"));
         document
             .getElementById("log-button")
@@ -100,9 +106,8 @@ class Game {
             if (e.key === "Escape") {
                 this.setTool({mode: "inspect"});
                 this.select(null);
-            } else if (e.key.toLowerCase() === "r" && this.tool.mode === "build") {
-                this.tool.rot = (this.tool.rot + 1) % 4;
-                this.updateFootprint();
+            } else if (e.key.toLowerCase() === "r") {
+                this.rotate();
             } else if (e.key === "z" && e.ctrlKey) {
                 this.action("POST", "/city/undo");
             }
@@ -119,6 +124,14 @@ class Game {
             }
             throw e;
         }
+
+        // the language of the account wins over the one saved in the browser
+        if (this.user.language != null && this.user.language !== language()) {
+            setLanguage(this.user.language);
+            location.reload();
+            return;
+        }
+        document.querySelector("#settings-panel .username").textContent = this.user.username;
 
         await preloadModels([...MODEL_NAMES, "passenger"]);
         this.testMode = new TestMode({
@@ -282,6 +295,23 @@ class Game {
         document.querySelector("#hud-rating .value").textContent = formatNumber(this.user.rating);
     }
 
+    rotate() {
+        if (this.tool.mode !== "build") return;
+        this.tool.rot = (this.tool.rot + 1) % 4;
+        this.updateFootprint();
+    }
+
+    async changeLand() {
+        if (!confirm(t("game.changeLandConfirm"))) {
+            return;
+        }
+        try {
+            this.setCity(await this.createCity(true));
+        } catch (e) {
+            if (e.message !== "cancelled") throw e;
+        }
+    }
+
     setTool(tool) {
         this.tool = tool;
         if (tool.mode !== "build" && this.buildMenu.selected != null) {
@@ -290,6 +320,7 @@ class Game {
         }
         document.getElementById("tool-inspect").classList.toggle("active", tool.mode === "inspect");
         document.getElementById("tool-demolish").classList.toggle("active", tool.mode === "demolish");
+        document.getElementById("rotate-button").classList.toggle("hidden", tool.mode !== "build");
         this.linesPanel.update(this.city, tool.mode === "line" ? tool : null);
         this.terrain?.showGrid(tool.mode === "build", (x, y) => this.cityView.occupancy.get(x, y) != null);
         this.updateFootprint();
@@ -334,7 +365,15 @@ class Game {
         this.objectPanel.show(object, this.city, this.stats);
     }
 
-    click(cell) {
+    click(cell, event) {
+        // on touch there is no hover, so the first tap only shows where the building would go
+        if (event?.pointerType === "touch" && this.tool.mode === "build" && cell != null) {
+            if (this.hover?.x !== cell.x || this.hover?.y !== cell.y) {
+                this.hover = cell;
+                this.updateFootprint();
+                return;
+            }
+        }
         if (this.testMode?.active) {
             this.testMode.place(cell);
             return;
@@ -418,23 +457,4 @@ document.addEventListener("DOMContentLoaded", () => {
     const game = new Game();
     window.game = game;
     game.start();
-
-    document.getElementById("settings-button").addEventListener("click", () => {
-        document.getElementById("settings").classList.toggle("hidden");
-    });
-    document.getElementById("change-land").addEventListener("click", async () => {
-        document.getElementById("settings").classList.add("hidden");
-        if (!confirm(t("game.changeLandConfirm"))) {
-            return;
-        }
-        try {
-            game.setCity(await game.createCity(true));
-        } catch (e) {
-            if (e.message !== "cancelled") throw e;
-        }
-    });
-    document.getElementById("logout").addEventListener("click", async () => {
-        await api("POST", "/auth/logout");
-        location.href = "/";
-    });
 });

@@ -329,3 +329,73 @@ body.testing #object-panel {
 .side-panel tr.own td {
     color: var(--color-bus);
 }
+
+.side-panel .small-icon {
+    width: 16px;
+    height: 16px;
+    image-rendering: pixelated;
+}
+
+.side-panel input {
+    margin-bottom: 0.75rem;
+}
+
+.language.active {
+    border-color: var(--color-bus);
+    color: var(--color-bus);
+}
+
+/* Small screens: phone in portrait or landscape */
+@media (max-width: 768px) {
+    .hud-bar {
+        gap: 0.5rem;
+        padding: 0.5rem;
+        font-size: 12px;
+    }
+
+    .hud-value img,
+    .icon-button img {
+        width: 24px;
+        height: 24px;
+    }
+
+    .hud-value .rate,
+    #hud-value {
+        display: none;
+    }
+
+    #hud-bottom {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    #hud-bottom .tools {
+        padding: 0.5rem 0 0;
+    }
+
+    .build-item {
+        width: 4.5rem;
+        font-size: 8px;
+    }
+
+    .build-item img {
+        width: 24px;
+        height: 24px;
+    }
+
+    .side-panel,
+    .side-panel.left,
+    .side-panel.right {
+        left: 0.5rem;
+        right: 0.5rem;
+        top: 3.5rem;
+        width: auto;
+        max-height: calc(100dvh - 12rem);
+    }
+
+    #toast {
+        bottom: 13rem;
+        width: max-content;
+        max-width: 90vw;
+    }
+}
