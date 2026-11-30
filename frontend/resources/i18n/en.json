@@ -69,7 +69,8 @@
         "power_cable": "Under\u00adground cable",
         "substation": "Sub\u00adstation",
         "traction_substation": "Traction sub\u00adstation",
-        "footpath": "Footpath"
+        "footpath": "Footpath",
+        "tech_lab": "Tech lab"
     },
     "tools": {
         "inspect": "Info",
@@ -185,7 +186,12 @@
         "no_rail_power": "Electric trains need power on the whole route. Build traction substations along the rails and connect them to the grid.",
         "no_charging": "Battery trains need power at one stop at least to charge.",
         "not_movable": "Roads, rails and power lines can't be moved, only built again.",
-        "line_broken": "A line that stops here wouldn't find its way from there."
+        "line_broken": "A line that stops here wouldn't find its way from there.",
+        "no_lab": "You need a tech lab in your city for that.",
+        "lab_busy": "The lab already researches as much as it can. A higher level does more at the same time.",
+        "requires_research": "Some research is still missing for that.",
+        "already_researched": "That is researched already or running.",
+        "invalid_layout": "The vehicle can't be built like this."
     },
     "lines": {
         "title": "Lines",
@@ -457,7 +463,8 @@
             },
             "roof": {
                 "null": "Nothing",
-                "ac": "Air conditioning"
+                "ac": "Air conditioning",
+                "battery": "Battery"
             },
             "deck": {
                 "false": "Single deck",
@@ -502,7 +509,9 @@
         "driveFrom": "from {year}",
         "bodyHint": "This drive has its own body, you only set the length with the cars.",
         "allVehicles": "Look at all vehicles",
-        "buyForLine": "Vehicles for"
+        "buyForLine": "Vehicles for",
+        "lab": "Lab",
+        "ownProduction": "Own production, {count} built"
     },
     "drives": {
         "bus": {
@@ -717,7 +726,8 @@
         "power_cable": "Costs more than a power line, but lies in the ground and may run under roads and rails. Drag with the mouse button held.",
         "substation": "Brings the power of the grid to the buildings around it. Without a substation only buildings close to the coal power plant get power. Electric buses charge in the depot, so it needs power too.",
         "traction_substation": "Puts power on the rails around it. Electric trains need it on the whole route, battery trains only at one stop to charge.",
-        "footpath": "A path only for people on foot. Houses, shops, places to go and stations need a road or a footpath that leads to a road. Drag with the mouse button held."
+        "footpath": "A path only for people on foot. Houses, shops, places to go and stations need a road or a footpath that leads to a road. Drag with the mouse button held.",
+        "tech_lab": "Your company researches new technology here and designs its own vehicles. Every level runs one more research at the same time and researches faster."
     },
     "station": {
         "departures": "Departures",
@@ -853,6 +863,147 @@
             "no_depot_power": "The depot has no power",
             "no_rail_power": "No power on parts of the rails",
             "no_charging": "No power at the stops"
+        }
+    },
+    "lab": {
+        "noLab": "No lab yet: build a tech lab (supply, from player level 3). You can draw designs before.",
+        "status": "Lab level {level}: {running} of {slots} research running.",
+        "research": "Research",
+        "group": {
+            "bus": "Buses",
+            "train": "Trains",
+            "plane": "Planes",
+            "performance": "Performance",
+            "production": "Production"
+        },
+        "costTime": "{cost} coins · {minutes} min",
+        "done": "Researched",
+        "requires": "Needs first: {names}",
+        "start": "Research",
+        "left": "{minutes} min left",
+        "designs": "Own vehicles",
+        "designsHint": "In the design office you build vehicles from the researched parts. The development costs once, after it every vehicle built is cheaper until only the material counts.",
+        "newDesign": "New: {type}",
+        "noDesigns": "No designs yet.",
+        "draft": "Draft",
+        "edit": "Edit",
+        "deleteDraft": "Delete",
+        "built": "{count} built, next {cost}",
+        "toMarket": "To the market",
+        "workshop": "Design office",
+        "nameLabel": "Name",
+        "saveDraft": "Save draft",
+        "release": "Release ({cost})",
+        "parts": "Parts",
+        "pickPart": "Click a part of the vehicle to change it. Dragging turns the view, the wheel zooms.",
+        "newName": "New {type}",
+        "needs": "Needs the research “{name}”",
+        "invalid": "The vehicle can't be built like this, every bus needs a door and a wheel at least.",
+        "values": "Values",
+        "production": "Production",
+        "drive": "Drive",
+        "capacity": "{count} places",
+        "speed": "{speed} km/h",
+        "consumption": "{value} {unit} per km",
+        "unitCost": "Vehicle {number}: {cost}",
+        "material": "Material: {cost}, it doesn't get cheaper",
+        "buildTime": "{minutes} min to build one",
+        "fee": "Development: {cost} once",
+        "sides": "Open or close the side bar",
+        "open": "Open the lab"
+    },
+    "research": {
+        "bus_body": {
+            "name": "Bus body",
+            "info": "Basis for own buses: flat front, rear window, windows, doors and wheels, with a diesel engine."
+        },
+        "bus_styling": {
+            "name": "Bus styling",
+            "info": "Sloped and round fronts and a rear with an engine grille."
+        },
+        "double_deck": {
+            "name": "Double deck",
+            "info": "A second floor for many more places."
+        },
+        "air_condition": {
+            "name": "Air condition",
+            "info": "Cool passengers are happier, for buses and trains."
+        },
+        "battery_pack": {
+            "name": "Battery pack",
+            "info": "Batteries on the roof make buses electric."
+        },
+        "rail_body": {
+            "name": "Rail car",
+            "info": "Basis for own trains with a diesel engine."
+        },
+        "rail_styling": {
+            "name": "Train styling",
+            "info": "New fronts for the rail cars."
+        },
+        "bilevel_car": {
+            "name": "Bilevel car",
+            "info": "Two levels in every car."
+        },
+        "steam_heritage": {
+            "name": "Steam heritage",
+            "info": "Copies of old steam engines that tourists love."
+        },
+        "pantograph": {
+            "name": "Pantograph",
+            "info": "Electric trains that take the power from the overhead wire."
+        },
+        "traction_battery": {
+            "name": "Battery train",
+            "info": "Trains with batteries that only charge at the stops."
+        },
+        "maglev": {
+            "name": "Maglev",
+            "info": "Trains that float over the track."
+        },
+        "hyperloop": {
+            "name": "Hyperloop",
+            "info": "Pods in a tube, faster than any plane."
+        },
+        "airframe": {
+            "name": "Airframe",
+            "info": "Basis for own planes with propellers."
+        },
+        "turbofan": {
+            "name": "Turbofan",
+            "info": "Jets and a round nose for fast planes."
+        },
+        "wide_body": {
+            "name": "Wide body",
+            "info": "Longer fuselages, high wings and a T-tail."
+        },
+        "hydrogen_tank": {
+            "name": "Hydrogen tank",
+            "info": "Planes that fly with hydrogen."
+        },
+        "electric_flight": {
+            "name": "Electric flight",
+            "info": "Electric propellers and batteries in the wing."
+        },
+        "efficient_engine": {
+            "name": "Efficient engine",
+            "info": "All own vehicles need 10 % less energy."
+        },
+        "light_frame": {
+            "name": "Light frame",
+            "info": "Less weight: more efficient and a bit faster."
+        },
+        "aerodynamics": {
+            "name": "Aerodynamics",
+            "info": "Own vehicles get 10 % faster."
+        },
+        "lean_production": {
+            "name": "Lean production",
+            "info": "Own vehicles cost 15 % less to build."
+        },
+        "fast_assembly": {
+            "name": "Fast assembly",
+            "info": "Own vehicles are built 30 % faster."
         }
     }
 }

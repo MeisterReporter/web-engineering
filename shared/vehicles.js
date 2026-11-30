@@ -5,6 +5,7 @@ import {
     DRIVES,
     EFFICIENCY_CLASSES,
     MANUFACTURERS,
+    OWN_DESIGN,
     PLANE_CAPACITY,
     START_YEAR,
     TENDER_LIMITS,
@@ -81,7 +82,8 @@ export function catalogDesign(id) {
 }
 
 export function defaultColors(design) {
-    return [...MANUFACTURERS[design.manufacturer].colors];
+    // own designs of the lab have the colors of the company
+    return [...(MANUFACTURERS[design.manufacturer]?.colors ?? OWN_DESIGN.colors)];
 }
 
 /**
@@ -222,7 +224,7 @@ export function designPrice(type, {capacity, maxSpeed, consumption}, manufacture
         (capacity / ref.refCapacity) ** 0.8 *
         (maxSpeed / (entry.refSpeed ?? ref.refSpeed)) ** 1.1 *
         ((entry.ref * techFactor(year)) / consumption) ** 0.4 *
-        MANUFACTURERS[manufacturer].priceFactor *
+        (MANUFACTURERS[manufacturer]?.priceFactor ?? 1) *
         (entry.priceFactor ?? 1);
     return Math.round(price / 50) * 50;
 }

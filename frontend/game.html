@@ -16,6 +16,35 @@
         <canvas id="game-canvas"></canvas>
         <div id="press-meter" class="press-meter hidden"><div class="fill"></div></div>
 
+        <div id="workshop" class="workshop fullscreen-overlay hidden">
+            <div class="workshop-bar">
+                <h2 class="font-bold" data-i18n="lab.workshop"></h2>
+                <input
+                    class="workshop-name"
+                    type="text"
+                    maxlength="40"
+                    data-i18n="lab.nameLabel"
+                    data-i18n-attr="aria-label"
+                />
+                <div class="workshop-drives flex flex-wrap gap-2"></div>
+                <div class="grow"></div>
+                <button class="outlined save" data-i18n="lab.saveDraft"></button>
+                <button class="rounded bus release"><span></span></button>
+                <button class="icon-button close"><img src="/img/icons/close.png" alt="" /></button>
+            </div>
+            <div class="workshop-body">
+                <aside class="workshop-side workshop-parts">
+                    <button class="side-toggle" data-i18n="lab.sides" data-i18n-attr="title"></button>
+                    <div class="side-content"></div>
+                </aside>
+                <canvas class="workshop-view"></canvas>
+                <aside class="workshop-side workshop-info">
+                    <button class="side-toggle" data-i18n="lab.sides" data-i18n-attr="title"></button>
+                    <div class="side-content"></div>
+                </aside>
+            </div>
+        </div>
+
         <div id="hud-top" class="hud-bar">
             <div class="hud-values">
                 <div class="hud-value" id="hud-company">
@@ -197,6 +226,7 @@
                     <button class="tab" for="fleet-network" data-i18n="plan.network"></button>
                     <button class="tab" for="fleet-market" data-i18n="fleet.market"></button>
                     <button class="tab" for="fleet-tenders" data-i18n="fleet.tenders"></button>
+                    <button class="tab" for="fleet-lab" data-i18n="fleet.lab"></button>
                     <button class="tab" for="fleet-company" data-i18n="fleet.company"></button>
                 </div>
                 <div class="content">
@@ -280,6 +310,7 @@
                         </form>
                         <div class="tender-list flex flex-col gap-4"></div>
                     </div>
+                    <div id="fleet-lab" class="lab flex flex-col gap-2"></div>
                     <div id="fleet-company">
                         <form name="company" class="flex flex-col gap-2" novalidate>
                             <label for="company-name" data-i18n="fleet.companyName"></label>

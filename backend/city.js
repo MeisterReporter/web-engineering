@@ -9,6 +9,7 @@ import {buildRoutes} from "./build.js";
 import {lineRoutes} from "./lines.js";
 import {vehicleWithDesign} from "./designs.js";
 import {checkQuests, currentEffects, eventRoutes, eventsSince, recentEvents, rollEvents} from "./events.js";
+import {labRoutes} from "./lab.js";
 
 function parseLocation(body) {
     const lat = Number(body?.lat);
@@ -135,6 +136,7 @@ export function cityRoutes({db, tiles}) {
     router.use(buildRoutes({db, prepareCity}));
     router.use(lineRoutes({db, prepareCity}));
     router.use(eventRoutes({db, prepareCity}));
+    router.use(labRoutes({db, prepareCity}));
 
     router.get("/", (request, response) => {
         const city = loadCity(db, request.user.id);

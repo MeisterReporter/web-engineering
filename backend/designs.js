@@ -11,8 +11,9 @@ export function findDesign(db, id, userId = null) {
     if (id.startsWith("catalog:")) return catalogDesign(id);
     if (!id.startsWith("custom:")) return null;
     const row = db.prepare("SELECT * FROM designs WHERE id = ?").get(Number(id.slice(7)));
-    if (row == null || (userId != null && row.user_id !== userId)) return null;
-    return {...JSON.parse(row.data), id};
+    // drafts of the lab can't be built yet
+    if (row == null || row.kind === "draft" || (userId != null && row.user_id !== userId)) return null;
+    return {...JSON.parse(row.data), id, produced: row.produced};
 }
 
 /**

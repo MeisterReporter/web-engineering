@@ -27,9 +27,9 @@ export function fleetRoutes({db}) {
 
     router.get("/designs", (request, response) => {
         const own = db
-            .prepare("SELECT * FROM designs WHERE user_id = ? ORDER BY id")
+            .prepare("SELECT * FROM designs WHERE user_id = ? AND kind != 'draft' ORDER BY id")
             .all(request.user.id)
-            .map((row) => ({...JSON.parse(row.data), id: `custom:${row.id}`}));
+            .map((row) => ({...JSON.parse(row.data), id: `custom:${row.id}`, produced: row.produced}));
         response.json([...catalogDesigns(), ...own]);
     });
 

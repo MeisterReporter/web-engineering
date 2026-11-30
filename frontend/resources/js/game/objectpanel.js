@@ -75,8 +75,9 @@ export class ObjectPanel {
      * @param {(type: string, stop: Object) => void} options.onNewLine - Starts a new line at a stop.
      * @param {(method: string, url: string, body?: Object) => Promise} options.onAction
      */
-    constructor(element, {onUpgrade, onDemolish, onClose, onOpenLine, onNewLine, onAction}) {
+    constructor(element, {onUpgrade, onDemolish, onClose, onOpenLine, onNewLine, onOpenLab, onAction}) {
         this.element = element;
+        this.onOpenLab = onOpenLab;
         this.onDemolish = onDemolish;
         this.onOpenLine = onOpenLine;
         this.onNewLine = onNewLine;
@@ -125,6 +126,11 @@ export class ObjectPanel {
         sections.replaceChildren();
         if (building.station != null) sections.append(...this.stationSections(object));
         if (DEPOTS[object.type] != null) sections.append(this.depotSection(object));
+        if (object.type === "tech_lab") {
+            const box = el("div", ["section"]);
+            box.appendChild(button(t("lab.open"), ["outlined"], () => this.onOpenLab()));
+            sections.append(box);
+        }
         if (isGridPart(object.type)) sections.append(this.gridSection(object));
         if (building.production || building.storage || building.fuel) sections.append(this.energySection());
         const cable = city.objects.find((o) => isUnderground(o.type) && o.x === object.x && o.y === object.y);

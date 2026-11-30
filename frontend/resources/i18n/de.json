@@ -69,7 +69,8 @@
         "power_cable": "Erd\u00adkabel",
         "substation": "Umspann\u00adwerk",
         "traction_substation": "Bahnstrom\u00adwerk",
-        "footpath": "Fußweg"
+        "footpath": "Fußweg",
+        "tech_lab": "Techno\u00adlogie\u00adlabor"
     },
     "tools": {
         "inspect": "Info",
@@ -185,7 +186,12 @@
         "no_rail_power": "E-Züge brauchen Bahnstrom auf der ganzen Strecke. Bau Bahnstromwerke entlang der Schienen und schließ sie ans Netz an.",
         "no_charging": "Akkuzüge brauchen an mindestens einem Halt Bahnstrom zum Laden.",
         "not_movable": "Straßen, Schienen und Leitungen lassen sich nicht verschieben, nur neu bauen.",
-        "line_broken": "Dort findet eine Linie, die hier hält, keinen Weg mehr."
+        "line_broken": "Dort findet eine Linie, die hier hält, keinen Weg mehr.",
+        "no_lab": "Dafür brauchst du ein Technologielabor in deiner Stadt.",
+        "lab_busy": "Das Labor forscht schon so viel, wie es kann. Eine höhere Stufe schafft mehr gleichzeitig.",
+        "requires_research": "Dafür fehlt noch Forschung.",
+        "already_researched": "Das ist schon erforscht oder läuft gerade.",
+        "invalid_layout": "So lässt sich das Fahrzeug nicht bauen."
     },
     "lines": {
         "title": "Linien",
@@ -457,7 +463,8 @@
             },
             "roof": {
                 "null": "Nichts",
-                "ac": "Klimaanlage"
+                "ac": "Klimaanlage",
+                "battery": "Akku"
             },
             "deck": {
                 "false": "Einstöckig",
@@ -502,7 +509,9 @@
         "driveFrom": "ab {year}",
         "bodyHint": "Dieser Antrieb hat eine eigene Bauform, nur die Länge kannst du über die Wagen festlegen.",
         "allVehicles": "Alle Fahrzeuge ansehen",
-        "buyForLine": "Fahrzeuge für"
+        "buyForLine": "Fahrzeuge für",
+        "lab": "Labor",
+        "ownProduction": "Eigene Produktion, {count} gebaut"
     },
     "drives": {
         "bus": {
@@ -717,7 +726,8 @@
         "power_cable": "Teurer als eine Freileitung, liegt aber in der Erde und darf unter Straßen und Schienen verlegt werden. Mit gedrückter Maustaste ziehen.",
         "substation": "Bringt den Strom aus dem Netz in die Häuser im Umkreis. Ohne Umspannwerk bekommen Gebäude nur Strom, wenn sie nah am Kohlekraftwerk stehen. E-Busse laden im Depot, es muss also auch versorgt sein.",
         "traction_substation": "Gibt Bahnstrom auf die Schienen im Umkreis. E-Züge brauchen ihn auf der ganzen Strecke, Akkuzüge nur an einem Halt zum Laden.",
-        "footpath": "Ein Weg nur für Fußgänger. Häuser, Läden, Attraktionen und Stationen brauchen eine Straße oder einen Fußweg, der zu einer Straße führt. Mit gedrückter Maustaste ziehen."
+        "footpath": "Ein Weg nur für Fußgänger. Häuser, Läden, Attraktionen und Stationen brauchen eine Straße oder einen Fußweg, der zu einer Straße führt. Mit gedrückter Maustaste ziehen.",
+        "tech_lab": "Hier forscht deine Firma an neuer Technik und entwirft eigene Fahrzeuge. Jede Stufe lässt eine Forschung mehr gleichzeitig laufen und forscht schneller."
     },
     "station": {
         "departures": "Abfahrten",
@@ -853,6 +863,147 @@
             "no_depot_power": "Das Depot hat keinen Strom",
             "no_rail_power": "Nicht überall Bahnstrom",
             "no_charging": "Kein Bahnstrom an den Halten"
+        }
+    },
+    "lab": {
+        "noLab": "Noch kein Labor: Bau ein Technologielabor (Versorgung, ab Spieler-Level 3). Entwürfe kannst du schon vorher zeichnen.",
+        "status": "Labor Stufe {level}: {running} von {slots} Forschungen laufen.",
+        "research": "Forschung",
+        "group": {
+            "bus": "Busse",
+            "train": "Züge",
+            "plane": "Flugzeuge",
+            "performance": "Leistung",
+            "production": "Fertigung"
+        },
+        "costTime": "{cost} Taler · {minutes} min",
+        "done": "Erforscht",
+        "requires": "Braucht zuerst: {names}",
+        "start": "Forschen",
+        "left": "Noch {minutes} min",
+        "designs": "Eigene Fahrzeuge",
+        "designsHint": "Im Konstruktionsbüro baust du Fahrzeuge aus den erforschten Teilen. Die Entwicklung kostet einmal, danach wird jedes gebaute Fahrzeug billiger, bis nur noch das Material zählt.",
+        "newDesign": "Neu: {type}",
+        "noDesigns": "Noch keine Entwürfe.",
+        "draft": "Entwurf",
+        "edit": "Bearbeiten",
+        "deleteDraft": "Löschen",
+        "built": "{count} gebaut, nächstes {cost}",
+        "toMarket": "Zum Markt",
+        "workshop": "Konstruktionsbüro",
+        "nameLabel": "Name",
+        "saveDraft": "Entwurf speichern",
+        "release": "Freigeben ({cost})",
+        "parts": "Bauteile",
+        "pickPart": "Klick auf ein Teil des Fahrzeugs, um es zu ändern. Ziehen dreht die Ansicht, das Mausrad zoomt.",
+        "newName": "Neuer {type}",
+        "needs": "Braucht die Forschung „{name}“",
+        "invalid": "So lässt sich das Fahrzeug nicht bauen, jeder Bus braucht mindestens eine Tür und ein Rad.",
+        "values": "Kennzahlen",
+        "production": "Herstellung",
+        "drive": "Antrieb",
+        "capacity": "{count} Plätze",
+        "speed": "{speed} km/h",
+        "consumption": "{value} {unit} pro km",
+        "unitCost": "Fahrzeug {number}: {cost}",
+        "material": "Material: {cost}, billiger wird es nicht",
+        "buildTime": "{minutes} min Bauzeit pro Fahrzeug",
+        "fee": "Entwicklung: {cost} einmalig",
+        "sides": "Seitenleiste ein- oder ausklappen",
+        "open": "Labor öffnen"
+    },
+    "research": {
+        "bus_body": {
+            "name": "Buskarosserie",
+            "info": "Grundlage für eigene Busse: steile Front, Heckfenster, Fenster, Türen und Räder, mit Dieselmotor."
+        },
+        "bus_styling": {
+            "name": "Busdesign",
+            "info": "Geneigte und runde Fronten und ein Heck mit Motorgitter."
+        },
+        "double_deck": {
+            "name": "Doppeldecker",
+            "info": "Ein zweites Stockwerk für viel mehr Plätze."
+        },
+        "air_condition": {
+            "name": "Klimaanlage",
+            "info": "Kühle Fahrgäste sind zufriedener, für Busse und Züge."
+        },
+        "battery_pack": {
+            "name": "Akkupaket",
+            "info": "Akkus auf dem Dach machen Busse elektrisch."
+        },
+        "rail_body": {
+            "name": "Triebwagen",
+            "info": "Grundlage für eigene Züge mit Dieselantrieb."
+        },
+        "rail_styling": {
+            "name": "Zugdesign",
+            "info": "Neue Fronten für die Triebwagen."
+        },
+        "bilevel_car": {
+            "name": "Doppelstockwagen",
+            "info": "Zwei Ebenen in jedem Wagen."
+        },
+        "steam_heritage": {
+            "name": "Dampftradition",
+            "info": "Nachbauten alter Dampfloks, die Touristen lieben."
+        },
+        "pantograph": {
+            "name": "Stromabnehmer",
+            "info": "Elektrische Züge, die den Strom aus der Oberleitung nehmen."
+        },
+        "traction_battery": {
+            "name": "Akkuzug",
+            "info": "Züge mit Akkus, die nur an den Halten laden."
+        },
+        "maglev": {
+            "name": "Magnetschwebetechnik",
+            "info": "Züge, die über der Strecke schweben."
+        },
+        "hyperloop": {
+            "name": "Hyperloop",
+            "info": "Kapseln in der Röhre, schneller als jedes Flugzeug."
+        },
+        "airframe": {
+            "name": "Flugzeugzelle",
+            "info": "Grundlage für eigene Flugzeuge mit Propellern."
+        },
+        "turbofan": {
+            "name": "Strahltriebwerk",
+            "info": "Jets und eine runde Nase für schnelle Flugzeuge."
+        },
+        "wide_body": {
+            "name": "Großraumflugzeug",
+            "info": "Längere Rümpfe, Hochdecker und T-Leitwerk."
+        },
+        "hydrogen_tank": {
+            "name": "Wasserstofftank",
+            "info": "Flugzeuge, die mit Wasserstoff fliegen."
+        },
+        "electric_flight": {
+            "name": "Elektroflug",
+            "info": "Elektro-Propeller und Akkus im Flügel."
+        },
+        "efficient_engine": {
+            "name": "Sparsamer Motor",
+            "info": "Alle eigenen Fahrzeuge brauchen 10 % weniger Energie."
+        },
+        "light_frame": {
+            "name": "Leichtbau",
+            "info": "Weniger Gewicht: sparsamer und etwas schneller."
+        },
+        "aerodynamics": {
+            "name": "Aerodynamik",
+            "info": "Eigene Fahrzeuge werden 10 % schneller."
+        },
+        "lean_production": {
+            "name": "Schlanke Fertigung",
+            "info": "Eigene Fahrzeuge kosten 15 % weniger in der Herstellung."
+        },
+        "fast_assembly": {
+            "name": "Schnelle Montage",
+            "info": "Eigene Fahrzeuge sind 30 % schneller gebaut."
         }
     }
 }

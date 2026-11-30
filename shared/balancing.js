@@ -571,6 +571,19 @@ export const BUILDINGS = {
         railSupply: 8,
         unlock: [{type: "building", id: "train_station"}],
     },
+    tech_lab: {
+        category: "infrastructure",
+        size: [3, 2],
+        cost: 15000,
+        upkeep: 4,
+        capacity: 0,
+        fun: 0,
+        health: 90,
+        maxLevel: 3,
+        powerUse: 3,
+        // every level runs one more research at the same time
+        unlock: [{type: "level", min: 3}],
+    },
     bus_depot: {
         category: "infrastructure",
         size: [2, 2],
@@ -1560,3 +1573,83 @@ export const CITYGEN_COMMERCIAL_CHANCE = {center: 0.75, outside: 0.15};
 export const CITYGEN_SMALL_CHANCE = 0.15;
 /** Preferred distance of the power plant from the center. */
 export const CITYGEN_PLANT_DISTANCE = 8;
+
+// Research and the own vehicles of the lab
+// cost: money, minutes: real minutes, requires: techs before. unlocks: per vehicle type the parts of the layout
+// and the drives that can be used in the lab. bonus: for every own design, speed and consumption as share
+// (+0.1 = 10 % more), buildCost and buildTime for the production.
+export const RESEARCH = {
+    bus_body: {
+        cost: 2500,
+        minutes: 3,
+        requires: [],
+        unlocks: {bus: {front: [1], rear: [1], segments: ["w", "d", "r"], drives: ["diesel"]}},
+    },
+    bus_styling: {cost: 3000, minutes: 5, requires: ["bus_body"], unlocks: {bus: {front: [2, 3], rear: [2]}}},
+    double_deck: {cost: 5000, minutes: 8, requires: ["bus_styling"], unlocks: {bus: {doubleDecker: [true]}}},
+    air_condition: {
+        cost: 3000,
+        minutes: 5,
+        requires: ["bus_body"],
+        unlocks: {bus: {roof: ["ac"]}, train: {roof: ["ac"]}},
+    },
+    battery_pack: {
+        cost: 6000,
+        minutes: 8,
+        requires: ["bus_body"],
+        unlocks: {bus: {roof: ["battery"], drives: ["electric"]}},
+    },
+    rail_body: {cost: 5000, minutes: 6, requires: [], unlocks: {train: {front: [1], drives: ["diesel"]}}},
+    rail_styling: {cost: 4000, minutes: 6, requires: ["rail_body"], unlocks: {train: {front: [2, 3]}}},
+    bilevel_car: {cost: 6000, minutes: 8, requires: ["rail_styling"], unlocks: {train: {doubleDecker: [true]}}},
+    steam_heritage: {cost: 3500, minutes: 5, requires: ["rail_body"], unlocks: {train: {drives: ["steam"]}}},
+    pantograph: {cost: 7000, minutes: 10, requires: ["rail_body"], unlocks: {train: {drives: ["electric"]}}},
+    traction_battery: {
+        cost: 8000,
+        minutes: 10,
+        requires: ["pantograph", "battery_pack"],
+        unlocks: {train: {drives: ["battery"]}},
+    },
+    maglev: {cost: 15000, minutes: 18, requires: ["pantograph"], unlocks: {train: {drives: ["maglev"]}}},
+    hyperloop: {cost: 25000, minutes: 25, requires: ["maglev"], unlocks: {train: {drives: ["hyperloop"]}}},
+    airframe: {
+        cost: 10000,
+        minutes: 12,
+        requires: [],
+        unlocks: {plane: {fuselage: [1], nose: [1], wing: [1], fin: [1], engine: ["prop"], drives: ["kerosene"]}},
+    },
+    turbofan: {cost: 9000, minutes: 12, requires: ["airframe"], unlocks: {plane: {engine: ["jet"], nose: [2]}}},
+    wide_body: {
+        cost: 14000,
+        minutes: 16,
+        requires: ["turbofan"],
+        unlocks: {plane: {fuselage: [2, 3], wing: [2], fin: [2]}},
+    },
+    hydrogen_tank: {cost: 12000, minutes: 14, requires: ["turbofan"], unlocks: {plane: {drives: ["hydrogen"]}}},
+    electric_flight: {
+        cost: 12000,
+        minutes: 14,
+        requires: ["airframe", "battery_pack"],
+        unlocks: {plane: {engine: ["eprop"], wing: [2], drives: ["electric"]}},
+    },
+    efficient_engine: {cost: 5000, minutes: 8, requires: [], bonus: {consumption: -0.1}},
+    light_frame: {cost: 6000, minutes: 10, requires: ["efficient_engine"], bonus: {consumption: -0.08, speed: 0.05}},
+    aerodynamics: {cost: 6000, minutes: 10, requires: ["light_frame"], bonus: {speed: 0.1}},
+    lean_production: {cost: 7000, minutes: 10, requires: [], bonus: {buildCost: -0.15}},
+    fast_assembly: {cost: 7000, minutes: 10, requires: ["lean_production"], bonus: {buildTime: -0.3}},
+};
+/** Each level of the lab researches this much faster. */
+export const LAB_SPEED_PER_LEVEL = 0.25;
+/** List price of an own design compared with a bought one of the same values. */
+export const OWN_DESIGN = {
+    // what the material costs, the price of one vehicle never goes below
+    material: 0.55,
+    // the first one costs this much, every vehicle after it is cheaper (learning curve)
+    first: 1.4,
+    learning: 0.32,
+    // the development of a design before the production
+    designFee: 1.5,
+    // minutes to build one vehicle of the normal size
+    buildMinutes: {bus: 2, train: 5, plane: 8},
+    colors: ["#e8ecff", "#2c3a63", "#5be8c4"],
+};

@@ -1430,3 +1430,199 @@ canvas.blueprint {
     width: 100%;
     transition: width 0.6s steps(10);
 }
+
+/* Lab */
+
+.research-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: 0.5rem;
+}
+
+.research-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.6rem;
+    font-size: 11px;
+    background: var(--color-panel);
+    border: 4px solid var(--color-line);
+}
+
+.research-card.done {
+    border-color: var(--color-win);
+}
+
+.research-card.running {
+    border-color: var(--color-bus);
+}
+
+.research-card.locked {
+    opacity: 0.6;
+}
+
+.research-card button {
+    align-self: flex-start;
+}
+
+.progress {
+    height: 10px;
+    background: var(--color-black);
+    box-shadow: 0 0 0 2px var(--color-line-hi);
+}
+
+.progress .fill {
+    height: 100%;
+    background: var(--color-bus);
+}
+
+.design-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.5rem;
+    background: var(--color-panel);
+}
+
+/* Design office: the vehicle in the middle, parts on the left, values on the right */
+
+.workshop {
+    z-index: 210;
+}
+
+.workshop-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--color-bg-raised);
+    border-bottom: 4px solid var(--color-line);
+}
+
+.workshop-bar input {
+    margin: 0;
+    width: 14rem;
+}
+
+.workshop-body {
+    position: relative;
+    display: flex;
+    flex-grow: 1;
+    min-height: 0;
+}
+
+.workshop-view {
+    flex-grow: 1;
+    min-width: 0;
+    height: 100%;
+    display: block;
+}
+
+.workshop-side {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 20rem;
+    max-width: 45vw;
+    font-size: 12px;
+    background: var(--color-bg-raised);
+}
+
+.workshop-parts {
+    border-right: 4px solid var(--color-line);
+}
+
+.workshop-info {
+    border-left: 4px solid var(--color-line);
+}
+
+.workshop-side .side-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem;
+    overflow-y: auto;
+}
+
+.workshop-side .side-toggle {
+    position: absolute;
+    top: 0.5rem;
+    width: 1.5rem;
+    height: 2.5rem;
+    z-index: 1;
+    cursor: pointer;
+    color: var(--color-ink);
+    background: var(--color-line);
+}
+
+.workshop-parts .side-toggle {
+    right: -1.75rem;
+}
+
+.workshop-info .side-toggle {
+    left: -1.75rem;
+}
+
+.workshop-parts .side-toggle::before {
+    content: "<";
+}
+
+.workshop-info .side-toggle::before {
+    content: ">";
+}
+
+.workshop-side.side-toggled {
+    width: 0;
+}
+
+.workshop-side.side-toggled .side-content {
+    display: none;
+}
+
+.workshop-parts.side-toggled .side-toggle::before {
+    content: ">";
+}
+
+.workshop-info.side-toggled .side-toggle::before {
+    content: "<";
+}
+
+.part-focus {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    border: 4px solid var(--color-bus);
+}
+
+.info-section summary {
+    cursor: pointer;
+    margin-bottom: 0.5rem;
+}
+
+@media (max-width: 768px) {
+    .workshop-body {
+        flex-direction: column;
+    }
+
+    .workshop-side {
+        width: auto;
+        max-width: none;
+        max-height: 30vh;
+    }
+
+    .workshop-view {
+        min-height: 40vh;
+    }
+
+    .workshop-side .side-toggle {
+        display: none;
+    }
+}
+
+/* closing is at the start of the bar, so it doesn't wrap into a second row */
+.workshop-bar .close {
+    order: -1;
+}

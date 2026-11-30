@@ -24,6 +24,7 @@ import {showResult} from "./results.js";
 import {showAttackLog, showLeaderboard} from "./panels.js";
 import {SettingsPanel} from "./settingspanel.js";
 import {FleetWindow} from "./fleetwindow.js";
+import {Workshop} from "./workshop.js";
 import {VehiclePreview} from "./vehiclepreview.js";
 import {drawLogo} from "./vehiclemodel.js";
 import {SidePanel} from "../components/panels.js";
@@ -119,6 +120,7 @@ class Game {
                 this.fleetWindow.open("lines");
             },
             onNewLine: (type, stop) => this.startLine(type, [stop.id]),
+            onOpenLab: () => this.fleetWindow.open("lab"),
             onAction: (method, url, body) => this.action(method, url, this.selected?.id ?? null, body),
         });
 
@@ -131,7 +133,12 @@ class Game {
                 this.user = user;
                 this.updateCity();
             },
+            onDesign: (design, type) => this.workshop.open(design, type),
             toast: (message, type) => this.toast(message, type),
+        });
+        this.workshop = new Workshop(document.getElementById("workshop"), {
+            getCity: () => this.city,
+            onAction: (method, url, body) => this.action(method, url, null, body),
         });
         const draft = document.getElementById("line-draft");
         draft.querySelector(".finish").addEventListener("click", () => this.finishLine());

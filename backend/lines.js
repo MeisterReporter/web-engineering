@@ -5,6 +5,7 @@ import {checkTimetable} from "../shared/timetable.js";
 import {effectFactor} from "../shared/effects.js";
 import {checkEnergy} from "../shared/energy.js";
 import {PowerGrid} from "../shared/powergrid.js";
+import {unitCost} from "../shared/research.js";
 import {gameYear} from "../shared/era.js";
 import {clampCars, defaultColors, designAvailable, designDrive, vehiclePrice} from "../shared/vehicles.js";
 import {cityAnswer, cityContent} from "./city.js";
@@ -143,7 +144,10 @@ export function lineRoutes({db, prepareCity}) {
             response.status(409).json({error: energyError});
             return;
         }
-        const cost = Math.round(vehiclePrice(design, cars) * priceFactor(city, design));
+        // own designs of the lab cost what building them costs, less with every one
+        const cost = design.own
+            ? Math.round(unitCost(design, design.produced) * (vehiclePrice(design, cars) / design.price))
+            : Math.round(vehiclePrice(design, cars) * priceFactor(city, design));
         if (city.money < cost) {
             response.status(402).json({error: "not_enough_money"});
             return;
@@ -161,6 +165,9 @@ export function lineRoutes({db, prepareCity}) {
             body.showLogo === false ? 0 : 1,
         );
         pay(city.id, cost);
+        if (design.own) {
+            db.prepare("UPDATE designs SET produced = produced + 1 WHERE id = ?").run(Number(design.id.slice(7)));
+        }
         answer(response, city.id, 201);
     });
 

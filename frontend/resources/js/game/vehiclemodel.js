@@ -53,7 +53,7 @@ function logoTexture(logo) {
 /**
  * The slot materials (slot1..slot3) have a light gray texture, the color multiplies it.
  */
-function tint(object, colors) {
+export function tint(object, colors) {
     object.traverse((child) => {
         if (!child.isMesh) return;
         const materials = Array.isArray(child.material) ? child.material : [child.material];

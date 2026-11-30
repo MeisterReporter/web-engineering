@@ -20,6 +20,8 @@ import {drawLogo} from "./vehiclemodel.js";
 import {efficiencyItem, TenderEditor} from "./tendereditor.js";
 import {classicTimetable, networkPlan, routeStrip, timetableEditor} from "./lineplans.js";
 import {routeColorVar, stationNames} from "./network.js";
+import {LabView} from "./labview.js";
+import {unitCost} from "@shared/research.js";
 
 function el(tag, classes = [], text = null) {
     const element = document.createElement(tag);
@@ -71,8 +73,13 @@ export class FleetWindow {
      * @param {(user: Object) => void} options.onUser - Called after company or logo changed.
      * @param {(message: string, type?: string) => void} options.toast
      */
-    constructor(element, {preview, onAction, onNewLine, onEditStops, onUser, toast}) {
+    constructor(element, {preview, onAction, onNewLine, onEditStops, onUser, onDesign, toast}) {
         this.element = element;
+        this.labView = new LabView(element.querySelector("#fleet-lab"), {
+            onAction,
+            onDesign,
+            onMarket: () => this.open("market"),
+        });
         this.preview = preview;
         this.onAction = onAction;
         this.onEditStops = onEditStops;
@@ -100,10 +107,18 @@ export class FleetWindow {
         return gameYear(this.city.founded, Date.now());
     }
 
+    /** The manufacturer, for own designs of the lab the company. */
+    makerName(design) {
+        return MANUFACTURERS[design.manufacturer]?.name ?? this.user?.company ?? this.user?.username ?? "";
+    }
+
     /**
      * Price of a vehicle with the subsidies of the running events.
      */
     buyPrice(design, cars = undefined) {
+        // own designs cost what building the next one costs
+        if (design.own)
+            return Math.round(unitCost(design, design.produced) * (vehiclePrice(design, cars) / design.price));
         const factor = effectFactor(this.city.effects, "vehiclePrice", {type: design.type, drive: designDrive(design)});
         return Math.round(vehiclePrice(design, cars) * factor);
     }
@@ -112,9 +127,10 @@ export class FleetWindow {
         // the editor needs the models, they are loaded when the window opens the first time
         if (this.tenderEditor.wish == null) this.tenderEditor.reset("bus");
         try {
-            [this.designs, this.tenders] = await Promise.all([
+            [this.designs, this.tenders, this.city.lab] = await Promise.all([
                 api("GET", "/fleet/designs"),
                 api("GET", "/fleet/tenders"),
+                api("GET", "/city/lab"),
             ]);
         } catch (e) {
             this.toast(t(`errors.${e.code ?? "server_error"}`), "error");
@@ -141,6 +157,7 @@ export class FleetWindow {
         this.renderMarket();
         this.renderTenders();
         this.renderCompany();
+        this.labView.render(this.city);
     }
 
     // ---------------------------------------------------------------- lines
@@ -490,7 +507,7 @@ export class FleetWindow {
         image.src = this.preview.image(vehicle, null);
         image.alt = design.name;
         const title = el("div", ["font-bold"], design.name);
-        const maker = el("div", ["text-mute"], MANUFACTURERS[design.manufacturer].name);
+        const maker = el("div", ["text-mute"], this.makerName(design));
         const stats = el("ul", ["stats"]);
         stats.append(...this.designStats(design, vehicle.cars));
         stats.title = t(`driveHints.${design.type}.${designDrive(design)}`);
@@ -535,7 +552,8 @@ export class FleetWindow {
             let tag = t("fleet.priceTag", {price: formatNumber(cost)});
             if (cost < vehiclePrice(design)) tag += ` (${t("fleet.subsidized")})`;
             actions.push(el("div", [cost < vehiclePrice(design) ? "text-win" : "text-bus"], tag));
-            if (design.id.startsWith("custom:")) actions.push(el("div", ["text-win"], t("fleet.ownDesign")));
+            if (design.own) actions.push(el("div", ["text-win"], t("fleet.ownProduction", {count: design.produced})));
+            else if (design.id.startsWith("custom:")) actions.push(el("div", ["text-win"], t("fleet.ownDesign")));
             else if ((design.year ?? 0) > year - NEW_YEARS) actions.push(el("div", ["text-win"], t("fleet.isNew")));
             if (line != null) {
                 const buy = button(t("fleet.buyFor"), ["rounded", "bus"], async () => {
@@ -562,7 +580,7 @@ export class FleetWindow {
             for (const design of upcoming) {
                 const values = {
                     name: design.name,
-                    maker: MANUFACTURERS[design.manufacturer].name,
+                    maker: this.makerName(design),
                     year: availableFrom(design),
                 };
                 list.appendChild(el("li", ["text-mute"], t("fleet.upcomingItem", values)));
