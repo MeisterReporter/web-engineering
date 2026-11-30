@@ -2,8 +2,7 @@ import express from "express";
 import {BUILDINGS, DEMOLISH_REFUND, UNDO_SECONDS} from "../shared/balancing.js";
 import {buildCost, cityStats, unlockConditions, unmetConditions, upgradeCost} from "../shared/buildings.js";
 import {checkPlacement, Occupancy} from "../shared/grid.js";
-import {cityRates} from "../shared/economy.js";
-import {cityContent} from "./city.js";
+import {cityAnswer} from "./city.js";
 
 /**
  * Routes for building, demolishing, upgrading and undo. Everything is checked again on the server
@@ -22,11 +21,7 @@ export function buildRoutes({db, prepareCity}) {
         );
     };
     const answer = (response, city, status = 200) => {
-        const row = db.prepare("SELECT money FROM cities WHERE id = ?").get(city.id);
-        const content = cityContent(db, city.id);
-        response
-            .status(status)
-            .json({money: row.money, rates: cityRates(content.objects, content.vehicles, content.lines), ...content});
+        response.status(status).json(cityAnswer(db, city.id));
     };
 
     router.post("/objects", (request, response) => {

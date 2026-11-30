@@ -1,11 +1,14 @@
 import express from "express";
 import crypto from "crypto";
-import {BUILDINGS, START_MONEY} from "../shared/balancing.js";
+import {BUILDINGS, MAX_OFFLINE_HOURS, START_MONEY, START_YEAR} from "../shared/balancing.js";
 import {generateCity} from "../shared/citygen.js";
 import {accrue, cityRates} from "../shared/economy.js";
+import {gameYear} from "../shared/era.js";
+import {activeEffects} from "../shared/events.js";
 import {buildRoutes} from "./build.js";
 import {lineRoutes} from "./lines.js";
 import {vehicleWithDesign} from "./designs.js";
+import {checkQuests, currentEffects, eventRoutes, eventsSince, recentEvents, rollEvents} from "./events.js";
 
 function parseLocation(body) {
     const lat = Number(body?.lat);
@@ -35,15 +38,56 @@ export function cityContent(db, cityId) {
 }
 
 /**
- * Books income minus upkeep since the last time and returns the new money.
+ * Books income minus upkeep since the last time and returns the new money. Events change the rates while
+ * they run, so the time is split where an event starts or ends. New events are rolled before, quests are
+ * checked after.
  */
 export function settleMoney(db, cityId) {
-    const city = db.prepare("SELECT money, last_tick FROM cities WHERE id = ?").get(cityId);
-    const {objects, vehicles, lines} = cityContent(db, cityId);
     const now = Date.now();
-    const money = accrue(city.money, city.last_tick, now, cityRates(objects, vehicles, lines));
+    const city = db.prepare("SELECT * FROM cities WHERE id = ?").get(cityId);
+    const content = cityContent(db, cityId);
+    rollEvents(db, city, content, now);
+
+    const {money: before, last_tick: since} = db
+        .prepare("SELECT money, last_tick FROM cities WHERE id = ?")
+        .get(cityId);
+    const from = Math.max(since, now - MAX_OFFLINE_HOURS * 3600 * 1000);
+    const events = eventsSince(db, cityId, from);
+    const changes = events.flatMap((e) => [e.starts_at, e.ends_at]).filter((time) => time > from && time < now);
+    const times = [...new Set([from, ...changes, now])].sort((a, b) => a - b);
+    let money = before;
+    for (let i = 0; i + 1 < times.length; i++) {
+        const context = {year: gameYear(city.created_at, times[i]), effects: activeEffects(events, times[i])};
+        money = accrue(
+            money,
+            times[i],
+            times[i + 1],
+            cityRates(content.objects, content.vehicles, content.lines, context),
+        );
+    }
     db.prepare("UPDATE cities SET money = ?, last_tick = ? WHERE id = ?").run(money, now, cityId);
-    return money;
+    checkQuests(db, city, content, now);
+    return db.prepare("SELECT money FROM cities WHERE id = ?").pluck().get(cityId);
+}
+
+/**
+ * Everything that changes while playing: money, rates, year, running effects, events and the content.
+ */
+export function cityAnswer(db, cityId) {
+    const city = db.prepare("SELECT money, created_at FROM cities WHERE id = ?").get(cityId);
+    const content = cityContent(db, cityId);
+    const now = Date.now();
+    const year = gameYear(city.created_at, now);
+    const effects = currentEffects(db, cityId, now);
+    return {
+        money: city.money,
+        founded: city.created_at,
+        year,
+        effects,
+        events: recentEvents(db, cityId),
+        rates: cityRates(content.objects, content.vehicles, content.lines, {year, effects}),
+        ...content,
+    };
 }
 
 /**
@@ -52,8 +96,7 @@ export function settleMoney(db, cityId) {
 export function loadCity(db, userId) {
     const city = db.prepare("SELECT * FROM cities WHERE user_id = ?").get(userId);
     if (city == null) return null;
-    const money = settleMoney(db, city.id);
-    const content = cityContent(db, city.id);
+    settleMoney(db, city.id);
     return {
         id: city.id,
         lat: city.lat,
@@ -61,9 +104,7 @@ export function loadCity(db, userId) {
         seed: city.seed,
         heights: JSON.parse(city.heights),
         water: JSON.parse(city.water ?? "null"),
-        money,
-        rates: cityRates(content.objects, content.vehicles, content.lines),
-        ...content,
+        ...cityAnswer(db, city.id),
     };
 }
 
@@ -93,6 +134,7 @@ export function cityRoutes({db, tiles}) {
 
     router.use(buildRoutes({db, prepareCity}));
     router.use(lineRoutes({db, prepareCity}));
+    router.use(eventRoutes({db, prepareCity}));
 
     router.get("/", (request, response) => {
         const city = loadCity(db, request.user.id);
@@ -118,7 +160,7 @@ export function cityRoutes({db, tiles}) {
             db.prepare("DELETE FROM cities WHERE user_id = ?").run(userId);
             const info = db
                 .prepare(
-                    "INSERT INTO cities (user_id, lat, lon, seed, heights, water, money, last_tick, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO cities (user_id, lat, lon, seed, heights, water, money, last_tick, created_at, tech_year) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 )
                 .run(
                     userId,
@@ -130,6 +172,7 @@ export function cityRoutes({db, tiles}) {
                     START_MONEY,
                     Date.now(),
                     Date.now(),
+                    START_YEAR,
                 );
             const insert = db.prepare(
                 "INSERT INTO objects (city_id, type, x, y, rot, level, spent, generated) VALUES (?, ?, ?, ?, ?, 1, ?, 1)",

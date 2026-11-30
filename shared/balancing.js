@@ -276,26 +276,24 @@ export const VEHICLES = {
         defaultDesign: "citara",
         depot: "bus_depot",
         station: "bus",
+        defaultDrive: "diesel",
         speedScale: 0.0375,
-        energyPrice: 1.6,
         ticketPrice: {default: 2.5, min: 0.5, max: 10},
         basePrice: 2000,
         refCapacity: 70,
         refSpeed: 80,
-        refConsumption: 0.38,
         cars: {min: 1, max: 1},
     },
     train: {
         defaultDesign: "desira",
         depot: "train_depot",
         station: "train",
+        defaultDrive: "electric",
         speedScale: 0.0375,
-        energyPrice: 0.25,
         ticketPrice: {default: 6, min: 1, max: 30},
         basePrice: 5000,
         refCapacity: 80,
         refSpeed: 140,
-        refConsumption: 10,
         cars: {min: 2, max: 8},
         /** Price of every car above the minimum, as share of the base price. */
         carPrice: 0.35,
@@ -304,13 +302,12 @@ export const VEHICLES = {
         defaultDesign: "e197",
         depot: "airport",
         station: "plane",
+        defaultDrive: "kerosene",
         speedScale: 0.0175,
-        energyPrice: 0.9,
         ticketPrice: {default: 60, min: 10, max: 300},
         basePrice: 24000,
         refCapacity: 120,
         refSpeed: 820,
-        refConsumption: 4,
         cars: {min: 1, max: 1},
     },
 };
@@ -322,6 +319,166 @@ export const MAX_LINE_STOPS = 8;
 /** Share of the vehicle price that is paid back when it is sold. */
 export const VEHICLE_REFUND = 0.5;
 
+// Time and technology. Every city has its own date, it starts in START_YEAR when the city is founded.
+
+export const START_YEAR = 2005;
+/** Real minutes per game year. The years pass faster than the days, otherwise the technology would hardly change. */
+export const YEAR_MINUTES = 30;
+/** The technology doesn't get better after this year. */
+export const LAST_TECH_YEAR = 2060;
+/** The lowest consumption that manufacturers can build goes down by this share per year. */
+export const TECH_PROGRESS = 0.008;
+
+/** Energy prices per unit and how they change per year (0.01 = 1 % more expensive every year). */
+export const ENERGY = {
+    diesel: {price: 1.6, trend: 0.012, unit: "l"},
+    power: {price: 0.25, trend: -0.005, unit: "kWh"},
+    coal: {price: 0.3, trend: 0.015, unit: "kg"},
+    kerosene: {price: 0.9, trend: 0.012, unit: "kg"},
+    hydrogen: {price: 2.6, trend: -0.02, unit: "kg"},
+};
+/** Kilometers that count for the energy of one cell, bigger than the cell so the running costs matter. */
+export const ENERGY_KM_PER_CELL = 0.045;
+
+// Drives per vehicle type.
+// year: available from (0 = always). energy: key of ENERGY. consumption: range for tenders, per km in the
+// unit of the energy, ref: the consumption that counts as normal for the price.
+// maxSpeed, price: ranges for tenders if they differ from TENDER_LIMITS. refSpeed: normal speed for the price.
+// priceFactor: on the price of a design. upkeep: factor on the vehicle upkeep.
+// trackUpkeep: overhead line, guideway or tube, per cell of the route and minute.
+// emissions: exhaust per km (diesel bus = 1), counts in the city for buses and trains.
+// noise: 0 (silent) .. 1.5. tourists: extra share of tourists that want to ride. capacity: factor on the seats.
+// body: own models instead of the normal cab and cars, no double deck then.
+export const DRIVES = {
+    bus: {
+        diesel: {year: 0, energy: "diesel", consumption: [0.2, 0.6], ref: 0.38, emissions: 1, noise: 1},
+        electric: {
+            year: 2010,
+            energy: "power",
+            consumption: [0.6, 1.8],
+            ref: 1.2,
+            maxSpeed: [50, 100],
+            priceFactor: 1.5,
+            emissions: 0,
+            noise: 0.3,
+        },
+    },
+    train: {
+        steam: {
+            year: 0,
+            energy: "coal",
+            consumption: [8, 30],
+            ref: 18,
+            maxSpeed: [50, 140],
+            refSpeed: 100,
+            priceFactor: 0.8,
+            upkeep: 1.6,
+            emissions: 3,
+            noise: 1.4,
+            tourists: 1,
+            body: "steam",
+        },
+        diesel: {
+            year: 0,
+            energy: "diesel",
+            consumption: [0.8, 4],
+            ref: 1.6,
+            maxSpeed: [80, 200],
+            priceFactor: 0.9,
+            upkeep: 1.2,
+            emissions: 2,
+            noise: 1.1,
+        },
+        electric: {
+            year: 0,
+            energy: "power",
+            consumption: [5, 25],
+            ref: 10,
+            trackUpkeep: 0.03,
+            emissions: 0,
+            noise: 0.5,
+        },
+        battery: {
+            year: 2018,
+            energy: "power",
+            consumption: [6, 28],
+            ref: 12,
+            maxSpeed: [80, 180],
+            priceFactor: 1.3,
+            emissions: 0,
+            noise: 0.4,
+        },
+        maglev: {
+            year: 2025,
+            energy: "power",
+            consumption: [15, 45],
+            ref: 30,
+            maxSpeed: [250, 500],
+            refSpeed: 400,
+            price: [12000, 60000],
+            priceFactor: 2,
+            trackUpkeep: 0.25,
+            emissions: 0,
+            noise: 0.4,
+            body: "maglev",
+        },
+        hyperloop: {
+            year: 2040,
+            energy: "power",
+            consumption: [8, 30],
+            ref: 18,
+            maxSpeed: [500, 1100],
+            refSpeed: 800,
+            price: [20000, 90000],
+            priceFactor: 2.5,
+            trackUpkeep: 0.5,
+            emissions: 0,
+            noise: 0.1,
+            capacity: 0.5,
+            body: "hyperloop",
+        },
+    },
+    plane: {
+        kerosene: {year: 0, energy: "kerosene", consumption: [1.5, 7], ref: 4, emissions: 1, noise: 1},
+        hydrogen: {
+            year: 2035,
+            energy: "hydrogen",
+            consumption: [0.5, 2.5],
+            ref: 1.4,
+            maxSpeed: [400, 850],
+            priceFactor: 1.4,
+            capacity: 0.85,
+            emissions: 0.1,
+            noise: 0.9,
+        },
+        electric: {
+            year: 2028,
+            energy: "power",
+            consumption: [4, 20],
+            ref: 11,
+            maxSpeed: [250, 600],
+            refSpeed: 450,
+            priceFactor: 1.5,
+            emissions: 0,
+            noise: 0.3,
+            // electric propellers on the straight wing, the batteries only fit into bigger planes over the years
+            engine: "eprop",
+            wing: 2,
+            fuselages: {2028: 1, 2038: 2, 2045: 3},
+        },
+    },
+};
+
+/** Efficiency classes: energy costs per seat and km compared to a normal vehicle of the type. */
+export const EFFICIENCY_CLASSES = [
+    ["A+", 0.45],
+    ["A", 0.65],
+    ["B", 0.85],
+    ["C", 1.05],
+    ["D", 1.3],
+    ["E", Infinity],
+];
+
 // Manufacturers. quality makes vehicles faster and more economical, priceFactor more expensive.
 // series: names for new designs from tenders.
 
@@ -329,6 +486,7 @@ export const MANUFACTURERS = {
     mercedas: {
         name: "Mercedas-Benz",
         types: ["bus"],
+        drives: ["diesel", "electric"],
         quality: 1.1,
         priceFactor: 1.2,
         series: ["Citara", "Intouro"],
@@ -338,6 +496,7 @@ export const MANUFACTURERS = {
     mam: {
         name: "MAM",
         types: ["bus"],
+        drives: ["diesel", "electric"],
         quality: 1.0,
         priceFactor: 1.05,
         series: ["Lion's Town", "Lion's Intercity"],
@@ -347,6 +506,7 @@ export const MANUFACTURERS = {
     solarix: {
         name: "Solarix",
         types: ["bus"],
+        drives: ["diesel", "electric"],
         quality: 0.95,
         priceFactor: 0.9,
         series: ["Urbina", "Trollina"],
@@ -356,6 +516,7 @@ export const MANUFACTURERS = {
     adk: {
         name: "ADK",
         types: ["bus"],
+        drives: ["diesel", "electric"],
         quality: 0.95,
         priceFactor: 1.0,
         series: ["Envira", "Envira City"],
@@ -365,6 +526,7 @@ export const MANUFACTURERS = {
     volvu: {
         name: "Volvu",
         types: ["bus"],
+        drives: ["diesel", "electric"],
         quality: 1.05,
         priceFactor: 1.1,
         series: ["7900", "8900"],
@@ -374,6 +536,7 @@ export const MANUFACTURERS = {
     siemenz: {
         name: "Siemenz",
         types: ["train"],
+        drives: ["diesel", "electric", "battery", "maglev"],
         quality: 1.1,
         priceFactor: 1.2,
         series: ["Desira", "Velara", "Mireo"],
@@ -383,6 +546,7 @@ export const MANUFACTURERS = {
     alstrom: {
         name: "Alstrom",
         types: ["train"],
+        drives: ["diesel", "electric", "battery"],
         quality: 1.0,
         priceFactor: 1.05,
         series: ["Coradio", "Avelio"],
@@ -392,6 +556,7 @@ export const MANUFACTURERS = {
     stadtler: {
         name: "Stadtler",
         types: ["train"],
+        drives: ["diesel", "electric", "battery"],
         quality: 1.05,
         priceFactor: 0.95,
         series: ["FLIRK", "KISZ"],
@@ -401,15 +566,37 @@ export const MANUFACTURERS = {
     bombardiere: {
         name: "Bombardiere",
         types: ["train"],
+        drives: ["diesel", "electric"],
         quality: 0.95,
         priceFactor: 0.9,
         series: ["Talant", "Twindex"],
         colors: ["#e8534a", "#e8ecff", "#8c97c2"],
         fronts: [1],
     },
+    henschell: {
+        name: "Henschell",
+        types: ["train"],
+        drives: ["steam"],
+        quality: 0.9,
+        priceFactor: 0.85,
+        series: ["BR 01", "BR 23", "BR 78"],
+        colors: ["#05060c", "#e8534a", "#ffbf3c"],
+        fronts: [1],
+    },
+    hyperlup: {
+        name: "Hyperlup One",
+        types: ["train"],
+        drives: ["hyperloop"],
+        quality: 1.05,
+        priceFactor: 1.1,
+        series: ["Pod", "Capsule"],
+        colors: ["#e8ecff", "#8c97c2", "#5be8c4"],
+        fronts: [1],
+    },
     airbuzz: {
         name: "Airbuzz",
         types: ["plane"],
+        drives: ["kerosene", "hydrogen", "electric"],
         quality: 1.05,
         priceFactor: 1.1,
         series: ["A322", "A222"],
@@ -419,6 +606,7 @@ export const MANUFACTURERS = {
     boeling: {
         name: "Boeling",
         types: ["plane"],
+        drives: ["kerosene", "electric"],
         quality: 1.0,
         priceFactor: 1.05,
         series: ["738", "788"],
@@ -428,6 +616,7 @@ export const MANUFACTURERS = {
     embraero: {
         name: "Embraero",
         types: ["plane"],
+        drives: ["kerosene", "hydrogen", "electric"],
         quality: 1.0,
         priceFactor: 0.9,
         series: ["E197", "E177"],
@@ -437,6 +626,7 @@ export const MANUFACTURERS = {
     atb: {
         name: "ATB",
         types: ["plane"],
+        drives: ["kerosene", "electric"],
         quality: 0.95,
         priceFactor: 0.8,
         series: ["72", "42"],
@@ -445,7 +635,7 @@ export const MANUFACTURERS = {
     },
 };
 
-// Vehicles on the market from the start, based on real vehicles.
+// Vehicles on the market, based on real vehicles. year: on the market from (0 = from the start).
 // bus layout: segments from back to front (w = window, d = door, r = wheel), roof parts per segment index.
 // train layout: front style, double deck, roof part. plane layout: fuselage, nose, wing, engine, fin.
 
@@ -453,6 +643,7 @@ export const VEHICLE_CATALOG = {
     citara: {
         type: "bus",
         manufacturer: "mercedas",
+        drive: "diesel",
         name: "Citara",
         maxSpeed: 80,
         consumption: 0.38,
@@ -462,6 +653,7 @@ export const VEHICLE_CATALOG = {
     lions_town: {
         type: "bus",
         manufacturer: "mam",
+        drive: "diesel",
         name: "Lion's Town",
         maxSpeed: 82,
         consumption: 0.36,
@@ -471,15 +663,18 @@ export const VEHICLE_CATALOG = {
     urbina: {
         type: "bus",
         manufacturer: "solarix",
+        drive: "electric",
+        year: 2012,
         name: "Urbina 12 electric",
         maxSpeed: 75,
-        consumption: 0.3,
-        price: 2400,
-        layout: {front: 3, rear: 1, segments: "rwdwwrwd", roof: {1: "battery", 4: "battery"}},
+        consumption: 1.15,
+        price: 3500,
+        layout: {front: 3, rear: 1, segments: "rwdwwrwd", roof: {}},
     },
     envira: {
         type: "bus",
         manufacturer: "adk",
+        drive: "diesel",
         name: "Envira 400",
         maxSpeed: 72,
         consumption: 0.45,
@@ -489,60 +684,145 @@ export const VEHICLE_CATALOG = {
     volvu_7900: {
         type: "bus",
         manufacturer: "volvu",
+        drive: "diesel",
+        year: 2011,
         name: "7900 Hybrid",
         maxSpeed: 80,
         consumption: 0.31,
         price: 2250,
-        layout: {front: 2, rear: 1, segments: "rwdwrwd", roof: {3: "battery"}},
+        layout: {front: 2, rear: 1, segments: "rwdwrwd", roof: {3: "ac"}},
     },
     desira: {
         type: "train",
         manufacturer: "siemenz",
+        drive: "electric",
         name: "Desira",
         maxSpeed: 140,
         consumption: 9.5,
         price: 5200,
-        layout: {front: 1, roof: "pantograph"},
+        layout: {front: 1, roof: null},
     },
     coradio: {
         type: "train",
         manufacturer: "alstrom",
+        drive: "diesel",
         name: "Coradio Lynt",
         maxSpeed: 120,
-        consumption: 8.5,
-        price: 4500,
+        consumption: 1.4,
+        price: 4300,
         layout: {front: 2, roof: "ac"},
     },
     flirk: {
         type: "train",
         manufacturer: "stadtler",
+        drive: "electric",
         name: "FLIRK",
         maxSpeed: 160,
         consumption: 10,
         price: 5600,
-        layout: {front: 2, roof: "pantograph"},
+        layout: {front: 2, roof: null},
     },
     twindex: {
         type: "train",
         manufacturer: "bombardiere",
+        drive: "electric",
+        year: 2008,
         name: "Twindex",
         maxSpeed: 160,
         consumption: 12.5,
         price: 6400,
-        layout: {front: 1, roof: "pantograph", doubleDecker: true},
+        layout: {front: 1, roof: null, doubleDecker: true},
     },
     velara: {
         type: "train",
         manufacturer: "siemenz",
+        drive: "electric",
         name: "Velara",
         maxSpeed: 300,
         consumption: 18,
         price: 14000,
-        layout: {front: 3, roof: "pantograph"},
+        layout: {front: 3, roof: null},
+    },
+    ecitara: {
+        type: "bus",
+        manufacturer: "mercedas",
+        drive: "electric",
+        year: 2018,
+        name: "eCitara",
+        maxSpeed: 80,
+        consumption: 1.1,
+        price: 3700,
+        layout: {front: 2, rear: 1, segments: "rwwdwwrwd", roof: {3: "ac"}},
+    },
+    volvu_7900e: {
+        type: "bus",
+        manufacturer: "volvu",
+        drive: "electric",
+        year: 2014,
+        name: "7900 Electric",
+        maxSpeed: 80,
+        consumption: 1.2,
+        price: 3300,
+        layout: {front: 2, rear: 1, segments: "rwdwrwd", roof: {}},
+    },
+    lions_town_e: {
+        type: "bus",
+        manufacturer: "mam",
+        drive: "electric",
+        year: 2020,
+        name: "Lion's Town E",
+        maxSpeed: 80,
+        consumption: 1.0,
+        price: 3500,
+        layout: {front: 1, rear: 2, segments: "rwdwwrwd", roof: {2: "ac"}},
+    },
+    br01: {
+        type: "train",
+        manufacturer: "henschell",
+        drive: "steam",
+        name: "BR 01",
+        maxSpeed: 120,
+        consumption: 20,
+        price: 3800,
+        layout: {front: 1, roof: null},
+    },
+    mirea: {
+        type: "train",
+        manufacturer: "siemenz",
+        drive: "battery",
+        year: 2019,
+        name: "Mirea Plus B",
+        maxSpeed: 140,
+        consumption: 11,
+        price: 6900,
+        layout: {front: 1, roof: "ac"},
+    },
+    transrabid: {
+        type: "train",
+        manufacturer: "siemenz",
+        drive: "maglev",
+        year: 2025,
+        name: "Transrabid 09",
+        maxSpeed: 430,
+        consumption: 32,
+        price: 26000,
+        layout: {front: 1, roof: null},
+    },
+    hyperlup_pod: {
+        type: "train",
+        manufacturer: "hyperlup",
+        drive: "hyperloop",
+        year: 2040,
+        name: "Hyperlup Pod",
+        maxSpeed: 1000,
+        consumption: 18,
+        price: 40000,
+        layout: {front: 1, roof: null},
     },
     atb_72: {
         type: "plane",
         manufacturer: "atb",
+        drive: "kerosene",
         name: "72-600",
         maxSpeed: 510,
         consumption: 2.4,
@@ -552,6 +832,8 @@ export const VEHICLE_CATALOG = {
     e197: {
         type: "plane",
         manufacturer: "embraero",
+        drive: "kerosene",
+        year: 2019,
         name: "E197-E2",
         maxSpeed: 830,
         consumption: 3.6,
@@ -561,6 +843,8 @@ export const VEHICLE_CATALOG = {
     a322: {
         type: "plane",
         manufacturer: "airbuzz",
+        drive: "kerosene",
+        year: 2016,
         name: "A322neo",
         maxSpeed: 840,
         consumption: 4.4,
@@ -570,11 +854,45 @@ export const VEHICLE_CATALOG = {
     boeling_738: {
         type: "plane",
         manufacturer: "boeling",
+        drive: "kerosene",
         name: "738-800",
         maxSpeed: 840,
         consumption: 4.7,
         price: 29000,
         layout: {fuselage: 3, nose: 1, wing: 1, engine: "jet", fin: 1},
+    },
+    energio: {
+        type: "plane",
+        manufacturer: "embraero",
+        drive: "electric",
+        year: 2028,
+        name: "Energio 19",
+        maxSpeed: 450,
+        consumption: 9,
+        price: 21000,
+        layout: {fuselage: 1, nose: 2, wing: 2, engine: "eprop", fin: 2},
+    },
+    zero_h: {
+        type: "plane",
+        manufacturer: "airbuzz",
+        drive: "hydrogen",
+        year: 2035,
+        name: "ZERO-H",
+        maxSpeed: 780,
+        consumption: 1.3,
+        price: 38000,
+        layout: {fuselage: 2, nose: 1, wing: 1, engine: "jet", fin: 1},
+    },
+    e_fen: {
+        type: "plane",
+        manufacturer: "airbuzz",
+        drive: "electric",
+        year: 2045,
+        name: "E-Fen 180",
+        maxSpeed: 580,
+        consumption: 13,
+        price: 52000,
+        layout: {fuselage: 3, nose: 1, wing: 2, engine: "eprop", fin: 2},
     },
 };
 
@@ -592,11 +910,14 @@ export const TENDER_FEE = 500;
 export const TENDER_SECONDS = 60;
 /** Number of offers per tender (at most one per manufacturer of the type). */
 export const TENDER_OFFERS = 3;
-/** Allowed wishes per vehicle type, the seats come from the parts the player puts together. */
+/**
+ * Allowed wishes per vehicle type, the seats come from the parts the player puts together.
+ * The consumption depends on the drive (see DRIVES), the drive can also change the other ranges.
+ */
 export const TENDER_LIMITS = {
-    bus: {maxSpeed: [50, 120], consumption: [0.2, 0.6], price: [800, 8000]},
-    train: {maxSpeed: [80, 320], consumption: [5, 25], price: [2000, 25000]},
-    plane: {maxSpeed: [400, 900], consumption: [1.5, 7], price: [8000, 60000]},
+    bus: {maxSpeed: [50, 120], price: [800, 8000]},
+    train: {maxSpeed: [80, 320], price: [2000, 25000]},
+    plane: {maxSpeed: [400, 900], price: [8000, 60000]},
 };
 /** Number of body segments of a bus. */
 export const BUS_SEGMENTS = [4, 11];
@@ -626,10 +947,148 @@ export const RIDERSHIP = 0.03;
 export const FREQUENCY_REFERENCE = 15;
 /** Buildings within this many cells of a stop use the line. */
 export const CATCHMENT_RADIUS = 5;
+/**
+ * Fast vehicles bring more riders and they pay more: (speed / refSpeed of the type) ^ exponent, within
+ * [min, max], on the demand and on the price that counts as fair.
+ */
+export const SPEED_DEMAND = {exponent: 0.3, min: 0.8, max: 2};
 /** How strong the demand reacts to the ticket price: (default / price) ^ elasticity. */
 export const PRICE_ELASTICITY = 0.9;
-/** Length of one cell in km, for the running costs. */
-export const CELL_KM = 0.03;
+/** Tourists come from the destinations near the stops, a drive or an event can make them want to ride more. */
+export const TOURIST_CATEGORY = "destination";
+
+// Satisfaction of the passengers, 0..1. The parts are added to the base:
+// quiet and clean vehicles, air condition, a fair price, enough seats. Exhaust in the whole city lowers it.
+export const SATISFACTION = {
+    base: 0.35,
+    quiet: 0.15,
+    clean: 0.15,
+    comfort: 0.1,
+    price: 0.15,
+    crowding: 0.3,
+    pollution: 0.25,
+};
+/** Riders depend on the satisfaction: demand * (min + range * satisfaction). */
+export const SATISFACTION_DEMAND = {min: 0.6, range: 0.8};
+/** Exhaust of buses and trains (departures per game day * cells * emissions) that means the worst air. */
+export const POLLUTION_SCALE = 40000;
+/** At the worst air the buildings bring this share less income, nobody wants to live there. */
+export const POLLUTION_INCOME_MALUS = 0.15;
+
+// Random events. Every slot of EVENT_SLOT_MINUTES has the chance EVENT_CHANCE for an event.
+// minutes: how long the effects last (real minutes = game hours). money: paid once when it starts.
+// effects: {key, value, type?, drives?, energy?, ac?}, see shared/events.js for the keys.
+// requires: the city needs this for the event to happen. quest: goal with time limit, reward or penalty.
+// The texts are in the language files (events.<kind>).
+
+export const EVENT_SLOT_MINUTES = 30;
+export const EVENT_CHANCE = 0.6;
+/** No events in the first slot of a new city. */
+export const EVENT_GRACE_SLOTS = 1;
+/** After a long time offline only this many slots are rolled, so the player isn't flooded with events. */
+export const EVENT_CATCH_UP = 2;
+/** Countries that can visit the city. */
+export const VISITORS = ["japan", "france", "brazil", "canada", "india", "norway", "kenya", "mexico"];
+
+export const EVENTS = {
+    riot: {
+        weight: 2,
+        minutes: 15,
+        requires: "lines",
+        effects: [
+            {key: "upkeep", value: 1.3},
+            {key: "satisfaction", value: -0.1},
+        ],
+    },
+    noise_protest: {
+        weight: 2,
+        minutes: 40,
+        requires: "noisy",
+        effects: [{key: "satisfaction", value: -0.15}],
+        // half of the loud vehicles have to go, then the protest ends
+        quest: {goal: "noisy", share: 0.5, minutes: 40, reward: 2500, endsEvent: true},
+    },
+    price_protest: {
+        weight: 2,
+        minutes: 30,
+        requires: "expensive",
+        effects: [{key: "demand", value: 0.8}],
+        quest: {goal: "price", target: 1, minutes: 20, reward: 1500, endsEvent: true},
+    },
+    clean_mandate: {
+        weight: 2,
+        minutes: 0,
+        requires: "dirtyBuses",
+        quest: {goal: "cleanBuses", target: 0.5, minutes: 90, reward: 6000, penalty: 4000},
+    },
+    ev_subsidy: {
+        weight: 1,
+        minutes: 30,
+        requires: "cleanTech",
+        effects: [{key: "vehiclePrice", value: 0.7, drives: ["electric", "battery", "hydrogen"]}],
+    },
+    carbon_tax: {
+        weight: 1,
+        minutes: 60,
+        effects: [
+            {key: "energy", value: 1.4, energy: "diesel"},
+            {key: "energy", value: 1.4, energy: "coal"},
+            {key: "energy", value: 1.4, energy: "kerosene"},
+        ],
+    },
+    investor: {
+        weight: 2,
+        minutes: 60,
+        money: 5000,
+        effects: [{key: "income", value: 0.95}],
+    },
+    growth_investor: {
+        weight: 1,
+        minutes: 0,
+        requires: "riders",
+        quest: {goal: "riders", growth: 1.3, minutes: 60, reward: 8000},
+    },
+    state_visit: {
+        weight: 2,
+        minutes: 30,
+        requires: "lines",
+        effects: [{key: "tourists", value: 1.6}],
+        quest: {goal: "satisfaction", target: 0.6, minutes: 30, reward: 4000},
+    },
+    city_festival: {
+        weight: 2,
+        minutes: 20,
+        requires: "lines",
+        effects: [{key: "demand", value: 1.3}],
+    },
+    railway_day: {
+        weight: 1,
+        minutes: 30,
+        requires: "trainStation",
+        effects: [{key: "tourists", value: 1.5, drives: ["steam"]}],
+        quest: {goal: "steam", target: 1, minutes: 30, reward: 3000},
+    },
+    oil_crisis: {
+        weight: 1,
+        minutes: 45,
+        effects: [
+            {key: "energy", value: 1.7, energy: "diesel"},
+            {key: "energy", value: 1.7, energy: "kerosene"},
+        ],
+    },
+    heatwave: {
+        weight: 1,
+        minutes: 30,
+        requires: "lines",
+        effects: [{key: "satisfaction", value: -0.2, ac: false}],
+    },
+    competitor_strike: {
+        weight: 1,
+        minutes: 20,
+        requires: "lines",
+        effects: [{key: "demand", value: 1.25}],
+    },
+};
 
 // Company logo
 export const LOGO_SIZE = 16;

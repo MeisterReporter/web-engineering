@@ -1,6 +1,7 @@
 import express from "express";
 import crypto from "crypto";
-import {TENDER_FEE, TENDER_LIMITS, TENDER_SECONDS} from "../shared/balancing.js";
+import {TENDER_FEE, TENDER_LIMITS, TENDER_SECONDS, VEHICLES} from "../shared/balancing.js";
+import {gameYear} from "../shared/era.js";
 import {catalogDesigns, checkWishes, generateOffers} from "../shared/vehicles.js";
 import {settleMoney} from "./city.js";
 
@@ -43,14 +44,15 @@ export function fleetRoutes({db}) {
             response.status(400).json({error: "invalid_request"});
             return;
         }
-        const error = checkWishes(type, wishes);
-        if (error != null) {
-            response.status(400).json({error});
-            return;
-        }
-        const city = db.prepare("SELECT id FROM cities WHERE user_id = ?").get(request.user.id);
+        const city = db.prepare("SELECT id, created_at FROM cities WHERE user_id = ?").get(request.user.id);
         if (city == null) {
             response.status(404).json({error: "no_city"});
+            return;
+        }
+        const year = gameYear(city.created_at, Date.now());
+        const error = checkWishes(type, wishes, year);
+        if (error != null) {
+            response.status(error === "drive_unavailable" ? 409 : 400).json({error});
             return;
         }
         if (settleMoney(db, city.id) < TENDER_FEE) {
@@ -58,6 +60,8 @@ export function fleetRoutes({db}) {
             return;
         }
         const clean = {
+            drive: wishes.drive ?? VEHICLES[type].defaultDrive,
+            year,
             layout: wishes.layout,
             maxSpeed: Number(wishes.maxSpeed),
             consumption: Number(wishes.consumption),

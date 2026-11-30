@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, it} from "vitest";
 import {createTestApp, loginAs} from "./testapp.js";
-import {MAX_OFFLINE_HOURS, VEHICLE_REFUND} from "../shared/balancing.js";
+import {MAX_OFFLINE_HOURS, START_YEAR, VEHICLE_CATALOG, VEHICLE_REFUND, YEAR_MINUTES} from "../shared/balancing.js";
 import {catalogDesign, vehiclePrice} from "../shared/vehicles.js";
 
 const BUS_PRICE = vehiclePrice(catalogDesign("catalog:citara"));
@@ -162,6 +162,32 @@ describe("lines api", () => {
             .expect(200);
         expect(changed.body.vehicles[0].colors[2]).toBe("#ff0000");
         expect(changed.body.vehicles[0].show_logo).toBe(true);
+    });
+
+    it("only sells vehicles that are on the market, subsidies make them cheaper", async () => {
+        const {stops, objects} = await setupBusLine(agent, city);
+        const line = (await agent.post("/api/city/lines").send({type: "bus", stops})).body.lines[0];
+        expect(await buildDepot(agent, objects)).toBe(true);
+        const res = await agent.post(`/api/city/lines/${line.id}/vehicles`).send({design: "catalog:ecitara"});
+        expect(res.status).toBe(409);
+        expect(res.body.error).toBe("design_unavailable");
+
+        const years = VEHICLE_CATALOG.ecitara.year - START_YEAR;
+        db.prepare("UPDATE cities SET created_at = ?, event_slot = 9999").run(
+            Date.now() - (years + 0.5) * YEAR_MINUTES * 60000,
+        );
+        db.prepare("INSERT INTO events (city_id, kind, starts_at, ends_at) VALUES (?, 'ev_subsidy', ?, ?)").run(
+            city.id,
+            Date.now() - 1000,
+            Date.now() + 600000,
+        );
+        const money = (await agent.get("/api/city/status")).body.money;
+        const bought = (
+            await agent.post(`/api/city/lines/${line.id}/vehicles`).send({design: "catalog:ecitara"}).expect(201)
+        ).body;
+        expect(bought.vehicles[0].cost).toBe(Math.round(VEHICLE_CATALOG.ecitara.price * 0.7));
+        expect(bought.money).toBeCloseTo(money - bought.vehicles[0].cost, -1);
+        expect(bought.rates.lines[line.id].satisfaction).toBeGreaterThan(0);
     });
 
     it("pays offline income for max. 24 hours", async () => {

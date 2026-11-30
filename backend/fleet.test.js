@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, it, vi} from "vitest";
 import {createTestApp, loginAs} from "./testapp.js";
-import {TENDER_FEE, TENDER_SECONDS, VEHICLE_CATALOG} from "../shared/balancing.js";
+import {DRIVES, START_YEAR, TENDER_FEE, TENDER_SECONDS, VEHICLE_CATALOG, YEAR_MINUTES} from "../shared/balancing.js";
 
 const wishes = {
     layout: {front: 2, rear: 1, segments: "rwdwwwrwd", roof: {}, doubleDecker: true},
@@ -51,6 +51,21 @@ describe("fleet api", () => {
         const res = await agent.post("/api/fleet/tenders").send({type: "bus", wishes: {...wishes, maxSpeed: 999}});
         expect(res.status).toBe(400);
         expect(res.body.error).toBe("invalid_wishes");
+    });
+
+    it("only takes tenders for drives that exist in the year of the city", async () => {
+        const maglev = {...wishes, drive: "maglev", maxSpeed: 400, consumption: 30, price: 30000};
+        maglev.layout = {front: 1, roof: null, doubleDecker: false};
+        const early = await agent.post("/api/fleet/tenders").send({type: "train", wishes: maglev});
+        expect(early.status).toBe(409);
+        expect(early.body.error).toBe("drive_unavailable");
+
+        const years = DRIVES.train.maglev.year - START_YEAR;
+        db.prepare("UPDATE cities SET created_at = ?, event_slot = 9999").run(
+            Date.now() - (years + 0.5) * YEAR_MINUTES * 60000,
+        );
+        const tender = (await agent.post("/api/fleet/tenders").send({type: "train", wishes: maglev}).expect(201)).body;
+        expect(tender.wishes).toMatchObject({drive: "maglev", year: DRIVES.train.maglev.year});
     });
 
     it("doesn't let other players buy a design", async () => {

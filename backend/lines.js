@@ -1,11 +1,13 @@
 import express from "express";
 import {VEHICLE_REFUND, VEHICLES} from "../shared/balancing.js";
-import {cityRates} from "../shared/economy.js";
 import {freeDepotSlots, planLine} from "../shared/lines.js";
 import {checkTimetable} from "../shared/timetable.js";
-import {clampCars, defaultColors, vehiclePrice} from "../shared/vehicles.js";
-import {cityContent} from "./city.js";
+import {effectFactor} from "../shared/effects.js";
+import {gameYear} from "../shared/era.js";
+import {clampCars, defaultColors, designAvailable, designDrive, vehiclePrice} from "../shared/vehicles.js";
+import {cityAnswer, cityContent} from "./city.js";
 import {findDesign} from "./designs.js";
+import {currentEffects} from "./events.js";
 
 const COLOR = /^#[0-9a-f]{6}$/i;
 
@@ -20,12 +22,14 @@ export function lineRoutes({db, prepareCity}) {
     const router = express.Router();
 
     const answer = (response, cityId, status = 200) => {
-        const money = db.prepare("SELECT money FROM cities WHERE id = ?").pluck().get(cityId);
-        const content = cityContent(db, cityId);
-        response
-            .status(status)
-            .json({money, rates: cityRates(content.objects, content.vehicles, content.lines), ...content});
+        response.status(status).json(cityAnswer(db, cityId));
     };
+    // subsidies of events make some vehicles cheaper
+    const priceFactor = (city, design) =>
+        effectFactor(currentEffects(db, city.id, Date.now()), "vehiclePrice", {
+            type: design.type,
+            drive: designDrive(design),
+        });
     const pay = (cityId, amount) => {
         db.prepare("UPDATE cities SET money = money - ? WHERE id = ?").run(amount, cityId);
     };
@@ -103,6 +107,10 @@ export function lineRoutes({db, prepareCity}) {
             response.status(400).json({error: "invalid_design"});
             return;
         }
+        if (!designAvailable(design, gameYear(city.created_at, Date.now()))) {
+            response.status(409).json({error: "design_unavailable"});
+            return;
+        }
         if (body.colors !== undefined && !checkColors(body.colors)) {
             response.status(400).json({error: "invalid_colors"});
             return;
@@ -113,7 +121,7 @@ export function lineRoutes({db, prepareCity}) {
             return;
         }
         const cars = clampCars(design, body.cars);
-        const cost = vehiclePrice(design, cars);
+        const cost = Math.round(vehiclePrice(design, cars) * priceFactor(city, design));
         if (city.money < cost) {
             response.status(402).json({error: "not_enough_money"});
             return;
@@ -156,7 +164,9 @@ export function lineRoutes({db, prepareCity}) {
         if (cars !== undefined) {
             const design = findDesign(db, vehicle.design);
             const wanted = clampCars(design, cars);
-            const difference = vehiclePrice(design, wanted) - vehiclePrice(design, vehicle.cars);
+            const difference = Math.round(
+                (vehiclePrice(design, wanted) - vehiclePrice(design, vehicle.cars)) * priceFactor(city, design),
+            );
             if (difference > city.money) {
                 response.status(402).json({error: "not_enough_money"});
                 return;
