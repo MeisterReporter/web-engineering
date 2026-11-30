@@ -46,6 +46,14 @@ const SPEAKERS = {
     crime_wave: "mayor",
     security_protest: "rita",
     ban_debate: "rita",
+    storm: "kalle",
+    snow_chaos: "kalle",
+    concert: "mayor",
+    tourism_fair: "mayor",
+    marathon: "mayor",
+    power_outage: "ada",
+    cyber_attack: "ada",
+    lobby_report: "rita",
 };
 // finished tasks that are still shown
 const ENDED_QUESTS = 5;

@@ -720,6 +720,34 @@
             "promise": {
                 "title": "Versprechen an {name}",
                 "text": "Du hast etwas versprochen. Halte es rechtzeitig, sonst ist die Gunst weg und die Leute reden."
+            },
+            "storm": {
+                "title": "Sturm über der Stadt",
+                "text": "Umgestürzte Bäume und Äste auf den Strecken. Weniger Leute fahren, die Aufräumarbeiten kosten."
+            },
+            "snow_chaos": {
+                "title": "Schneechaos",
+                "text": "Glatte Straßen, Busse kommen kaum durch. Die Schiene läuft zum Glück weiter."
+            },
+            "concert": {
+                "title": "Großes Konzert im Stadion",
+                "text": "Zehntausende Fans wollen hin und wieder zurück. Wenn alle zufrieden heimkommen, gibt es einen Bonus vom Veranstalter."
+            },
+            "tourism_fair": {
+                "title": "Tourismusmesse",
+                "text": "Die Stadt wirbt um Gäste. Mehr Haltestellen bringen die Gäste überall hin, die Messe belohnt das."
+            },
+            "marathon": {
+                "title": "Stadtmarathon",
+                "text": "Viele Straßen sind gesperrt, Busse müssen warten oder umleiten."
+            },
+            "power_outage": {
+                "title": "Stromausfall",
+                "text": "Ein Kurzschluss im Umspannwerk: Elektrische Fahrzeuge stehen eine Weile still."
+            },
+            "cyber_attack": {
+                "title": "Hacker legen den Ticketverkauf lahm",
+                "text": "Erpresser haben die Ticketautomaten verschlüsselt. Viele fahren gerade umsonst."
             }
         },
         "countries": {
@@ -747,7 +775,9 @@
             "moreSecurity": "Mehr Sicherheit",
             "lessSecurity": "Weniger Kontrollen",
             "counterStory": "Gegendarstellung kaufen",
-            "defend": "Verbote verteidigen"
+            "defend": "Verbote verteidigen",
+            "payRansom": "Lösegeld zahlen",
+            "experts": "Experten holen"
         }
     },
     "buildingInfo": {

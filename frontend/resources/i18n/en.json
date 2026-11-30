@@ -720,6 +720,34 @@
             "promise": {
                 "title": "Promise to {name}",
                 "text": "You promised something. Keep it in time, or the favor is gone and people talk."
+            },
+            "storm": {
+                "title": "Storm over the city",
+                "text": "Fallen trees and branches on the tracks. Fewer people travel, the clean-up costs."
+            },
+            "snow_chaos": {
+                "title": "Snow chaos",
+                "text": "Icy roads, buses hardly get through. The trains keep running luckily."
+            },
+            "concert": {
+                "title": "Big concert in the stadium",
+                "text": "Tens of thousands of fans want to get there and back. If all get home happy, the organizer pays a bonus."
+            },
+            "tourism_fair": {
+                "title": "Tourism fair",
+                "text": "The city advertises for guests. More stops bring them everywhere, the fair rewards that."
+            },
+            "marathon": {
+                "title": "City marathon",
+                "text": "Many roads are closed, buses have to wait or take detours."
+            },
+            "power_outage": {
+                "title": "Power outage",
+                "text": "A short circuit in a substation: electric vehicles stand still for a while."
+            },
+            "cyber_attack": {
+                "title": "Hackers stop the ticket sales",
+                "text": "Blackmailers encrypted the ticket machines. Many ride for free right now."
             }
         },
         "countries": {
@@ -747,7 +775,9 @@
             "moreSecurity": "More security",
             "lessSecurity": "Fewer checks",
             "counterStory": "Buy a counter story",
-            "defend": "Defend the bans"
+            "defend": "Defend the bans",
+            "payRansom": "Pay the ransom",
+            "experts": "Call experts"
         }
     },
     "buildingInfo": {

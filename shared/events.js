@@ -58,6 +58,7 @@ export function cityFacts({objects, vehicles, lines, policy: raw}, rates) {
         security: Math.round(policy.security * (rates.staff?.securityShare ?? 1)),
         bans: banCount(policy),
         stops: objects.filter((o) => BUILDINGS[o.type].station != null).length,
+        electric: stats.filter((s) => DRIVES[s.type][s.drive].energy === "power").length,
         parks: objects.filter((o) => o.type === "park").length,
         staff: rates.staff == null ? 0 : Object.values(rates.staff.have).reduce((a, b) => a + b, 0),
     };
@@ -79,6 +80,7 @@ const REQUIREMENTS = {
     noSecurity: (facts) => facts.lines >= 2 && facts.security === 0,
     tooMuchSecurity: (facts) => facts.security >= 3,
     manyBans: (facts) => facts.bans >= MANY_BANS,
+    electricVehicles: (facts) => facts.electric > 0,
 };
 
 // quest goals: the fact that is looked at, and whether it has to go down instead of up
@@ -126,10 +128,21 @@ export function createEvent({kind, params}, facts, now) {
     const entry = EVENTS[kind];
     let quest = null;
     if (entry.quest != null) {
-        const {goal, target, share, growth, minutes, reward = 0, penalty = 0, endsEvent = false} = entry.quest;
+        const {
+            goal,
+            target,
+            share,
+            growth,
+            plus = 0,
+            minutes,
+            reward = 0,
+            penalty = 0,
+            endsEvent = false,
+        } = entry.quest;
         let value = target;
         if (share != null) value = Math.floor(facts[goal] * share);
-        if (growth != null) value = Math.ceil(facts[goal] * growth);
+        // at least `plus` more than there is now
+        if (growth != null) value = Math.max(Math.ceil(facts[goal] * growth), facts[goal] + plus);
         quest = {goal, target: value, deadline: now + minutes * MINUTE, reward, penalty, endsEvent, state: "open"};
     }
     return {

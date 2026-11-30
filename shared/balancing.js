@@ -1521,6 +1521,66 @@ export const EVENTS = {
         requires: "lines",
         effects: [{key: "demand", value: 1.25}],
     },
+    // weather, culture and technology
+    storm: {
+        weight: 2,
+        minutes: 20,
+        requires: "lines",
+        effects: [
+            {key: "demand", value: 0.75},
+            {key: "upkeep", value: 1.15},
+        ],
+    },
+    snow_chaos: {
+        weight: 1,
+        minutes: 25,
+        requires: "lines",
+        effects: [{key: "demand", value: 0.6, type: "bus"}],
+    },
+    concert: {
+        weight: 2,
+        minutes: 20,
+        requires: "lines",
+        effects: [
+            {key: "demand", value: 1.3},
+            {key: "tourists", value: 1.3},
+        ],
+        quest: {goal: "satisfaction", target: 0.55, minutes: 20, reward: 2000},
+    },
+    tourism_fair: {
+        weight: 1,
+        minutes: 40,
+        requires: "lines",
+        effects: [{key: "tourists", value: 1.4}],
+        quest: {goal: "stops", growth: 1, plus: 2, minutes: 40, reward: 3500},
+    },
+    marathon: {
+        weight: 1,
+        minutes: 15,
+        requires: "lines",
+        effects: [{key: "demand", value: 0.5, type: "bus"}],
+    },
+    power_outage: {
+        weight: 1,
+        minutes: 15,
+        requires: "electricVehicles",
+        effects: [{key: "demand", value: 0.4, drives: ["electric", "battery", "maglev", "hyperloop"]}],
+    },
+    cyber_attack: {
+        weight: 1,
+        minutes: 25,
+        requires: "lines",
+        newspaper: true,
+        effects: [
+            {key: "income", value: 0.8},
+            {key: "opinion", value: -0.03},
+        ],
+        responses: {
+            payRansom: {cost: 3000, endsEvent: true, effects: [{key: "opinion", value: -0.02}]},
+            experts: {cost: 1500, effects: [{key: "opinion", value: 0.02}]},
+            ignore: {},
+        },
+    },
     // the newspaper reports these, the player can answer: cost, a change of the company policy, effects that
     // last RESPONSE_MINUTES, or ending the event
     strike: {
