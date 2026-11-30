@@ -215,6 +215,12 @@ class Sound {
         setTimeout(() => song.audio.pause(), MUSIC_FADE * 1000);
     }
 
+    /** Volume of the current song 0..1, e.g. at its end on the title screen. */
+    fadeSong(value) {
+        if (this.song == null || this.song.fading || this.context == null) return;
+        this.song.gain.gain.setTargetAtTime(value, this.context.currentTime, 0.1);
+    }
+
     /** Seconds the current song has played, for animations that follow it. */
     get songTime() {
         return this.song?.audio.currentTime ?? 0;

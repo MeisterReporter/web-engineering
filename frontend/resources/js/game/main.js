@@ -38,6 +38,7 @@ import {Tutorials} from "./tutorial.js";
 import {stationNames} from "./network.js";
 import {sound} from "./sound.js";
 import {Cues, Soundscape} from "./soundscape.js";
+import {TitleScreen} from "./titlescreen.js";
 
 const TOAST_DURATION = 3000;
 
@@ -230,6 +231,17 @@ class Game {
         this.soundscape = new Soundscape();
         this.cues = new Cues();
         this.listenForSounds();
+        // the title screen with its montage comes first, the city loads behind it
+        this.titleScreen = new TitleScreen(document.getElementById("title-screen"), {
+            songTime: () => (sound.song?.mood === "title" && !sound.song.audio.paused ? sound.songTime : null),
+            play: (name, volume) => sound.play(name, {volume}),
+            fade: (volume) => sound.fadeSong(volume),
+            onPlay: () => this.leaveTitle(),
+        });
+        this.titleScreen.start();
+        addEventListener("keydown", (e) => {
+            if (this.titleScreen.open && (e.key === "Enter" || e.key === " ")) this.leaveTitle();
+        });
         for (const view of VIEWS) {
             document
                 .getElementById(`view-${view}`)

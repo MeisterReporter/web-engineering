@@ -1962,3 +1962,99 @@ canvas.blueprint {
     font-size: 12px;
     background: var(--color-panel);
 }
+
+/* The title screen: the pixel montage fills the screen, the name on top, the button at the bottom */
+.title-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: max(2rem, env(safe-area-inset-top)) 1rem max(2.5rem, env(safe-area-inset-bottom));
+    background: var(--color-black);
+}
+
+.title-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: pixelated;
+}
+
+.title-top,
+.title-bottom {
+    position: relative;
+    transition: opacity 0.6s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    text-align: center;
+}
+
+.title-logo {
+    font-family: var(--font-pixel);
+    font-size: clamp(2.2rem, 9vw, 5.5rem);
+    line-height: 1;
+    color: var(--color-bus);
+    text-transform: uppercase;
+    text-shadow:
+        4px 4px 0 var(--color-black),
+        -2px -2px 0 var(--color-black),
+        2px -2px 0 var(--color-black),
+        -2px 2px 0 var(--color-black);
+}
+
+.title-tagline {
+    font-family: var(--font-pixel);
+    color: var(--color-ink);
+    text-shadow: 2px 2px 0 var(--color-black);
+    letter-spacing: 0.08em;
+}
+
+.title-play {
+    font-size: 1.25rem;
+    padding-inline: 2rem;
+}
+
+.title-hint {
+    visibility: hidden;
+    font-family: var(--font-pixel);
+    font-size: 0.75rem;
+    color: var(--color-ink);
+    text-shadow: 2px 2px 0 var(--color-black);
+}
+
+/* in the finale the fireworks write the name into the sky, the one on top makes room for it */
+.title-screen.finale .title-top {
+    opacity: 0;
+}
+
+/* before the first click the browser plays no sound, the hint says how to get it */
+.title-screen.silent .title-hint {
+    visibility: visible;
+    animation: title-blink 1.2s steps(2) infinite;
+}
+
+@keyframes title-blink {
+    50% {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .title-screen.silent .title-hint {
+        animation: none;
+    }
+}
+
+/* upright on a phone the scenes would be cut to a narrow strip, they are shown whole between the name and the button */
+@media (orientation: portrait) {
+    .title-canvas {
+        object-fit: contain;
+    }
+}
