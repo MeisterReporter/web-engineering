@@ -708,7 +708,8 @@
         "noLines": "No line stops here yet.",
         "every": "every {minutes} min",
         "newLine": "New line from here",
-        "nobody": "Hardly anyone is waiting right now"
+        "nobody": "Hardly anyone is waiting right now",
+        "waitingOne": "One person is waiting"
     },
     "depot": {
         "title": "Depot",

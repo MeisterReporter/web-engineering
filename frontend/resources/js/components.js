@@ -2,6 +2,7 @@ import {ReactiveRadialGradient, LinearGradient} from "./components/gradients.js"
 import {AnimatedButton} from "./components/buttons.js";
 import {SidePanel} from "./components/panels.js";
 import {PixelEditor} from "./components/pixeleditor.js";
+import {initPixelScrollbars} from "./components/scrollbars.js";
 
 const components = [];
 
@@ -48,4 +49,5 @@ function initializeComponents() {
 addEventListener("DOMContentLoaded", () => {
     registerComponents();
     initializeComponents();
+    initPixelScrollbars();
 });

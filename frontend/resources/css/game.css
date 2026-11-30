@@ -89,6 +89,11 @@ button:disabled {
     overflow-y: hidden;
 }
 
+/* room for the pixel scrollbar of browsers without ::-webkit-scrollbar */
+#build-menu.has-scrollbar-x {
+    padding-bottom: 16px;
+}
+
 #build-menu .content {
     margin-top: 0.5rem;
 }
@@ -457,7 +462,8 @@ body.testing #object-panel {
 
 .fleet-columns {
     display: grid;
-    grid-template-columns: 16rem 1fr;
+    /* the details may get narrower than their content wants, the rows wrap then */
+    grid-template-columns: 16rem minmax(0, 1fr);
     gap: 1.5rem;
 }
 

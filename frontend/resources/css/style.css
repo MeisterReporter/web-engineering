@@ -107,6 +107,96 @@
     background-image: url("/resources/img/scroll_right.png");
 }
 
+/* Browsers without ::-webkit-scrollbar get bars made of elements, see components/scrollbars.js */
+.pixel-scroll {
+    scrollbar-width: none;
+}
+
+.pixel-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.pixel-scroll.has-scrollbar-y > .close {
+    right: calc(0.25rem + 16px);
+}
+
+.pixel-scroll.has-scrollbar-x {
+    padding-bottom: 16px;
+}
+
+.pixel-scrollbar {
+    position: fixed;
+    display: flex;
+    background: var(--color-scroll-track);
+}
+
+.pixel-scrollbar.vertical {
+    flex-direction: column;
+}
+
+.pixel-scrollbar-arrow {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    background-size: 16px 16px;
+    image-rendering: pixelated;
+    cursor: pointer;
+}
+
+.pixel-scrollbar-arrow.up {
+    background-image: url("/resources/img/scroll_up.png");
+}
+
+.pixel-scrollbar-arrow.down {
+    background-image: url("/resources/img/scroll_down.png");
+}
+
+.pixel-scrollbar-arrow.left {
+    background-image: url("/resources/img/scroll_left.png");
+}
+
+.pixel-scrollbar-arrow.right {
+    background-image: url("/resources/img/scroll_right.png");
+}
+
+.pixel-scrollbar-track {
+    position: relative;
+    flex-grow: 1;
+    overflow: hidden;
+    background: conic-gradient(
+            var(--color-scroll-dither) 25%,
+            var(--color-scroll-track) 0 50%,
+            var(--color-scroll-dither) 0 75%,
+            var(--color-scroll-track) 0
+        )
+        0 0 / 4px 4px;
+}
+
+.pixel-scrollbar-thumb {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 16px;
+    height: 16px;
+    background: var(--color-scroll-face);
+    box-shadow:
+        inset 2px 2px 0 var(--color-scroll-light),
+        inset -2px -2px 0 var(--color-scroll-dark);
+    cursor: pointer;
+    touch-action: none;
+}
+
+.pixel-scrollbar-thumb:hover {
+    background: var(--color-bus);
+    box-shadow:
+        inset 2px 2px 0 var(--color-bus-light),
+        inset -2px -2px 0 var(--color-bus-dark);
+}
+
+.pixel-scrollbar-thumb.active {
+    background: var(--color-bus-dark);
+}
+
 /* browsers without the pixel scrollbars at least get the colors */
 @supports not selector(::-webkit-scrollbar) {
     * {

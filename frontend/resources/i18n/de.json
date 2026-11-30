@@ -708,7 +708,8 @@
         "noLines": "Hier hält noch keine Linie.",
         "every": "alle {minutes} min",
         "newLine": "Neue Linie ab hier",
-        "nobody": "Gerade wartet kaum jemand"
+        "nobody": "Gerade wartet kaum jemand",
+        "waitingOne": "Eine Person wartet"
     },
     "depot": {
         "title": "Depot",

@@ -235,7 +235,9 @@ export class ObjectPanel {
         // people waiting now
         const waiting = waitingAt(city, stop.id, minute);
         const people = el("div", ["section"]);
-        const waitingText = waiting > 0 ? t("station.waiting", {count: formatNumber(waiting)}) : t("station.nobody");
+        let waitingText = t("station.waiting", {count: formatNumber(waiting)});
+        if (waiting === 0) waitingText = t("station.nobody");
+        if (waiting === 1) waitingText = t("station.waitingOne");
         people.appendChild(el("h3", ["font-bold"], waitingText));
         const crowd = el("div", ["crowd"]);
         const icons = Math.min(Math.ceil(waiting / PEOPLE_PER_ICON), MAX_ICONS);
