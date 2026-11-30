@@ -29,7 +29,8 @@ class Game {
     // {mode: "build", type, rot} | {mode: "demolish"} | {mode: "inspect"} | {mode: "line", type, stops}
     tool = {mode: "inspect"};
     undoUntil = 0;
-    busy = false;
+    // actions are sent one after another, so fast clicks (e.g. for a road) don't get lost
+    actions = Promise.resolve();
 
     constructor() {
         this.scene = new GameScene(document.getElementById("game-canvas"), {
@@ -412,9 +413,12 @@ class Game {
     /**
      * Sends a build action and applies the answer (money + objects).
      */
-    async action(method, url, selectId = null, body = undefined) {
-        if (this.busy) return;
-        this.busy = true;
+    action(method, url, selectId = null, body = undefined) {
+        this.actions = this.actions.then(() => this.send(method, url, selectId, body));
+        return this.actions;
+    }
+
+    async send(method, url, selectId, body) {
         try {
             const answer = await api(method, url, body);
             Object.assign(this.city, answer);
@@ -428,8 +432,6 @@ class Game {
             this.updateCity();
         } catch (e) {
             this.toast(t(`errors.${e.code ?? "server_error"}`), "error");
-        } finally {
-            this.busy = false;
         }
     }
 
@@ -455,6 +457,5 @@ class Game {
 document.addEventListener("DOMContentLoaded", () => {
     applyTranslations();
     const game = new Game();
-    window.game = game;
     game.start();
 });
