@@ -2,6 +2,7 @@ import {api} from "../api.js";
 import {formatNumber, LANGUAGES, language, setLanguage, t} from "../i18n.js";
 import {showInfoLabel} from "../core.js";
 import {checkPassword} from "@shared/validation.js";
+import {SidePanel} from "../components/panels.js";
 
 /**
  * Profile with stats, language, password change and account deletion.
@@ -14,9 +15,9 @@ export class SettingsPanel {
      */
     constructor(element, {onChangeLand}) {
         this.element = element;
-        element.querySelector(".close").addEventListener("click", () => element.classList.add("hidden"));
+        element.addEventListener("panel-open", () => this.load());
         element.querySelector("#change-land").addEventListener("click", () => {
-            element.classList.add("hidden");
+            SidePanel.close(element);
             onChangeLand();
         });
         element.querySelector("#logout").addEventListener("click", async () => {
@@ -38,11 +39,7 @@ export class SettingsPanel {
         document.forms["delete-account"].addEventListener("submit", (e) => this.deleteAccount(e));
     }
 
-    async toggle() {
-        if (!this.element.classList.contains("hidden")) {
-            this.element.classList.add("hidden");
-            return;
-        }
+    async load() {
         const stats = await api("GET", "/me/stats");
         for (const key of ["tests", "wins", "losses", "value", "rating"]) {
             this.element.querySelector(`.stat-${key}`).textContent = formatNumber(stats[key]);
@@ -50,7 +47,6 @@ export class SettingsPanel {
         this.element.querySelectorAll(".language").forEach((button) => {
             button.classList.toggle("active", button.getAttribute("language") === language());
         });
-        this.element.classList.remove("hidden");
     }
 
     async changeLanguage(key) {

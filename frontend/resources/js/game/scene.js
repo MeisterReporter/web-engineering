@@ -32,7 +32,7 @@ export class GameScene {
         this.controls = new CameraControls(this.camera, canvas, (e) => onClick(this.cellAt(e), e));
         this.controls.target.set(GRID_SIZE / 2, 0, GRID_SIZE / 2);
 
-        const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+        const sun = new THREE.DirectionalLight(themeColor("--color-ink"), 2.2);
         sun.position.set(40, 80, 20);
         sun.target.position.set(GRID_SIZE / 2, 0, GRID_SIZE / 2);
         sun.castShadow = true;

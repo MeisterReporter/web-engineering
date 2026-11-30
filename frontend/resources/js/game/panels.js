@@ -25,9 +25,9 @@ export async function showAttackLog(panel) {
         result.textContent = attack.defended ? t("log.defended") : t("log.lost");
         result.classList.add(attack.defended ? "text-win" : "text-lose");
         const date = new Date(attack.date).toLocaleString(language(), {dateStyle: "short", timeStyle: "short"});
-        body.appendChild(row(attack.attacker ?? t("log.deleted"), date, result, formatNumber(attack.money)));
+        const attacker = attack.attacker == null ? t("log.deleted") : (attack.company ?? attack.attacker);
+        body.appendChild(row(attacker, date, result, formatNumber(attack.money)));
     }
-    panel.classList.remove("hidden");
 }
 
 /**
@@ -38,14 +38,18 @@ export async function showLeaderboard(panel) {
     const body = panel.querySelector("tbody");
     body.replaceChildren();
     for (const player of board.top) {
-        const tr = row(`${player.rank}.`, player.username, formatNumber(player.rating));
+        const name = player.company == null ? player.username : `${player.company} (${player.username})`;
+        const tr = row(t("leaderboard.place", {rank: player.rank}), name, formatNumber(player.rating));
         tr.classList.toggle("own", player.own);
         body.appendChild(tr);
     }
     if (!board.top.some((player) => player.own)) {
-        const tr = row(`${board.own.rank}.`, board.own.username, formatNumber(board.own.rating));
+        const tr = row(
+            t("leaderboard.place", {rank: board.own.rank}),
+            board.own.username,
+            formatNumber(board.own.rating),
+        );
         tr.classList.add("own");
         body.appendChild(tr);
     }
-    panel.classList.remove("hidden");
 }

@@ -42,7 +42,9 @@ Other scripts:
 - `npm test` runs the unit and api tests (vitest + supertest)
 - `npm run lint` / `npm run format` for eslint and prettier
 
-All gameplay numbers (costs, capacities, passenger types, rewards) are in `shared/balancing.js`.
+All gameplay numbers (costs, capacities, passenger types, vehicles, rewards) are in `shared/balancing.js`.
+
+Heights come from the AWS terrain tiles, rivers and lakes are found on the OpenStreetMap tiles (water color). Both are cached in `backend/cache/`.
 
 # Tasks
 1. CSS Collisions: The CSS class `tab-pane` and `overlay` collide in the `position` property. The `tab-pane` class has a `position: relative;` while the `overlay` class has a `position: absolute;`. Here `position: absolute;` overrides `relative`, this is due to the declaration order inside the CSS file. The overlay class is implemented in `style.css`, while tap-pane is inside tabs.css. `tabs.css` is imported at the top of `styles.css`, therefore all its rules have a lower precedence than the rules defined later in the files itself. The solution would be to combine both classes inside a special rule and set the `position` that is required, instead of relying on the order of CSS files.

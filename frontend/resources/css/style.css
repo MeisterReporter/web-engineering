@@ -4,6 +4,7 @@
 @import "./gradients.css";
 @import "./tabs.css";
 @import "./tooltips.css";
+@import "./game.css";
 
 :root {
     --cell: 32;
@@ -21,6 +22,18 @@
         4px 0 0 var(--color-line-hi),
         0 -4px 0 var(--color-line-hi),
         0 4px 0 var(--color-line-hi);
+}
+
+@utility pixel-icon {
+    width: 32px;
+    height: 32px;
+    image-rendering: pixelated;
+}
+
+@utility pixel-frame {
+    border: 12px solid transparent;
+    border-image: url("/resources/img/hud_frame.png") 4 / 12px stretch;
+    image-rendering: pixelated;
 }
 
 @utility pixel-border-hi {

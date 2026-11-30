@@ -3,12 +3,11 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-        <title>ÖPNV Empire</title>
+        <title data-i18n="game.title"></title>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
         <link rel="stylesheet" href="/resources/css/style.css" />
-        <link rel="stylesheet" href="/resources/css/game.css" />
         <script type="module" src="/resources/js/tooltip.js"></script>
         <script type="module" src="/resources/js/components.js"></script>
         <script type="module" src="/resources/js/game/main.js"></script>
@@ -17,37 +16,71 @@
         <canvas id="game-canvas"></canvas>
 
         <div id="hud-top" class="hud-bar">
+            <div class="hud-value" id="hud-company">
+                <canvas class="logo-small pixel-icon"></canvas><span class="value"></span>
+            </div>
+            <div class="hud-value" id="hud-clock"><span class="value"></span></div>
             <div class="hud-value" id="hud-money">
-                <img src="/img/icons/money.png" alt="" /><span class="value">0</span><small class="rate"></small>
+                <img src="/img/icons/money.png" alt="" /><span class="value"></span><small class="rate"></small>
             </div>
             <div class="hud-value" id="hud-health">
-                <img src="/img/icons/health.png" alt="" /><span class="value">100 %</span>
+                <img src="/img/icons/health.png" alt="" /><span class="value"></span>
             </div>
             <div class="hud-value" id="hud-rating">
-                <img src="/img/icons/rating.png" alt="" /><span class="value">0</span>
+                <img src="/img/icons/rating.png" alt="" /><span class="value"></span>
             </div>
             <div class="hud-value" id="hud-value">
-                <img src="/img/icons/value.png" alt="" /><span class="value">0</span>
+                <img src="/img/icons/value.png" alt="" /><span class="value"></span>
             </div>
             <div class="grow"></div>
-            <button class="icon-button" id="attack-button" data-i18n="test.title" data-i18n-attr="title">
+            <button
+                class="icon-button panel-toggle"
+                for="attack-panel"
+                id="attack-button"
+                data-i18n="test.title"
+                data-i18n-attr="title"
+            >
                 <img src="/img/icons/attack.png" alt="" />
             </button>
-            <button class="icon-button" id="log-button" data-i18n="log.title" data-i18n-attr="title">
+            <button
+                class="icon-button panel-toggle"
+                for="log-panel"
+                id="log-button"
+                data-i18n="log.title"
+                data-i18n-attr="title"
+            >
                 <img src="/img/icons/log.png" alt="" />
             </button>
-            <button class="icon-button" id="leaderboard-button" data-i18n="leaderboard.title" data-i18n-attr="title">
+            <button
+                class="icon-button panel-toggle"
+                for="leaderboard-panel"
+                id="leaderboard-button"
+                data-i18n="leaderboard.title"
+                data-i18n-attr="title"
+            >
                 <img src="/img/icons/leaderboard.png" alt="" />
             </button>
-            <button class="icon-button" id="lines-button" data-i18n="lines.title" data-i18n-attr="title">
+            <button
+                class="icon-button panel-toggle"
+                for="fleet-window"
+                id="fleet-button"
+                data-i18n="fleet.title"
+                data-i18n-attr="title"
+            >
                 <img src="/img/icons/lines.png" alt="" />
             </button>
-            <button class="icon-button" id="settings-button" data-i18n="game.settings" data-i18n-attr="title">
+            <button
+                class="icon-button panel-toggle"
+                for="settings-panel"
+                id="settings-button"
+                data-i18n="game.settings"
+                data-i18n-attr="title"
+            >
                 <img src="/img/icons/settings.png" alt="" />
             </button>
         </div>
 
-        <div id="settings-panel" class="side-panel right hidden">
+        <div id="settings-panel" class="side-panel right hidden" group="right">
             <button class="icon-button close"><img src="/img/icons/close.png" alt="" /></button>
             <div class="flex items-center gap-4">
                 <img class="icon" src="/img/icons/profile.png" alt="" />
@@ -55,11 +88,11 @@
             </div>
             <h3 class="font-bold" data-i18n="settings.stats"></h3>
             <ul class="stats">
-                <li><span data-i18n="settings.tests"></span>: <b class="stat-tests"></b></li>
-                <li><span data-i18n="settings.wins"></span>: <b class="stat-wins"></b></li>
-                <li><span data-i18n="settings.losses"></span>: <b class="stat-losses"></b></li>
-                <li><span data-i18n="settings.value"></span>: <b class="stat-value"></b></li>
-                <li><span data-i18n="settings.rating"></span>: <b class="stat-rating"></b></li>
+                <li><span data-i18n="settings.tests"></span> <b class="stat-tests"></b></li>
+                <li><span data-i18n="settings.wins"></span> <b class="stat-wins"></b></li>
+                <li><span data-i18n="settings.losses"></span> <b class="stat-losses"></b></li>
+                <li><span data-i18n="settings.value"></span> <b class="stat-value"></b></li>
+                <li><span data-i18n="settings.rating"></span> <b class="stat-rating"></b></li>
             </ul>
             <h3 class="font-bold flex items-center gap-2">
                 <img class="small-icon" src="/img/icons/language.png" alt="" /><span
@@ -96,7 +129,7 @@
                     <img src="/img/icons/demolish.png" alt="" />
                 </button>
                 <button class="icon-button hidden" id="rotate-button" data-i18n="tools.rotate" data-i18n-attr="title">
-                    <b>R</b>
+                    <b data-i18n="tools.rotateKey"></b>
                 </button>
                 <button class="icon-button hidden" id="undo-button">
                     <img src="/img/icons/undo.png" alt="" /><b class="countdown"></b>
@@ -108,7 +141,7 @@
             </div>
         </div>
 
-        <div id="object-panel" class="side-panel right hidden">
+        <div id="object-panel" class="side-panel right hidden" group="right">
             <button class="icon-button close"><img src="/img/icons/close.png" alt="" /></button>
             <div class="flex items-center gap-4">
                 <img class="icon" alt="" />
@@ -126,34 +159,139 @@
             <button class="rounded bus demolish"><span></span></button>
         </div>
 
-        <div id="lines-panel" class="side-panel left hidden">
+        <div id="fleet-window" class="side-panel window hidden" group="left">
             <button class="icon-button close"><img src="/img/icons/close.png" alt="" /></button>
-            <h2 class="font-bold" data-i18n="lines.title"></h2>
-            <ul class="line-list"></ul>
-            <div class="new-line flex flex-col gap-2">
-                <p class="text-mute" data-i18n="lines.new"></p>
-                <div class="flex gap-2">
-                    <button class="icon-button" vehicle="bus" data-i18n="vehicles.bus" data-i18n-attr="title">
-                        <img src="/img/icons/bus.png" alt="" />
-                    </button>
-                    <button class="icon-button" vehicle="train" data-i18n="vehicles.train" data-i18n-attr="title">
-                        <img src="/img/icons/train.png" alt="" />
-                    </button>
-                    <button class="icon-button" vehicle="plane" data-i18n="vehicles.plane" data-i18n-attr="title">
-                        <img src="/img/icons/plane.png" alt="" />
-                    </button>
+            <h2 class="font-bold" data-i18n="fleet.title"></h2>
+            <div class="tab-pane" id="fleet-tabs">
+                <div class="tabs">
+                    <button class="tab" for="fleet-lines" data-i18n="fleet.lines"></button>
+                    <button class="tab" for="fleet-market" data-i18n="fleet.market"></button>
+                    <button class="tab" for="fleet-tenders" data-i18n="fleet.tenders"></button>
+                    <button class="tab" for="fleet-company" data-i18n="fleet.company"></button>
                 </div>
-            </div>
-            <div class="draft hidden flex flex-col gap-4">
-                <p class="hint"></p>
-                <div class="flex gap-4">
-                    <button class="outlined cancel" data-i18n="lines.cancel"></button>
-                    <button class="rounded bus finish"><span data-i18n="lines.finish"></span></button>
+                <div class="content">
+                    <div id="fleet-lines">
+                        <div class="fleet-columns">
+                            <div class="flex flex-col gap-4">
+                                <ul class="line-list"></ul>
+                                <div class="new-line flex flex-col gap-2">
+                                    <p class="text-mute" data-i18n="lines.new"></p>
+                                    <div class="flex gap-2">
+                                        <button
+                                            class="icon-button"
+                                            vehicle="bus"
+                                            data-i18n="vehicles.bus"
+                                            data-i18n-attr="title"
+                                        >
+                                            <img src="/img/icons/bus.png" alt="" />
+                                        </button>
+                                        <button
+                                            class="icon-button"
+                                            vehicle="train"
+                                            data-i18n="vehicles.train"
+                                            data-i18n-attr="title"
+                                        >
+                                            <img src="/img/icons/train.png" alt="" />
+                                        </button>
+                                        <button
+                                            class="icon-button"
+                                            vehicle="plane"
+                                            data-i18n="vehicles.plane"
+                                            data-i18n-attr="title"
+                                        >
+                                            <img src="/img/icons/plane.png" alt="" />
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="line-detail flex flex-col gap-4"></div>
+                        </div>
+                    </div>
+                    <div id="fleet-market"><div class="market flex flex-col gap-4"></div></div>
+                    <div id="fleet-tenders">
+                        <form name="tender" class="tender-form" novalidate>
+                            <p class="text-mute hint" data-i18n="fleet.tenderHint"></p>
+                            <label class="form-row"
+                                ><span data-i18n="fleet.type"></span
+                                ><select name="type" class="small"></select
+                            ></label>
+                            <label class="form-row">
+                                <span data-i18n="fleet.wishCapacity"></span
+                                ><input name="capacity" type="number" class="small" />
+                                <span class="unit-capacity text-mute"></span>
+                            </label>
+                            <label class="form-row double-decker">
+                                <input name="doubleDecker" type="checkbox" /><span
+                                    data-i18n="fleet.doubleDecker"
+                                ></span>
+                            </label>
+                            <label class="form-row">
+                                <span data-i18n="fleet.wishSpeed"></span
+                                ><input name="maxSpeed" type="number" class="small" />
+                                <span class="unit-maxSpeed text-mute"></span>
+                            </label>
+                            <label class="form-row">
+                                <span data-i18n="fleet.wishConsumption"></span
+                                ><input name="consumption" type="number" class="small" />
+                                <span class="unit-consumption text-mute"></span>
+                            </label>
+                            <label class="form-row">
+                                <span data-i18n="fleet.wishPrice"></span
+                                ><input name="price" type="number" class="small" />
+                                <span class="unit-price text-mute"></span>
+                            </label>
+                            <div class="flex items-center gap-4">
+                                <button type="submit" class="rounded bus">
+                                    <span data-i18n="fleet.sendTender"></span>
+                                </button>
+                                <span class="fee text-mute"></span>
+                            </div>
+                        </form>
+                        <div class="tender-list flex flex-col gap-4"></div>
+                    </div>
+                    <div id="fleet-company">
+                        <form name="company" class="flex flex-col gap-2" novalidate>
+                            <label for="company-name" data-i18n="fleet.companyName"></label>
+                            <div class="flex gap-4 items-center">
+                                <input id="company-name" name="company" type="text" maxlength="32" />
+                                <button type="submit" class="rounded train">
+                                    <span data-i18n="fleet.save"></span>
+                                </button>
+                            </div>
+                        </form>
+                        <h3 class="font-bold mt-4" data-i18n="fleet.logo"></h3>
+                        <p class="text-mute hint" data-i18n="fleet.logoHint"></p>
+                        <div class="logo-editor">
+                            <div class="pixel-editor" size="16" scale="14"></div>
+                            <div class="flex flex-col gap-4 items-start">
+                                <img class="logo-preview preview" alt="" />
+                                <canvas class="logo-small pixel-icon"></canvas>
+                                <div class="flex gap-2">
+                                    <button
+                                        type="button"
+                                        class="outlined small clear-logo"
+                                        data-i18n="fleet.clearLogo"
+                                    ></button>
+                                    <button type="button" class="rounded bus save-logo">
+                                        <span data-i18n="fleet.saveLogo"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <div id="attack-panel" class="side-panel left hidden">
+        <div id="line-draft" class="hidden">
+            <p class="hint"></p>
+            <div class="flex gap-4">
+                <button class="outlined cancel" data-i18n="lines.cancel"></button>
+                <button class="rounded bus finish"><span data-i18n="lines.finish"></span></button>
+            </div>
+        </div>
+
+        <div id="attack-panel" class="side-panel left hidden" group="left">
             <button class="icon-button close"><img src="/img/icons/close.png" alt="" /></button>
             <h2 class="font-bold" data-i18n="test.title"></h2>
             <p class="text-mute" data-i18n="test.soloText"></p>
@@ -173,7 +311,7 @@
             </button>
         </div>
 
-        <div id="log-panel" class="side-panel left hidden">
+        <div id="log-panel" class="side-panel left hidden" group="left">
             <button class="icon-button close"><img src="/img/icons/close.png" alt="" /></button>
             <h2 class="font-bold" data-i18n="log.title"></h2>
             <p class="empty text-mute" data-i18n="log.empty"></p>
@@ -190,13 +328,13 @@
             </table>
         </div>
 
-        <div id="leaderboard-panel" class="side-panel left hidden">
+        <div id="leaderboard-panel" class="side-panel left hidden" group="left">
             <button class="icon-button close"><img src="/img/icons/close.png" alt="" /></button>
             <h2 class="font-bold" data-i18n="leaderboard.title"></h2>
             <table>
                 <thead>
                     <tr>
-                        <th>#</th>
+                        <th data-i18n="leaderboard.rank"></th>
                         <th data-i18n="leaderboard.player"></th>
                         <th data-i18n="leaderboard.rating"></th>
                     </tr>
@@ -210,7 +348,7 @@
             <div class="flex items-center gap-4">
                 <button class="rounded bus start"><span data-i18n="test.start"></span></button>
                 <p class="time grow"></p>
-                <button class="outlined speed">x1</button>
+                <button class="outlined speed"></button>
             </div>
             <p class="budget"></p>
             <p class="hint text-mute"></p>

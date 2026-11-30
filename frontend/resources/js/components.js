@@ -1,5 +1,7 @@
 import {ReactiveRadialGradient, LinearGradient} from "./components/gradients.js";
 import {AnimatedButton} from "./components/buttons.js";
+import {SidePanel} from "./components/panels.js";
+import {PixelEditor} from "./components/pixeleditor.js";
 
 const components = [];
 
@@ -7,6 +9,8 @@ function registerComponents() {
     components.push(ReactiveRadialGradient);
     components.push(LinearGradient);
     components.push(AnimatedButton);
+    components.push(SidePanel);
+    components.push(PixelEditor);
 }
 
 function initializeComponents() {

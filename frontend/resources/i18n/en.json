@@ -7,14 +7,16 @@
         "logout": "Log out",
         "mapHint": "Click on the map to choose the center of your city.",
         "mapCancel": "Cancel",
-        "mapConfirm": "Build here"
+        "mapConfirm": "Build here",
+        "title": "ÖPNV Empire"
     },
     "hud": {
         "money": "Money",
         "value": "City value",
         "rate": "{value} / min",
         "health": "Health",
-        "rating": "Rating"
+        "rating": "Rating",
+        "clock": "{time}"
     },
     "categories": {
         "transport": "Transport",
@@ -44,7 +46,8 @@
         "demolish": "Demolish",
         "undo": "Undo ({seconds})",
         "rotateHint": "R: rotate, Esc: cancel",
-        "rotate": "Rotate"
+        "rotate": "Rotate",
+        "rotateKey": "R"
     },
     "object": {
         "level": "Level {level} / {max}",
@@ -112,7 +115,16 @@
         "invalid_token": "The link is invalid.",
         "token_expired": "The link has expired.",
         "wrong_password": "The password is wrong.",
-        "invalid_language": "Unknown language."
+        "invalid_language": "Unknown language.",
+        "invalid_design": "This vehicle doesn't fit the line.",
+        "invalid_colors": "Invalid colors.",
+        "invalid_price": "The price is outside of the allowed range.",
+        "invalid_timetable": "The timetable is invalid: every hour only once and intervals between 2 and 120 minutes.",
+        "invalid_wishes": "The wishes are not possible.",
+        "tender_running": "The manufacturers are not done yet.",
+        "tender_closed": "An offer of this tender was accepted already.",
+        "invalid_company": "The name needs 2 to 32 characters.",
+        "invalid_logo": "The logo is invalid."
     },
     "lines": {
         "title": "Lines",
@@ -146,7 +158,8 @@
         "noWater": "Passengers can't start on water.",
         "pvp": "PvP attack",
         "pvpText": "Attack the saved state of a random player with a similar rating. Win money and rating, lose rating if the city holds.",
-        "findOpponent": "Find opponent"
+        "findOpponent": "Find opponent",
+        "speed": "x{speed}"
     },
     "passengers": {
         "commuter": {
@@ -191,7 +204,9 @@
     "leaderboard": {
         "title": "Leaderboard",
         "player": "Player",
-        "rating": "Rating"
+        "rating": "Rating",
+        "rank": "#",
+        "place": "{rank}."
     },
     "landing": {
         "title": "ÖPNV Empire",
@@ -224,16 +239,17 @@
         "registered": "Almost done! We sent you a confirmation link.",
         "linkSent": "If we know the email, the link is on its way.",
         "passwordChanged": "Password changed, you can log in now.",
-        "verified": "Email confirmed! You can log in now."
+        "verified": "Email confirmed! You can log in now.",
+        "help": "?"
     },
     "settings": {
         "title": "Profile & settings",
         "stats": "Stats",
-        "tests": "Tests",
-        "wins": "Wins",
-        "losses": "Losses",
-        "value": "City value",
-        "rating": "Rating",
+        "tests": "Tests:",
+        "wins": "Wins:",
+        "losses": "Losses:",
+        "value": "City value:",
+        "rating": "Rating:",
         "language": "Language",
         "changePassword": "Change password",
         "oldPassword": "Current password",
@@ -253,5 +269,92 @@
     "languages": {
         "de": "Deutsch",
         "en": "English"
+    },
+    "fleet": {
+        "title": "Transport company",
+        "lines": "Lines",
+        "market": "Vehicle market",
+        "tenders": "Tenders",
+        "company": "Company",
+        "lineName": "Line {number} ({type})",
+        "vehicleCount": "{count} veh.",
+        "pickLine": "Pick a line on the left or create a new one.",
+        "lineStats": "{riders} riders per day, income {income} / min, costs {upkeep} / min",
+        "price": "Ticket price",
+        "timetable": "Timetable",
+        "timetableHint": "From which time on does a vehicle leave the first stop every how many minutes? Too few vehicles can't run short intervals.",
+        "hour": "{hour}:00",
+        "from": "from",
+        "every": "every",
+        "minutes": "min",
+        "remove": "Remove",
+        "addRow": "Add row",
+        "save": "Save",
+        "vehicles": "Vehicles",
+        "cars": "{count} cars",
+        "customize": "Customize",
+        "buy": "Buy vehicle",
+        "slot1": "Main color",
+        "slot2": "Second color",
+        "slot3": "Accent",
+        "resetColors": "Manufacturer colors",
+        "showLogo": "Show company logo",
+        "applyAll": "Use colors and logo for all vehicles of the line",
+        "carsCost": "Cost: {cost}",
+        "carCount": "Cars",
+        "capacity": "{value} seats",
+        "speed": "{value} km/h",
+        "consumptionBus": "{value} l/km",
+        "consumptionTrain": "{value} kWh/km",
+        "consumptionPlane": "{value} kg/km",
+        "marketHint": "Pick a line in the lines tab to buy vehicles for it.",
+        "marketFor": "Vehicles for {line}",
+        "priceTag": "{price} coins",
+        "ownDesign": "Own design",
+        "buyFor": "Buy",
+        "unit": {
+            "capacity": {
+                "bus": "seats ({min}-{max})",
+                "train": "seats per car ({min}-{max})",
+                "plane": "seats ({min}-{max})"
+            },
+            "maxSpeed": {
+                "bus": "km/h ({min}-{max})",
+                "train": "km/h ({min}-{max})",
+                "plane": "km/h ({min}-{max})"
+            },
+            "consumption": {
+                "bus": "l/km ({min}-{max})",
+                "train": "kWh/km ({min}-{max})",
+                "plane": "kg/km ({min}-{max})"
+            },
+            "price": {
+                "bus": "coins ({min}-{max})",
+                "train": "coins ({min}-{max})",
+                "plane": "coins ({min}-{max})"
+            }
+        },
+        "tenderFee": "Fee: {fee}",
+        "tenderSent": "Tender sent, the manufacturers will answer soon.",
+        "noTenders": "No tenders yet.",
+        "tenderTitle": "{type}: {capacity} seats, {speed} km/h, wished price {price}",
+        "tenderWaiting": "The manufacturers are working on designs... ({seconds} s)",
+        "accept": "Accept",
+        "accepted": "{name} is on the market now.",
+        "isAccepted": "Accepted",
+        "saved": "Saved.",
+        "tenderHint": "Describe the vehicle you want. The manufacturers design new vehicles for it and make you offers.",
+        "type": "Vehicle type",
+        "wishCapacity": "Passengers",
+        "doubleDecker": "Double decker",
+        "wishSpeed": "Top speed",
+        "wishConsumption": "Consumption",
+        "wishPrice": "Wished price",
+        "sendTender": "Send tender",
+        "companyName": "Company name",
+        "logo": "Company logo",
+        "logoHint": "Draw your logo on the 16 x 16 grid. For every vehicle you can choose if it shows the logo.",
+        "clearLogo": "Clear",
+        "saveLogo": "Save logo"
     }
 }

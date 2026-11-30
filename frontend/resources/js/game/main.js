@@ -12,12 +12,17 @@ import {pickLocation} from "./worldmap.js";
 import {BuildMenu} from "./buildmenu.js";
 import {ObjectPanel} from "./objectpanel.js";
 import {LineView} from "./lineview.js";
-import {LinesPanel} from "./linespanel.js";
 import {BUILDINGS, VEHICLES} from "@shared/balancing.js";
+import {gameMinute} from "@shared/timetable.js";
+import {partNames} from "@shared/vehicles.js";
 import {TestMode} from "./testmode.js";
 import {showResult} from "./results.js";
 import {showAttackLog, showLeaderboard} from "./panels.js";
 import {SettingsPanel} from "./settingspanel.js";
+import {FleetWindow} from "./fleetwindow.js";
+import {VehiclePreview} from "./vehiclepreview.js";
+import {drawLogo} from "./vehiclemodel.js";
+import {SidePanel} from "../components/panels.js";
 
 const TOAST_DURATION = 3000;
 
@@ -46,10 +51,11 @@ class Game {
                 this.testMode.update(dt);
                 this.updateHealth(this.testMode.health);
             } else {
-                this.lineView?.animate(time);
+                this.lineView?.animate(dt);
             }
             this.tickMoney(dt);
             this.updateUndo();
+            this.updateClock();
         });
 
         this.buildMenu = new BuildMenu(document.getElementById("build-menu"), (type) => {
@@ -62,41 +68,32 @@ class Game {
             onClose: () => this.select(null),
         });
 
-        this.linesPanel = new LinesPanel(document.getElementById("lines-panel"), {
-            onStart: (type) => this.setTool({mode: "line", type, stops: []}),
-            onFinish: () => this.finishLine(),
-            onCancel: () => this.setTool({mode: "inspect"}),
-            onAction: (method, url) => this.action(method, url),
+        this.fleetWindow = new FleetWindow(document.getElementById("fleet-window"), {
+            preview: new VehiclePreview(),
+            onAction: (method, url, body) => this.action(method, url, null, body),
+            onNewLine: (type) => this.startLine(type),
+            onUser: (user) => {
+                this.user = user;
+                this.updateCity();
+            },
+            toast: (message, type) => this.toast(message, type),
         });
-        document.getElementById("lines-button").addEventListener("click", () => this.linesPanel.toggle());
-        document.getElementById("attack-button").addEventListener("click", () => {
-            document.getElementById("attack-panel").classList.toggle("hidden");
-        });
-        document.querySelector("#attack-panel .close").addEventListener("click", () => {
-            document.getElementById("attack-panel").classList.add("hidden");
-        });
+        const draft = document.getElementById("line-draft");
+        draft.querySelector(".finish").addEventListener("click", () => this.finishLine());
+        draft.querySelector(".cancel").addEventListener("click", () => this.setTool({mode: "inspect"}));
+
         document.getElementById("solo-button").addEventListener("click", (e) => {
             e.preventDefault();
             this.startTest("solo");
         });
+        document.getElementById("pvp-button").addEventListener("click", () => this.startTest("pvp"));
         document.getElementById("result-back").addEventListener("click", () => this.backToCity());
         this.settingsPanel = new SettingsPanel(document.getElementById("settings-panel"), {
             onChangeLand: () => this.changeLand(),
         });
-        document.getElementById("settings-button").addEventListener("click", () => this.settingsPanel.toggle());
         document.getElementById("rotate-button").addEventListener("click", () => this.rotate());
-        document.getElementById("pvp-button").addEventListener("click", () => this.startTest("pvp"));
-        document
-            .getElementById("log-button")
-            .addEventListener("click", () => this.togglePanel("log-panel", showAttackLog));
-        document
-            .getElementById("leaderboard-button")
-            .addEventListener("click", () => this.togglePanel("leaderboard-panel", showLeaderboard));
-        for (const id of ["log-panel", "leaderboard-panel"]) {
-            document.querySelector(`#${id} .close`).addEventListener("click", () => {
-                document.getElementById(id).classList.add("hidden");
-            });
-        }
+        this.loadOnOpen("log-panel", showAttackLog);
+        this.loadOnOpen("leaderboard-panel", showLeaderboard);
 
         document.getElementById("tool-inspect").addEventListener("click", () => this.setTool({mode: "inspect"}));
         document.getElementById("tool-demolish").addEventListener("click", () => this.setTool({mode: "demolish"}));
@@ -134,7 +131,7 @@ class Game {
         }
         document.querySelector("#settings-panel .username").textContent = this.user.username;
 
-        await preloadModels([...MODEL_NAMES, "passenger"]);
+        await preloadModels([...MODEL_NAMES, ...partNames(), "passenger"]);
         this.testMode = new TestMode({
             panel: document.getElementById("test-panel"),
             scene: this.scene,
@@ -176,11 +173,11 @@ class Game {
         }
         this.terrain = new Terrain(world, seed);
         this.cityView = new CityView(this.terrain, model);
-        this.lineView = new LineView(this.terrain, model);
+        this.lineView = new LineView(this.terrain);
         this.scene.scene.add(this.terrain.group, this.cityView.group, this.lineView.group);
         this.scene.pickables = [this.terrain.mesh];
         this.cityView.update(world.objects);
-        this.lineView.update(world);
+        this.lineView.update(world, world.logo ?? null);
     }
 
     setCity(city) {
@@ -197,8 +194,8 @@ class Game {
     updateCity() {
         this.stats = cityStats(this.city.objects, this.city.vehicles);
         this.cityView.update(this.city.objects);
-        this.lineView.update(this.city);
-        this.linesPanel.update(this.city, this.tool.mode === "line" ? this.tool : null);
+        this.lineView.update(this.city, this.user.logo);
+        this.fleetWindow.update(this.city, this.user);
         this.buildMenu.update(this.stats, this.city.money);
         if (this.selected != null) {
             this.select(this.city.objects.find((o) => o.id === this.selected.id) ?? null);
@@ -220,18 +217,25 @@ class Game {
     }
 
     /**
-     * Opens one of the left side panels and closes the others.
+     * Loads the content of a side panel whenever it is opened.
      */
-    async togglePanel(id, show) {
+    loadOnOpen(id, load) {
         const panel = document.getElementById(id);
-        const open = panel.classList.contains("hidden");
-        document.querySelectorAll(".side-panel.left").forEach((p) => p.classList.add("hidden"));
-        if (!open) return;
-        try {
-            await show(panel);
-        } catch (e) {
-            this.toast(t(`errors.${e.code ?? "server_error"}`), "error");
-        }
+        panel.addEventListener("panel-open", async () => {
+            try {
+                await load(panel);
+            } catch (e) {
+                this.toast(t(`errors.${e.code ?? "server_error"}`), "error");
+            }
+        });
+    }
+
+    updateClock() {
+        const minute = gameMinute(Date.now());
+        if (minute === this.shownMinute) return;
+        this.shownMinute = minute;
+        const time = `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+        document.querySelector("#hud-clock .value").textContent = t("hud.clock", {time});
     }
 
     updateHealth(health) {
@@ -256,11 +260,11 @@ class Game {
         this.setTool({mode: "inspect"});
         this.select(null);
         document.body.classList.add("testing");
-        document.getElementById("attack-panel").classList.add("hidden");
-        document.getElementById("lines-panel").classList.add("hidden");
+        document.querySelectorAll(".side-panel").forEach((panel) => SidePanel.close(panel));
         this.showWorld(test.city, test.seed);
         this.testMode.start(test, this.terrain, this.lineView);
-        const title = mode === "solo" ? t("test.soloTitle") : t("test.pvpTitle", {name: test.opponent.username});
+        const opponent = test.city.company ?? test.opponent?.username;
+        const title = mode === "solo" ? t("test.soloTitle") : t("test.pvpTitle", {name: opponent});
         document.querySelector("#test-panel .test-title").textContent = title;
     }
 
@@ -294,6 +298,8 @@ class Game {
         document.querySelector("#hud-money .value").textContent = formatNumber(Math.floor(this.city.money));
         document.querySelector("#hud-value .value").textContent = formatNumber(this.stats.value);
         document.querySelector("#hud-rating .value").textContent = formatNumber(this.user.rating);
+        document.querySelector("#hud-company .value").textContent = this.user.company ?? this.user.username;
+        drawLogo(document.querySelector("#hud-company canvas"), this.user.logo);
     }
 
     rotate() {
@@ -322,7 +328,7 @@ class Game {
         document.getElementById("tool-inspect").classList.toggle("active", tool.mode === "inspect");
         document.getElementById("tool-demolish").classList.toggle("active", tool.mode === "demolish");
         document.getElementById("rotate-button").classList.toggle("hidden", tool.mode !== "build");
-        this.linesPanel.update(this.city, tool.mode === "line" ? tool : null);
+        this.updateDraft();
         this.terrain?.showGrid(tool.mode === "build", (x, y) => this.cityView.occupancy.get(x, y) != null);
         this.updateFootprint();
         if (tool.mode === "build") {
@@ -401,13 +407,37 @@ class Game {
         if (!this.tool.stops.includes(object.id)) {
             this.tool.stops.push(object.id);
         }
-        this.linesPanel.update(this.city, this.tool);
+        this.updateDraft();
+    }
+
+    /**
+     * New line: the window is closed while the player clicks the stops on the map.
+     */
+    startLine(type) {
+        SidePanel.close(document.getElementById("fleet-window"));
+        this.setTool({mode: "line", type, stops: []});
+    }
+
+    updateDraft() {
+        const draft = document.getElementById("line-draft");
+        draft.classList.toggle("hidden", this.tool.mode !== "line");
+        if (this.tool.mode !== "line") return;
+        draft.querySelector(".hint").textContent = t("lines.pickStops", {
+            type: t(`vehicles.${this.tool.type}`),
+            count: this.tool.stops.length,
+        });
+        draft.querySelector(".finish").disabled = this.tool.stops.length < 2;
     }
 
     async finishLine() {
         const {type, stops} = this.tool;
+        const before = this.city.lines.length;
         await this.action("POST", "/city/lines", null, {type, stops});
         this.setTool({mode: "inspect"});
+        if (this.city.lines.length > before) {
+            this.fleetWindow.selectedLine = this.city.lines.at(-1).id;
+            this.fleetWindow.open(0);
+        }
     }
 
     /**

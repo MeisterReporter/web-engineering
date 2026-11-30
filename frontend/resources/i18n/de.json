@@ -7,14 +7,16 @@
         "logout": "Abmelden",
         "mapHint": "Klicke auf die Karte, um den Mittelpunkt deiner Stadt zu wählen.",
         "mapCancel": "Abbrechen",
-        "mapConfirm": "Hier bauen"
+        "mapConfirm": "Hier bauen",
+        "title": "ÖPNV Empire"
     },
     "hud": {
         "money": "Geld",
         "value": "Stadtwert",
         "rate": "{value} / min",
         "health": "Health",
-        "rating": "Rating"
+        "rating": "Rating",
+        "clock": "{time} Uhr"
     },
     "categories": {
         "transport": "Verkehr",
@@ -44,7 +46,8 @@
         "demolish": "Abreißen",
         "undo": "Rückgängig ({seconds})",
         "rotateHint": "R: drehen, Esc: abbrechen",
-        "rotate": "Drehen"
+        "rotate": "Drehen",
+        "rotateKey": "R"
     },
     "object": {
         "level": "Level {level} / {max}",
@@ -112,7 +115,16 @@
         "invalid_token": "Der Link ist ungültig.",
         "token_expired": "Der Link ist abgelaufen.",
         "wrong_password": "Das Passwort ist falsch.",
-        "invalid_language": "Unbekannte Sprache."
+        "invalid_language": "Unbekannte Sprache.",
+        "invalid_design": "Dieses Fahrzeug passt nicht zur Linie.",
+        "invalid_colors": "Ungültige Farben.",
+        "invalid_price": "Der Preis liegt außerhalb des erlaubten Bereichs.",
+        "invalid_timetable": "Der Fahrplan ist ungültig: jede Stunde nur einmal und Takte zwischen 2 und 120 Minuten.",
+        "invalid_wishes": "Die Wünsche liegen außerhalb des Möglichen.",
+        "tender_running": "Die Hersteller sind noch nicht fertig.",
+        "tender_closed": "Für diese Ausschreibung wurde schon ein Angebot angenommen.",
+        "invalid_company": "Der Name muss 2 bis 32 Zeichen lang sein.",
+        "invalid_logo": "Das Logo ist ungültig."
     },
     "lines": {
         "title": "Linien",
@@ -146,7 +158,8 @@
         "noWater": "Passagiere können nicht auf Wasser starten.",
         "pvp": "PvP-Angriff",
         "pvpText": "Greife den gespeicherten Stand eines zufälligen Spielers mit ähnlichem Rating an. Bei Sieg gibt es Geld und Rating, bei Niederlage verlierst du Rating.",
-        "findOpponent": "Gegner suchen"
+        "findOpponent": "Gegner suchen",
+        "speed": "x{speed}"
     },
     "passengers": {
         "commuter": {
@@ -191,7 +204,9 @@
     "leaderboard": {
         "title": "Rangliste",
         "player": "Spieler",
-        "rating": "Rating"
+        "rating": "Rating",
+        "rank": "#",
+        "place": "{rank}."
     },
     "landing": {
         "title": "ÖPNV Empire",
@@ -224,16 +239,17 @@
         "registered": "Fast geschafft! Wir haben dir einen Bestätigungslink geschickt.",
         "linkSent": "Falls die E-Mail bei uns bekannt ist, ist der Link unterwegs.",
         "passwordChanged": "Passwort geändert, du kannst dich jetzt anmelden.",
-        "verified": "E-Mail bestätigt! Du kannst dich jetzt anmelden."
+        "verified": "E-Mail bestätigt! Du kannst dich jetzt anmelden.",
+        "help": "?"
     },
     "settings": {
         "title": "Profil & Einstellungen",
         "stats": "Statistiken",
-        "tests": "Tests",
-        "wins": "Siege",
-        "losses": "Niederlagen",
-        "value": "Stadtwert",
-        "rating": "Rating",
+        "tests": "Tests:",
+        "wins": "Siege:",
+        "losses": "Niederlagen:",
+        "value": "Stadtwert:",
+        "rating": "Rating:",
         "language": "Sprache",
         "changePassword": "Passwort ändern",
         "oldPassword": "Aktuelles Passwort",
@@ -253,5 +269,92 @@
     "languages": {
         "de": "Deutsch",
         "en": "English"
+    },
+    "fleet": {
+        "title": "Verkehrsbetrieb",
+        "lines": "Linien",
+        "market": "Fahrzeugmarkt",
+        "tenders": "Ausschreibungen",
+        "company": "Unternehmen",
+        "lineName": "Linie {number} ({type})",
+        "vehicleCount": "{count} Fz.",
+        "pickLine": "Wähle links eine Linie oder lege eine neue an.",
+        "lineStats": "{riders} Fahrgäste pro Tag, Einnahmen {income} / min, Kosten {upkeep} / min",
+        "price": "Ticketpreis",
+        "timetable": "Fahrplan",
+        "timetableHint": "Ab welcher Uhrzeit fährt alle wie viele Minuten ein Fahrzeug ab dem ersten Halt? Zu wenige Fahrzeuge schaffen kurze Takte nicht.",
+        "hour": "{hour} Uhr",
+        "from": "ab",
+        "every": "alle",
+        "minutes": "min",
+        "remove": "Entfernen",
+        "addRow": "Zeile hinzufügen",
+        "save": "Speichern",
+        "vehicles": "Fahrzeuge",
+        "cars": "{count} Wagen",
+        "customize": "Anpassen",
+        "buy": "Fahrzeug kaufen",
+        "slot1": "Hauptfarbe",
+        "slot2": "Zweitfarbe",
+        "slot3": "Akzent",
+        "resetColors": "Herstellerfarben",
+        "showLogo": "Firmenlogo anbringen",
+        "applyAll": "Farben und Logo für alle Fahrzeuge der Linie übernehmen",
+        "carsCost": "Kosten: {cost}",
+        "carCount": "Wagen",
+        "capacity": "{value} Plätze",
+        "speed": "{value} km/h",
+        "consumptionBus": "{value} l/km",
+        "consumptionTrain": "{value} kWh/km",
+        "consumptionPlane": "{value} kg/km",
+        "marketHint": "Wähle im Reiter Linien eine Linie, um Fahrzeuge für sie zu kaufen.",
+        "marketFor": "Fahrzeuge für {line}",
+        "priceTag": "{price} Taler",
+        "ownDesign": "Eigener Entwurf",
+        "buyFor": "Kaufen",
+        "unit": {
+            "capacity": {
+                "bus": "Plätze ({min}-{max})",
+                "train": "Plätze pro Wagen ({min}-{max})",
+                "plane": "Plätze ({min}-{max})"
+            },
+            "maxSpeed": {
+                "bus": "km/h ({min}-{max})",
+                "train": "km/h ({min}-{max})",
+                "plane": "km/h ({min}-{max})"
+            },
+            "consumption": {
+                "bus": "l/km ({min}-{max})",
+                "train": "kWh/km ({min}-{max})",
+                "plane": "kg/km ({min}-{max})"
+            },
+            "price": {
+                "bus": "Taler ({min}-{max})",
+                "train": "Taler ({min}-{max})",
+                "plane": "Taler ({min}-{max})"
+            }
+        },
+        "tenderFee": "Gebühr: {fee}",
+        "tenderSent": "Ausschreibung verschickt, die Hersteller melden sich gleich.",
+        "noTenders": "Noch keine Ausschreibungen.",
+        "tenderTitle": "{type}: {capacity} Plätze, {speed} km/h, Wunschpreis {price}",
+        "tenderWaiting": "Die Hersteller arbeiten an Entwürfen... ({seconds} s)",
+        "accept": "Annehmen",
+        "accepted": "{name} ist jetzt auf dem Markt.",
+        "isAccepted": "Angenommen",
+        "saved": "Gespeichert.",
+        "tenderHint": "Beschreibe dein Wunschfahrzeug. Die Hersteller entwerfen daraufhin neue Fahrzeuge und machen dir Angebote.",
+        "type": "Fahrzeugart",
+        "wishCapacity": "Passagiere",
+        "doubleDecker": "Doppeldecker / Doppelstock",
+        "wishSpeed": "Höchstgeschwindigkeit",
+        "wishConsumption": "Verbrauch",
+        "wishPrice": "Wunschpreis",
+        "sendTender": "Ausschreiben",
+        "companyName": "Name des Unternehmens",
+        "logo": "Firmenlogo",
+        "logoHint": "Zeichne dein Logo im 16 x 16 Raster. Bei jedem Fahrzeug kannst du einstellen, ob es das Logo trägt.",
+        "clearLogo": "Leeren",
+        "saveLogo": "Logo speichern"
     }
 }

@@ -201,13 +201,7 @@ export class TestMode {
         this.instances.instanceMatrix.needsUpdate = true;
         if (this.instances.instanceColor) this.instances.instanceColor.needsUpdate = true;
 
-        for (const vehicle of this.lineView.vehicles) vehicle.mesh.visible = false;
-        simulation.vehicles.forEach((vehicle, index) => {
-            const mesh = this.lineView.vehicles[index]?.mesh;
-            if (mesh == null) return;
-            mesh.visible = true;
-            this.lineView.place(mesh, vehicle.type, vehicle);
-        });
+        this.lineView.render(simulation.vehicles);
     }
 
     updatePanel() {
@@ -225,7 +219,7 @@ export class TestMode {
         const left = Math.max(Math.ceil((TEST_TICKS - simulation.tick) * SIM_TICK), 0);
         this.panel.querySelector(".time").textContent = t("test.time", {seconds: left});
         this.panel.querySelector(".start").classList.toggle("hidden", this.running || simulation.done);
-        this.panel.querySelector(".speed").textContent = `x${this.speed}`;
+        this.panel.querySelector(".speed").textContent = t("test.speed", {speed: this.speed});
         this.panel.querySelector(".hint").textContent = this.running ? t("test.hintRunning") : t("test.hintPlace");
     }
 

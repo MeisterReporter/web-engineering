@@ -29,6 +29,24 @@
     --color-terrain-snow: #e8ecff;
     --color-grid: #05060c;
 
+    /* Palette of the company logos (index 0..f) */
+    --color-logo-0: #05060c;
+    --color-logo-1: #e8ecff;
+    --color-logo-2: #a9b4e0;
+    --color-logo-3: #4a5d96;
+    --color-logo-4: #2c3a63;
+    --color-logo-5: #ffbf3c;
+    --color-logo-6: #c98a1c;
+    --color-logo-7: #4aa8ff;
+    --color-logo-8: #2f6fb5;
+    --color-logo-9: #5be8c4;
+    --color-logo-10: #2fa88a;
+    --color-logo-11: #e8534a;
+    --color-logo-12: #a8302a;
+    --color-logo-13: #4f8a3c;
+    --color-logo-14: #c9b27a;
+    --color-logo-15: #8a5a32;
+
     /* Passenger types */
     --color-commuter: #a9b4e0;
     --color-tourist: #5be8c4;
