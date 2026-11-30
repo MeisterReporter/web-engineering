@@ -13,6 +13,7 @@ import {BuildMenu} from "./buildmenu.js";
 import {ObjectPanel} from "./objectpanel.js";
 import {LineView} from "./lineview.js";
 import {BUILDINGS, VEHICLES} from "@shared/balancing.js";
+import {gameYear} from "@shared/era.js";
 import {gameMinute} from "@shared/timetable.js";
 import {partNames} from "@shared/vehicles.js";
 import {TestMode} from "./testmode.js";
@@ -23,8 +24,11 @@ import {FleetWindow} from "./fleetwindow.js";
 import {VehiclePreview} from "./vehiclepreview.js";
 import {drawLogo} from "./vehiclemodel.js";
 import {SidePanel} from "../components/panels.js";
+import {EventsView} from "./events.js";
 
 const TOAST_DURATION = 3000;
+/** The client asks for money, rates and events this often, the server rolls the events then. */
+const STATUS_SECONDS = 20;
 
 class Game {
     city = null;
@@ -88,6 +92,11 @@ class Game {
         });
         document.getElementById("pvp-button").addEventListener("click", () => this.startTest("pvp"));
         document.getElementById("result-back").addEventListener("click", () => this.backToCity());
+        this.events = new EventsView({
+            popup: document.getElementById("event-popup"),
+            panel: document.getElementById("events-panel"),
+            badge: document.querySelector("#events-button .badge"),
+        });
         this.settingsPanel = new SettingsPanel(document.getElementById("settings-panel"), {
             onChangeLand: () => this.changeLand(),
         });
@@ -151,6 +160,25 @@ class Game {
         }
         this.setCity(city);
         document.getElementById("loading").classList.add("hidden");
+        setInterval(() => this.refreshStatus(), STATUS_SECONDS * 1000);
+    }
+
+    /**
+     * Money, rates and events from the server. The objects stay, so the vehicles keep driving.
+     */
+    async refreshStatus() {
+        if (this.city == null || this.testMode.active) return;
+        let answer;
+        try {
+            answer = await api("GET", "/city/status");
+        } catch {
+            // the next try comes soon
+            return;
+        }
+        const {money, rates, year, founded, effects, events} = answer;
+        Object.assign(this.city, {money, rates, year, founded, effects, events});
+        this.events.update(this.city);
+        this.updateHud();
     }
 
     async createCity(restart) {
@@ -196,6 +224,7 @@ class Game {
         this.cityView.update(this.city.objects);
         this.lineView.update(this.city, this.user.logo);
         this.fleetWindow.update(this.city, this.user);
+        this.events.update(this.city, this.testMode?.active);
         this.buildMenu.update(this.stats, this.city.money);
         if (this.selected != null) {
             this.select(this.city.objects.find((o) => o.id === this.selected.id) ?? null);
@@ -236,6 +265,9 @@ class Game {
         this.shownMinute = minute;
         const time = `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
         document.querySelector("#hud-clock .value").textContent = t("hud.clock", {time});
+        if (this.city?.founded != null) {
+            document.querySelector("#hud-year .value").textContent = gameYear(this.city.founded, Date.now());
+        }
     }
 
     updateHealth(health) {
@@ -298,6 +330,9 @@ class Game {
         document.querySelector("#hud-money .value").textContent = formatNumber(Math.floor(this.city.money));
         document.querySelector("#hud-value .value").textContent = formatNumber(this.stats.value);
         document.querySelector("#hud-rating .value").textContent = formatNumber(this.user.rating);
+        const satisfaction = this.city.rates.satisfaction;
+        document.querySelector("#hud-satisfaction .value").textContent =
+            satisfaction == null ? "–" : formatNumber(satisfaction * 100) + " %";
         document.querySelector("#hud-company .value").textContent = this.user.company ?? this.user.username;
         drawLogo(document.querySelector("#hud-company canvas"), this.user.logo);
     }

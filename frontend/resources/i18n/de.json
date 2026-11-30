@@ -16,7 +16,9 @@
         "rate": "{value} / min",
         "health": "Health",
         "rating": "Rating",
-        "clock": "{time} Uhr"
+        "clock": "{time} Uhr",
+        "yearHint": "Jahr deiner Stadt. Mit den Jahren kommt neue Technik auf den Markt.",
+        "satisfactionHint": "Zufriedenheit der Fahrgäste"
     },
     "categories": {
         "transport": "Verkehr",
@@ -124,7 +126,9 @@
         "tender_running": "Die Hersteller sind noch nicht fertig.",
         "tender_closed": "Für diese Ausschreibung wurde schon ein Angebot angenommen.",
         "invalid_company": "Der Name muss 2 bis 32 Zeichen lang sein.",
-        "invalid_logo": "Das Logo ist ungültig."
+        "invalid_logo": "Das Logo ist ungültig.",
+        "design_unavailable": "Dieses Fahrzeug gibt es in deinem Jahr noch nicht.",
+        "drive_unavailable": "Diesen Antrieb gibt es in deinem Jahr noch nicht."
     },
     "lines": {
         "title": "Linien",
@@ -304,35 +308,20 @@
         "carCount": "Wagen",
         "capacity": "{value} Plätze",
         "speed": "{value} km/h",
-        "consumptionBus": "{value} l/km",
-        "consumptionTrain": "{value} kWh/km",
-        "consumptionPlane": "{value} kg/km",
         "marketHint": "Wähle im Reiter Linien eine Linie, um Fahrzeuge für sie zu kaufen.",
         "marketFor": "Fahrzeuge für {line}",
         "priceTag": "{price} Taler",
         "ownDesign": "Eigener Entwurf",
         "buyFor": "Kaufen",
         "unit": {
-            "maxSpeed": {
-                "bus": "{value} km/h",
-                "train": "{value} km/h",
-                "plane": "{value} km/h"
-            },
-            "consumption": {
-                "bus": "{value} l/km",
-                "train": "{value} kWh/km",
-                "plane": "{value} kg/km"
-            },
-            "price": {
-                "bus": "{value} Taler",
-                "train": "{value} Taler",
-                "plane": "{value} Taler"
-            }
+            "maxSpeed": "{value} km/h",
+            "consumption": "{value} {unit}/km",
+            "price": "{value} Taler"
         },
         "tenderFee": "Gebühr: {fee}",
         "tenderSent": "Ausschreibung verschickt, die Hersteller melden sich gleich.",
         "noTenders": "Noch keine Ausschreibungen.",
-        "tenderTitle": "{type}: {capacity} Plätze, {speed} km/h, Wunschpreis {price}",
+        "tenderTitle": "{type} ({drive}): {capacity} Plätze, {speed} km/h, Wunschpreis {price}",
         "tenderWaiting": "Die Hersteller arbeiten an Entwürfen... ({seconds} s)",
         "accept": "Annehmen",
         "accepted": "{name} ist jetzt auf dem Markt.",
@@ -375,7 +364,8 @@
             "tail": "Leitwerk",
             "fin": "Leitwerk",
             "wing": "Tragflächen",
-            "engine": "Triebwerke"
+            "engine": "Triebwerke",
+            "drive": "Antrieb"
         },
         "option": {
             "front": "Form",
@@ -388,7 +378,8 @@
             "nose": "Form",
             "fin": "Form",
             "wing": "Bauart",
-            "engine": "Antrieb"
+            "engine": "Antrieb",
+            "drive": "Antrieb"
         },
         "choice": {
             "front": {
@@ -407,15 +398,13 @@
             },
             "roof": {
                 "null": "Nichts",
-                "ac": "Klimaanlage",
-                "battery": "Akku"
+                "ac": "Klimaanlage"
             },
             "deck": {
                 "false": "Einstöckig",
                 "true": "Doppelstock"
             },
             "trainRoof": {
-                "pantograph": "Stromabnehmer",
                 "ac": "Klimaanlage",
                 "null": "Nichts"
             },
@@ -438,8 +427,192 @@
             },
             "engine": {
                 "jet": "Jet",
-                "prop": "Propeller"
+                "prop": "Propeller",
+                "eprop": "Elektro-Propeller"
             }
+        },
+        "lineSatisfaction": "Zufriedenheit {satisfaction} % · {tourists} Touristen pro Tag",
+        "drive": "Antrieb",
+        "efficiency": "Effizienz {value}",
+        "running": "Energie {cost} Taler/km",
+        "consumption": "{value} {unit}/km",
+        "isNew": "Neu",
+        "upcoming": "Demnächst auf dem Markt",
+        "upcomingItem": "{name} ({maker}), ab {year}",
+        "subsidized": "gefördert",
+        "driveFrom": "ab {year}",
+        "bodyHint": "Dieser Antrieb hat eine eigene Bauform, nur die Länge kannst du über die Wagen festlegen."
+    },
+    "drives": {
+        "bus": {
+            "diesel": "Diesel",
+            "electric": "Elektro"
+        },
+        "train": {
+            "steam": "Dampf",
+            "diesel": "Diesel",
+            "electric": "Elektro (Oberleitung)",
+            "battery": "Elektro (Akku)",
+            "maglev": "Magnetschwebebahn",
+            "hyperloop": "Hyperloop"
+        },
+        "plane": {
+            "kerosene": "Kerosin",
+            "hydrogen": "Wasserstoff",
+            "electric": "Elektro"
+        }
+    },
+    "driveHints": {
+        "bus": {
+            "diesel": "Günstig in der Anschaffung, aber laut und mit Abgasen. Diesel wird jedes Jahr teurer.",
+            "electric": "Leise und sauber, günstig im Betrieb, teurer in der Anschaffung."
+        },
+        "train": {
+            "steam": "Langsam, laut und teuer im Betrieb, aber Touristen lieben Dampfloks. Die Lok hat keine Plätze.",
+            "diesel": "Braucht keine Oberleitung, ist aber laut und hat Abgase.",
+            "electric": "Sauber und sparsam, die Oberleitung kostet etwas Unterhalt.",
+            "battery": "Sauber und leise ohne Oberleitung, etwas langsamer.",
+            "maglev": "Sehr schnell und leise, teuer, der Fahrweg kostet Unterhalt.",
+            "hyperloop": "Extrem schnell in der Röhre, wenige Plätze, die Röhre ist teuer."
+        },
+        "plane": {
+            "kerosene": "Schnell und bewährt, Kerosin wird teurer.",
+            "hydrogen": "Fast ohne Abgase, der Tank kostet Plätze. Wasserstoff wird billiger.",
+            "electric": "Leise und sauber, langsamer. Große Rümpfe erst mit besseren Akkus."
+        }
+    },
+    "energies": {
+        "diesel": "Diesel",
+        "power": "Strom",
+        "coal": "Kohle",
+        "kerosene": "Kerosin",
+        "hydrogen": "Wasserstoff"
+    },
+    "units": {
+        "diesel": "l",
+        "power": "kWh",
+        "coal": "kg",
+        "kerosene": "kg",
+        "hydrogen": "kg"
+    },
+    "events": {
+        "title": "Ereignisse",
+        "running": "Läuft gerade",
+        "quests": "Aufgaben",
+        "history": "Vergangen",
+        "none": "Gerade nichts.",
+        "ok": "Weiter",
+        "summary": "Zufriedenheit {satisfaction} · Luft in der Stadt: {air}",
+        "air": {
+            "good": "gut",
+            "medium": "mittel",
+            "bad": "schlecht"
+        },
+        "noRiders": "noch keine Fahrgäste",
+        "remaining": "noch {hours} Std.",
+        "money": "{sign}{value} Taler sofort",
+        "percent": "{sign}{value} %",
+        "points": "{sign}{value} Punkte",
+        "effects": {
+            "demand": "Fahrgäste",
+            "tourists": "Touristen",
+            "upkeep": "Unterhalt der Fahrzeuge",
+            "income": "Einnahmen",
+            "energy": "Preis für {energy}",
+            "vehiclePrice": "Fahrzeugpreise",
+            "satisfaction": "Zufriedenheit"
+        },
+        "withoutAc": "ohne Klimaanlage",
+        "goals": {
+            "noisy": "Höchstens {target} laute Fahrzeuge (Diesel, Dampf)",
+            "price": "Keine Linie teurer als der Normalpreis",
+            "cleanBuses": "Mindestens {target} der Busse ohne Abgase",
+            "riders": "{target} Fahrgäste pro Tag",
+            "satisfaction": "Zufriedenheit mindestens {target}",
+            "steam": "Eine Dampflok auf einer Linie"
+        },
+        "progress": "Stand: {value}",
+        "reward": "Belohnung: {money} Taler",
+        "penalty": "Strafe, wenn es nicht klappt: {money} Taler",
+        "done": "Geschafft!",
+        "doneReward": "Geschafft! +{money} Taler",
+        "failed": "Nicht geschafft.",
+        "failedPenalty": "Nicht geschafft: −{money} Taler",
+        "kinds": {
+            "riot": {
+                "title": "Randale am Bahnhof",
+                "text": "Nach einem Fußballspiel wurden Haltestellen und Fahrzeuge beschädigt. Die Reparaturen kosten, und viele fühlen sich unwohl."
+            },
+            "noise_protest": {
+                "title": "Proteste gegen Lärm",
+                "text": "Anwohner gehen gegen die lauten Diesel- und Dampffahrzeuge auf die Straße. Tausch laute Fahrzeuge aus, dann ist der Protest vorbei."
+            },
+            "price_protest": {
+                "title": "Proteste gegen Fahrpreise",
+                "text": "Vor dem Rathaus wird gegen deine Ticketpreise demonstriert, viele fahren aus Protest Fahrrad. Senk die Preise auf den Normalpreis."
+            },
+            "clean_mandate": {
+                "title": "Politik: Saubere Busse",
+                "text": "Der Stadtrat beschließt, dass die Hälfte der Busse ohne Abgase fahren soll. Schaffst du es rechtzeitig, gibt es Fördergeld, sonst eine Strafe."
+            },
+            "ev_subsidy": {
+                "title": "Förderprogramm E-Mobilität",
+                "text": "Das Land fördert saubere Fahrzeuge. Elektro-, Akku- und Wasserstofffahrzeuge sind eine Weile deutlich günstiger."
+            },
+            "carbon_tax": {
+                "title": "CO2-Abgabe",
+                "text": "Die Regierung erhöht die Abgabe auf fossile Energie. Diesel, Kohle und Kerosin werden teurer."
+            },
+            "investor": {
+                "title": "Investorin steigt ein",
+                "text": "Eine Investorin glaubt an deinen Verkehrsbetrieb und gibt Geld. Dafür ist sie eine Weile am Gewinn beteiligt."
+            },
+            "growth_investor": {
+                "title": "Investor sucht Wachstum",
+                "text": "Ein Investor bietet viel Geld, wenn dein Netz deutlich mehr Fahrgäste befördert."
+            },
+            "state_visit": {
+                "title": "Besuch aus {country}",
+                "text": "Eine Delegation aus {country} besucht die Stadt, mit ihr kommen viele Touristen. Zeig ihnen, wie zufrieden deine Fahrgäste sind."
+            },
+            "city_festival": {
+                "title": "Stadtfest",
+                "text": "Die ganze Stadt feiert, Busse und Bahnen sind voll."
+            },
+            "railway_day": {
+                "title": "Tag der Eisenbahn",
+                "text": "Eisenbahnfans aus dem ganzen Land kommen in die Stadt. Dampfloks sind jetzt besonders gefragt."
+            },
+            "oil_crisis": {
+                "title": "Ölkrise",
+                "text": "Der Ölpreis explodiert. Diesel und Kerosin kosten deutlich mehr."
+            },
+            "heatwave": {
+                "title": "Hitzewelle",
+                "text": "Über 35 Grad. Wer ohne Klimaanlage fährt, schwitzt und ärgert sich."
+            },
+            "competitor_strike": {
+                "title": "Streik bei der Konkurrenz",
+                "text": "Die Fernbusse der Konkurrenz streiken, viele steigen auf deine Linien um."
+            },
+            "tech": {
+                "title": "Neue Technik: {drive}",
+                "text": "Ab sofort bauen die Hersteller Fahrzeuge ({type}) mit dem Antrieb {drive}. Du kannst sie ausschreiben und im Markt kaufen."
+            },
+            "techFuselage": {
+                "title": "Größere Elektroflugzeuge",
+                "text": "Die Akkus sind besser geworden: Elektroflugzeuge gibt es jetzt auch mit dem Rumpf „{fuselage}“."
+            }
+        },
+        "countries": {
+            "japan": "Japan",
+            "france": "Frankreich",
+            "brazil": "Brasilien",
+            "canada": "Kanada",
+            "india": "Indien",
+            "norway": "Norwegen",
+            "kenya": "Kenia",
+            "mexico": "Mexiko"
         }
     }
 }

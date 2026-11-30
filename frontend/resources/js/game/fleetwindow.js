@@ -1,13 +1,28 @@
-import {MANUFACTURERS, MAX_TIMETABLE_ROWS, TIMETABLE_INTERVAL, VEHICLES} from "@shared/balancing.js";
-import {lineRates} from "@shared/economy.js";
+import {
+    DRIVES,
+    MANUFACTURERS,
+    MAX_TIMETABLE_ROWS,
+    START_YEAR,
+    TIMETABLE_INTERVAL,
+    VEHICLES,
+} from "@shared/balancing.js";
+import {effectFactor} from "@shared/effects.js";
+import {gameYear} from "@shared/era.js";
 import {freeDepotSlots} from "@shared/lines.js";
 import {timetableOrDefault} from "@shared/timetable.js";
-import {clampCars, defaultColors, vehicleCapacity, vehiclePrice} from "@shared/vehicles.js";
+import {
+    clampCars,
+    defaultColors,
+    designAvailable,
+    designDrive,
+    vehicleCapacity,
+    vehiclePrice,
+} from "@shared/vehicles.js";
 import {api} from "../api.js";
 import {formatNumber, t} from "../i18n.js";
 import {SidePanel} from "../components/panels.js";
 import {drawLogo} from "./vehiclemodel.js";
-import {TenderEditor} from "./tendereditor.js";
+import {efficiencyItem, TenderEditor} from "./tendereditor.js";
 
 function el(tag, classes = [], text = null) {
     const element = document.createElement(tag);
@@ -27,6 +42,10 @@ function button(label, classes, onClick) {
     b.addEventListener("click", onClick);
     return b;
 }
+
+const UPCOMING = 4;
+// new catalog vehicles get a badge for this many years
+const NEW_YEARS = 3;
 
 function numberInput(value, min, max, step = 1) {
     const input = el("input", ["small"]);
@@ -74,6 +93,18 @@ export class FleetWindow {
     open(tab = 0) {
         SidePanel.open(this.element);
         this.tabs[tab].click();
+    }
+
+    year() {
+        return gameYear(this.city.founded, Date.now());
+    }
+
+    /**
+     * Price of a vehicle with the subsidies of the running events.
+     */
+    buyPrice(design, cars = undefined) {
+        const factor = effectFactor(this.city.effects, "vehiclePrice", {type: design.type, drive: designDrive(design)});
+        return Math.round(vehiclePrice(design, cars) * factor);
     }
 
     async load() {
@@ -147,7 +178,7 @@ export class FleetWindow {
             return;
         }
         const vehicles = this.city.vehicles.filter((v) => v.line_id === line.id);
-        const rates = lineRates(line, vehicles, this.city.objects);
+        const rates = this.city.rates.lines?.[line.id] ?? {riders: 0, income: 0, upkeep: 0, satisfaction: null};
 
         const header = el("div", ["flex", "items-center", "gap-4"]);
         header.append(
@@ -166,6 +197,24 @@ export class FleetWindow {
                 }),
             ),
         );
+        if (rates.satisfaction != null) {
+            const satisfaction = el("p", ["flex", "items-center", "gap-2"]);
+            const icon = el("img", ["small-icon"]);
+            icon.src = "/img/icons/satisfaction.png";
+            icon.alt = "";
+            satisfaction.append(
+                icon,
+                el(
+                    "span",
+                    [],
+                    t("fleet.lineSatisfaction", {
+                        satisfaction: formatNumber(rates.satisfaction * 100),
+                        tourists: formatNumber(rates.tourists),
+                    }),
+                ),
+            );
+            detail.appendChild(satisfaction);
+        }
 
         // ticket price
         const range = VEHICLES[line.type].ticketPrice;
@@ -319,8 +368,8 @@ export class FleetWindow {
             const price = el("span", ["text-mute"]);
             const updatePrice = () => {
                 const difference =
-                    vehiclePrice(vehicle.design, clampCars(vehicle.design, cars.value)) -
-                    vehiclePrice(vehicle.design, vehicle.cars);
+                    this.buyPrice(vehicle.design, clampCars(vehicle.design, cars.value)) -
+                    this.buyPrice(vehicle.design, vehicle.cars);
                 price.textContent = t("fleet.carsCost", {cost: formatNumber(difference)});
             };
             cars.addEventListener("input", updatePrice);
@@ -349,11 +398,20 @@ export class FleetWindow {
     // ---------------------------------------------------------------- market
 
     designStats(design, cars) {
-        const units = {bus: "fleet.consumptionBus", train: "fleet.consumptionTrain", plane: "fleet.consumptionPlane"};
+        const drive = designDrive(design);
         return [
-            t("fleet.capacity", {value: vehicleCapacity(design, cars)}),
-            t("fleet.speed", {value: design.maxSpeed}),
-            t(units[design.type], {value: formatNumber(design.consumption, 2)}),
+            el("li", ["font-bold"], t(`drives.${design.type}.${drive}`)),
+            el("li", [], t("fleet.capacity", {value: vehicleCapacity(design, cars)})),
+            el("li", [], t("fleet.speed", {value: design.maxSpeed})),
+            el(
+                "li",
+                [],
+                t("fleet.consumption", {
+                    value: formatNumber(design.consumption, 2),
+                    unit: t(`units.${DRIVES[design.type][drive].energy}`),
+                }),
+            ),
+            efficiencyItem(design, cars, this.year()),
         ];
     }
 
@@ -365,7 +423,8 @@ export class FleetWindow {
         const title = el("div", ["font-bold"], design.name);
         const maker = el("div", ["text-mute"], MANUFACTURERS[design.manufacturer].name);
         const stats = el("ul", ["stats"]);
-        for (const line of this.designStats(design, vehicle.cars)) stats.appendChild(el("li", [], line));
+        stats.append(...this.designStats(design, vehicle.cars));
+        stats.title = t(`driveHints.${design.type}.${designDrive(design)}`);
         card.append(image, title, maker, stats, ...actions);
         return card;
     }
@@ -381,8 +440,9 @@ export class FleetWindow {
         );
         market.appendChild(hint);
         const grid = el("div", ["design-grid"]);
+        const year = this.year();
         const designs = this.designs.filter((d) => line == null || d.type === line.type);
-        for (const design of designs) {
+        for (const design of designs.filter((d) => designAvailable(d, year))) {
             const vehicle = {
                 design,
                 cars: VEHICLES[design.type].cars.min,
@@ -390,28 +450,51 @@ export class FleetWindow {
                 show_logo: false,
             };
             const actions = [];
-            const price = el("div", ["text-bus"], t("fleet.priceTag", {price: formatNumber(vehiclePrice(design))}));
-            actions.push(price);
+            const cost = this.buyPrice(design);
+            let tag = t("fleet.priceTag", {price: formatNumber(cost)});
+            if (cost < vehiclePrice(design)) tag += ` (${t("fleet.subsidized")})`;
+            actions.push(el("div", [cost < vehiclePrice(design) ? "text-win" : "text-bus"], tag));
             if (design.id.startsWith("custom:")) actions.push(el("div", ["text-win"], t("fleet.ownDesign")));
+            else if ((design.year ?? 0) > year - NEW_YEARS) actions.push(el("div", ["text-win"], t("fleet.isNew")));
             if (line != null) {
                 const buy = button(t("fleet.buyFor"), ["rounded", "bus"], async () => {
                     await this.onAction("POST", `/city/lines/${line.id}/vehicles`, {design: design.id});
                     this.open(0);
                 });
                 buy.disabled =
-                    freeDepotSlots(this.city.objects, this.city.vehicles, line.type) <= 0 ||
-                    vehiclePrice(design) > this.city.money;
+                    freeDepotSlots(this.city.objects, this.city.vehicles, line.type) <= 0 || cost > this.city.money;
                 actions.push(buy);
             }
             grid.appendChild(this.designCard(design, vehicle, actions));
         }
         market.appendChild(grid);
+
+        // what the manufacturers bring next
+        const availableFrom = (design) => Math.max(design.year ?? 0, DRIVES[design.type][designDrive(design)].year);
+        const upcoming = designs
+            .filter((d) => !designAvailable(d, year))
+            .sort((a, b) => availableFrom(a) - availableFrom(b))
+            .slice(0, UPCOMING);
+        if (upcoming.length > 0) {
+            market.appendChild(el("h4", ["font-bold"], t("fleet.upcoming")));
+            const list = el("ul", ["upcoming"]);
+            for (const design of upcoming) {
+                const values = {
+                    name: design.name,
+                    maker: MANUFACTURERS[design.manufacturer].name,
+                    year: availableFrom(design),
+                };
+                list.appendChild(el("li", ["text-mute"], t("fleet.upcomingItem", values)));
+            }
+            market.appendChild(list);
+        }
     }
 
     // ---------------------------------------------------------------- tenders
 
     createTenderEditor() {
-        this.tenderEditor = new TenderEditor(this.element.querySelector("form[name=tender]"), async (type, wishes) => {
+        const form = this.element.querySelector("form[name=tender]");
+        const send = async (type, wishes) => {
             try {
                 await api("POST", "/fleet/tenders", {type, wishes});
                 this.toast(t("fleet.tenderSent"), "success");
@@ -420,7 +503,8 @@ export class FleetWindow {
             } catch (err) {
                 this.toast(t(`errors.${err.code ?? "server_error"}`), "error");
             }
-        });
+        };
+        this.tenderEditor = new TenderEditor(form, send, () => (this.city == null ? START_YEAR : this.year()));
     }
 
     renderTenders() {
@@ -436,6 +520,7 @@ export class FleetWindow {
                     ["font-bold"],
                     t("fleet.tenderTitle", {
                         type: t(`vehicles.${tender.type}`),
+                        drive: t(`drives.${tender.type}.${w.drive ?? VEHICLES[tender.type].defaultDrive}`),
                         capacity:
                             w.layout != null ? vehicleCapacity({type: tender.type, layout: w.layout}) : w.capacity,
                         speed: w.maxSpeed,

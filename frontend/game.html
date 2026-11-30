@@ -20,11 +20,17 @@
                 <canvas class="logo-small pixel-icon"></canvas><span class="value"></span>
             </div>
             <div class="hud-value" id="hud-clock"><span class="value"></span></div>
+            <div class="hud-value" id="hud-year" data-i18n="hud.yearHint" data-i18n-attr="title">
+                <img src="/img/icons/year.png" alt="" /><span class="value"></span>
+            </div>
             <div class="hud-value" id="hud-money">
                 <img src="/img/icons/money.png" alt="" /><span class="value"></span><small class="rate"></small>
             </div>
             <div class="hud-value" id="hud-health">
                 <img src="/img/icons/health.png" alt="" /><span class="value"></span>
+            </div>
+            <div class="hud-value" id="hud-satisfaction" data-i18n="hud.satisfactionHint" data-i18n-attr="title">
+                <img src="/img/icons/satisfaction.png" alt="" /><span class="value"></span>
             </div>
             <div class="hud-value" id="hud-rating">
                 <img src="/img/icons/rating.png" alt="" /><span class="value"></span>
@@ -33,6 +39,15 @@
                 <img src="/img/icons/value.png" alt="" /><span class="value"></span>
             </div>
             <div class="grow"></div>
+            <button
+                class="icon-button panel-toggle"
+                for="events-panel"
+                id="events-button"
+                data-i18n="events.title"
+                data-i18n-attr="title"
+            >
+                <img src="/img/icons/events.png" alt="" /><span class="badge hidden"></span>
+            </button>
             <button
                 class="icon-button panel-toggle"
                 for="attack-panel"
@@ -311,6 +326,18 @@
             </button>
         </div>
 
+        <div id="events-panel" class="side-panel left hidden" group="left">
+            <button class="icon-button close"><img src="/img/icons/close.png" alt="" /></button>
+            <h2 class="font-bold" data-i18n="events.title"></h2>
+            <p class="summary text-mute"></p>
+            <h3 class="font-bold" data-i18n="events.running"></h3>
+            <ul class="running event-list"></ul>
+            <h3 class="font-bold" data-i18n="events.quests"></h3>
+            <ul class="quests event-list"></ul>
+            <h3 class="font-bold" data-i18n="events.history"></h3>
+            <ul class="history event-list"></ul>
+        </div>
+
         <div id="log-panel" class="side-panel left hidden" group="left">
             <button class="icon-button close"><img src="/img/icons/close.png" alt="" /></button>
             <h2 class="font-bold" data-i18n="log.title"></h2>
@@ -363,6 +390,19 @@
             <p class="health"></p>
             <p class="reward text-bus"></p>
             <button class="rounded bus" id="result-back"><span data-i18n="result.back"></span></button>
+        </div>
+
+        <div id="event-popup" class="hidden">
+            <div class="event-card">
+                <div class="flex items-center gap-4">
+                    <img class="event-icon" src="/img/icons/events.png" alt="" />
+                    <h2 class="event-title font-bold grow"></h2>
+                </div>
+                <p class="event-text"></p>
+                <ul class="event-effects"></ul>
+                <div class="event-quest"></div>
+                <button class="rounded bus event-ok self-center"><span data-i18n="events.ok"></span></button>
+            </div>
         </div>
 
         <div id="toast" class="hidden"></div>

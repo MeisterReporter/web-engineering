@@ -16,7 +16,9 @@
         "rate": "{value} / min",
         "health": "Health",
         "rating": "Rating",
-        "clock": "{time}"
+        "clock": "{time}",
+        "yearHint": "Year of your city. New technology comes onto the market over the years.",
+        "satisfactionHint": "Satisfaction of the passengers"
     },
     "categories": {
         "transport": "Transport",
@@ -124,7 +126,9 @@
         "tender_running": "The manufacturers are not done yet.",
         "tender_closed": "An offer of this tender was accepted already.",
         "invalid_company": "The name needs 2 to 32 characters.",
-        "invalid_logo": "The logo is invalid."
+        "invalid_logo": "The logo is invalid.",
+        "design_unavailable": "This vehicle doesn't exist yet in your year.",
+        "drive_unavailable": "This drive doesn't exist yet in your year."
     },
     "lines": {
         "title": "Lines",
@@ -304,35 +308,20 @@
         "carCount": "Cars",
         "capacity": "{value} seats",
         "speed": "{value} km/h",
-        "consumptionBus": "{value} l/km",
-        "consumptionTrain": "{value} kWh/km",
-        "consumptionPlane": "{value} kg/km",
         "marketHint": "Pick a line in the lines tab to buy vehicles for it.",
         "marketFor": "Vehicles for {line}",
         "priceTag": "{price} coins",
         "ownDesign": "Own design",
         "buyFor": "Buy",
         "unit": {
-            "maxSpeed": {
-                "bus": "{value} km/h",
-                "train": "{value} km/h",
-                "plane": "{value} km/h"
-            },
-            "consumption": {
-                "bus": "{value} l/km",
-                "train": "{value} kWh/km",
-                "plane": "{value} kg/km"
-            },
-            "price": {
-                "bus": "{value} coins",
-                "train": "{value} coins",
-                "plane": "{value} coins"
-            }
+            "maxSpeed": "{value} km/h",
+            "consumption": "{value} {unit}/km",
+            "price": "{value} coins"
         },
         "tenderFee": "Fee: {fee}",
         "tenderSent": "Tender sent, the manufacturers will answer soon.",
         "noTenders": "No tenders yet.",
-        "tenderTitle": "{type}: {capacity} seats, {speed} km/h, wished price {price}",
+        "tenderTitle": "{type} ({drive}): {capacity} seats, {speed} km/h, wished price {price}",
         "tenderWaiting": "The manufacturers are working on designs... ({seconds} s)",
         "accept": "Accept",
         "accepted": "{name} is on the market now.",
@@ -375,7 +364,8 @@
             "tail": "Tail",
             "fin": "Tail",
             "wing": "Wings",
-            "engine": "Engines"
+            "engine": "Engines",
+            "drive": "Drive"
         },
         "option": {
             "front": "Shape",
@@ -388,7 +378,8 @@
             "nose": "Shape",
             "fin": "Shape",
             "wing": "Type",
-            "engine": "Engine"
+            "engine": "Engine",
+            "drive": "Drive"
         },
         "choice": {
             "front": {
@@ -407,15 +398,13 @@
             },
             "roof": {
                 "null": "Nothing",
-                "ac": "Air conditioning",
-                "battery": "Battery"
+                "ac": "Air conditioning"
             },
             "deck": {
                 "false": "Single deck",
                 "true": "Double deck"
             },
             "trainRoof": {
-                "pantograph": "Pantograph",
                 "ac": "Air conditioning",
                 "null": "Nothing"
             },
@@ -438,8 +427,192 @@
             },
             "engine": {
                 "jet": "Jet",
-                "prop": "Propeller"
+                "prop": "Propeller",
+                "eprop": "Electric propellers"
             }
+        },
+        "lineSatisfaction": "Satisfaction {satisfaction} % · {tourists} tourists per day",
+        "drive": "Drive",
+        "efficiency": "Efficiency {value}",
+        "running": "Energy {cost} coins/km",
+        "consumption": "{value} {unit}/km",
+        "isNew": "New",
+        "upcoming": "Coming to the market",
+        "upcomingItem": "{name} ({maker}), from {year}",
+        "subsidized": "funded",
+        "driveFrom": "from {year}",
+        "bodyHint": "This drive has its own body, you only set the length with the cars."
+    },
+    "drives": {
+        "bus": {
+            "diesel": "Diesel",
+            "electric": "Electric"
+        },
+        "train": {
+            "steam": "Steam",
+            "diesel": "Diesel",
+            "electric": "Electric (overhead line)",
+            "battery": "Electric (battery)",
+            "maglev": "Maglev",
+            "hyperloop": "Hyperloop"
+        },
+        "plane": {
+            "kerosene": "Kerosene",
+            "hydrogen": "Hydrogen",
+            "electric": "Electric"
+        }
+    },
+    "driveHints": {
+        "bus": {
+            "diesel": "Cheap to buy, but loud and with exhaust. Diesel gets more expensive every year.",
+            "electric": "Quiet and clean, cheap to run, more expensive to buy."
+        },
+        "train": {
+            "steam": "Slow, loud and expensive to run, but tourists love steam trains. The locomotive has no seats.",
+            "diesel": "Needs no overhead line, but is loud and has exhaust.",
+            "electric": "Clean and economical, the overhead line costs some upkeep.",
+            "battery": "Clean and quiet without overhead line, a bit slower.",
+            "maglev": "Very fast and quiet, expensive, the guideway costs upkeep.",
+            "hyperloop": "Extremely fast in the tube, few seats, the tube is expensive."
+        },
+        "plane": {
+            "kerosene": "Fast and proven, kerosene gets more expensive.",
+            "hydrogen": "Almost no exhaust, the tank costs seats. Hydrogen gets cheaper.",
+            "electric": "Quiet and clean, slower. Big fuselages only with better batteries."
+        }
+    },
+    "energies": {
+        "diesel": "diesel",
+        "power": "power",
+        "coal": "coal",
+        "kerosene": "kerosene",
+        "hydrogen": "hydrogen"
+    },
+    "units": {
+        "diesel": "l",
+        "power": "kWh",
+        "coal": "kg",
+        "kerosene": "kg",
+        "hydrogen": "kg"
+    },
+    "events": {
+        "title": "Events",
+        "running": "Running",
+        "quests": "Tasks",
+        "history": "Past",
+        "none": "Nothing right now.",
+        "ok": "Continue",
+        "summary": "Satisfaction {satisfaction} · Air in the city: {air}",
+        "air": {
+            "good": "good",
+            "medium": "medium",
+            "bad": "bad"
+        },
+        "noRiders": "no passengers yet",
+        "remaining": "{hours} h left",
+        "money": "{sign}{value} coins right away",
+        "percent": "{sign}{value} %",
+        "points": "{sign}{value} points",
+        "effects": {
+            "demand": "Passengers",
+            "tourists": "Tourists",
+            "upkeep": "Upkeep of the vehicles",
+            "income": "Income",
+            "energy": "Price of {energy}",
+            "vehiclePrice": "Vehicle prices",
+            "satisfaction": "Satisfaction"
+        },
+        "withoutAc": "without air condition",
+        "goals": {
+            "noisy": "At most {target} loud vehicles (diesel, steam)",
+            "price": "No line more expensive than the normal price",
+            "cleanBuses": "At least {target} of the buses without exhaust",
+            "riders": "{target} passengers per day",
+            "satisfaction": "Satisfaction at least {target}",
+            "steam": "A steam train on a line"
+        },
+        "progress": "Now: {value}",
+        "reward": "Reward: {money} coins",
+        "penalty": "Penalty if it fails: {money} coins",
+        "done": "Done!",
+        "doneReward": "Done! +{money} coins",
+        "failed": "Failed.",
+        "failedPenalty": "Failed: −{money} coins",
+        "kinds": {
+            "riot": {
+                "title": "Riot at the station",
+                "text": "After a football match stops and vehicles were damaged. The repairs cost money and many people feel unsafe."
+            },
+            "noise_protest": {
+                "title": "Protests against noise",
+                "text": "Residents take to the streets against the loud diesel and steam vehicles. Replace loud vehicles and the protest is over."
+            },
+            "price_protest": {
+                "title": "Protests against fares",
+                "text": "People protest against your ticket prices in front of the town hall, many ride their bikes instead. Lower the prices to the normal price."
+            },
+            "clean_mandate": {
+                "title": "Politics: clean buses",
+                "text": "The city council decides that half of the buses have to run without exhaust. Make it in time and you get funding, otherwise a penalty."
+            },
+            "ev_subsidy": {
+                "title": "E-mobility funding",
+                "text": "The state funds clean vehicles. Electric, battery and hydrogen vehicles are a lot cheaper for a while."
+            },
+            "carbon_tax": {
+                "title": "Carbon tax",
+                "text": "The government raises the tax on fossil energy. Diesel, coal and kerosene get more expensive."
+            },
+            "investor": {
+                "title": "An investor joins",
+                "text": "An investor believes in your company and gives money. In return she gets a share of the profit for a while."
+            },
+            "growth_investor": {
+                "title": "Investor wants growth",
+                "text": "An investor offers a lot of money if your network carries a lot more passengers."
+            },
+            "state_visit": {
+                "title": "Visit from {country}",
+                "text": "A delegation from {country} visits the city, many tourists come along. Show them how satisfied your passengers are."
+            },
+            "city_festival": {
+                "title": "City festival",
+                "text": "The whole city celebrates, buses and trains are full."
+            },
+            "railway_day": {
+                "title": "Railway day",
+                "text": "Railway fans from all over the country come to the city. Steam trains are very popular now."
+            },
+            "oil_crisis": {
+                "title": "Oil crisis",
+                "text": "The oil price explodes. Diesel and kerosene cost a lot more."
+            },
+            "heatwave": {
+                "title": "Heatwave",
+                "text": "Over 35 degrees. Whoever rides without air condition sweats and gets annoyed."
+            },
+            "competitor_strike": {
+                "title": "Strike at the competition",
+                "text": "The long distance buses of the competition are on strike, many switch to your lines."
+            },
+            "tech": {
+                "title": "New technology: {drive}",
+                "text": "From now on the manufacturers build vehicles ({type}) with the drive {drive}. You can put them out to tender and buy them on the market."
+            },
+            "techFuselage": {
+                "title": "Bigger electric planes",
+                "text": "The batteries got better: electric planes are now also available with the {fuselage} fuselage."
+            }
+        },
+        "countries": {
+            "japan": "Japan",
+            "france": "France",
+            "brazil": "Brazil",
+            "canada": "Canada",
+            "india": "India",
+            "norway": "Norway",
+            "kenya": "Kenya",
+            "mexico": "Mexico"
         }
     }
 }

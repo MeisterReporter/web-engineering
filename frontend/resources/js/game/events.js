@@ -1,0 +1,264 @@
+import {DRIVES, EVENTS} from "@shared/balancing.js";
+import {cityFacts} from "@shared/events.js";
+import {api} from "../api.js";
+import {formatNumber, t} from "../i18n.js";
+
+const MINUTE = 60 * 1000;
+const HISTORY_SIZE = 10;
+// icons of the events, the others show the megaphone
+const ICONS = {
+    riot: "attack",
+    clean_mandate: "log",
+    ev_subsidy: "log",
+    carbon_tax: "log",
+    investor: "money",
+    growth_investor: "money",
+    state_visit: "tourist",
+    city_festival: "fans",
+    railway_day: "train",
+    oil_crisis: "power_plant",
+    heatwave: "satisfaction",
+    competitor_strike: "commuter",
+    tech: "upgrade",
+};
+// a higher value of these is bad for the player
+const COSTS = ["upkeep", "energy", "vehiclePrice"];
+// quest values that are shares and shown as percent
+const SHARES = ["cleanBuses", "satisfaction"];
+
+function el(tag, classes = [], text = null) {
+    const element = document.createElement(tag);
+    element.classList.add(...classes);
+    if (text != null) element.textContent = text;
+    return element;
+}
+
+function driveName(drive) {
+    const type = Object.keys(DRIVES).find((key) => DRIVES[key][drive] != null);
+    return t(`drives.${type}.${drive}`);
+}
+
+function hoursLeft(until, now) {
+    // one real minute is one game hour
+    return Math.max(Math.ceil((until - now) / MINUTE), 0);
+}
+
+function eventTexts(event) {
+    const params = event.params ?? {};
+    if (event.kind === "tech") {
+        if (params.fuselage != null) {
+            const fuselage = t(`fleet.choice.fuselage.${params.fuselage}`);
+            return {
+                title: t("events.kinds.techFuselage.title"),
+                text: t("events.kinds.techFuselage.text", {fuselage}),
+            };
+        }
+        const values = {drive: t(`drives.${params.type}.${params.drive}`), type: t(`vehicles.${params.type}`)};
+        return {title: t("events.kinds.tech.title", values), text: t("events.kinds.tech.text", values)};
+    }
+    const values = {country: params.country != null ? t(`events.countries.${params.country}`) : ""};
+    return {title: t(`events.kinds.${event.kind}.title`, values), text: t(`events.kinds.${event.kind}.text`, values)};
+}
+
+/**
+ * Text of an effect and whether it helps the player.
+ *
+ * @returns {{text: string, good: boolean}}
+ */
+export function describeEffect(effect) {
+    let label = t(`events.effects.${effect.key}`, {
+        energy: effect.energy != null ? t(`energies.${effect.energy}`) : "",
+    });
+    const limits = [];
+    if (effect.type != null) limits.push(t(`vehicles.${effect.type}`));
+    if (effect.drives != null) limits.push(effect.drives.map(driveName).join(", "));
+    if (effect.ac === false) limits.push(t("events.withoutAc"));
+    if (limits.length > 0) label += ` (${limits.join(", ")})`;
+    if (effect.key === "satisfaction") {
+        const sign = effect.value > 0 ? "+" : "−";
+        const amount = t("events.points", {sign, value: formatNumber(Math.abs(effect.value) * 100)});
+        return {text: `${label}: ${amount}`, good: effect.value > 0};
+    }
+    const change = effect.value - 1;
+    const amount = t("events.percent", {sign: change > 0 ? "+" : "−", value: formatNumber(Math.abs(change) * 100)});
+    return {text: `${label}: ${amount}`, good: COSTS.includes(effect.key) ? change < 0 : change > 0};
+}
+
+function questValue(goal, value) {
+    return SHARES.includes(goal) ? `${formatNumber(value * 100)} %` : formatNumber(value);
+}
+
+/**
+ * Popup for new events and the panel with running events, tasks and the past events.
+ */
+export class EventsView {
+    shown = null;
+    city = null;
+
+    /**
+     * @param {Object} elements
+     * @param {HTMLElement} elements.popup
+     * @param {HTMLElement} elements.panel
+     * @param {HTMLElement} elements.badge - Number of running events and open tasks.
+     */
+    constructor({popup, panel, badge}) {
+        this.popup = popup;
+        this.panel = panel;
+        this.badge = badge;
+        popup.querySelector(".event-ok").addEventListener("click", () => this.close());
+        panel.addEventListener("panel-open", () => this.renderPanel());
+    }
+
+    /**
+     * Has to be called when the events or the rates of the city changed.
+     *
+     * @param {Object} city - With events, rates, objects, vehicles and lines.
+     * @param {boolean} paused - No popups while a test runs.
+     */
+    update(city, paused = false) {
+        this.city = city;
+        const now = Date.now();
+        const events = city.events ?? [];
+        const count = events.filter(
+            (e) => (e.starts_at <= now && now < e.ends_at && e.kind !== "tech") || e.quest?.state === "open",
+        ).length;
+        this.badge.textContent = count;
+        this.badge.classList.toggle("hidden", count === 0);
+        if (!this.panel.classList.contains("hidden")) this.renderPanel();
+        if (!paused && this.shown == null) this.showNext();
+    }
+
+    showNext() {
+        const next = (this.city?.events ?? []).filter((e) => !e.seen).sort((a, b) => a.id - b.id)[0];
+        if (next != null) this.show(next);
+    }
+
+    show(event) {
+        this.shown = event;
+        const {title, text} = eventTexts(event);
+        this.popup.querySelector(".event-icon").src = `/img/icons/${ICONS[event.kind] ?? "events"}.png`;
+        this.popup.querySelector(".event-title").textContent = title;
+        this.popup.querySelector(".event-text").textContent = text;
+        const effects = this.popup.querySelector(".event-effects");
+        effects.replaceChildren(...this.effectItems(event, Date.now()));
+        const quest = this.popup.querySelector(".event-quest");
+        quest.replaceChildren(...this.questItems(event, Date.now()));
+        this.popup.classList.remove("hidden");
+    }
+
+    async close() {
+        const event = this.shown;
+        this.popup.classList.add("hidden");
+        this.shown = null;
+        if (event == null || event.seen) return;
+        event.seen = true;
+        try {
+            await api("POST", `/city/events/${event.id}/seen`);
+        } catch {
+            // shown again with the next update, that's fine
+            event.seen = false;
+        }
+        this.update(this.city);
+    }
+
+    effectItems(event, now) {
+        const items = [];
+        const {effects = [], money = 0} = EVENTS[event.kind] ?? {};
+        for (const effect of effects) {
+            const {text, good} = describeEffect(effect);
+            items.push(el("li", [good ? "text-win" : "text-lose"], text));
+        }
+        if (money !== 0) {
+            const sign = money > 0 ? "+" : "−";
+            const text = t("events.money", {sign, value: formatNumber(Math.abs(money))});
+            items.push(el("li", [money > 0 ? "text-win" : "text-lose"], text));
+        }
+        if (effects.length > 0 && event.ends_at > now) {
+            items.push(el("li", ["text-mute"], t("events.remaining", {hours: hoursLeft(event.ends_at, now)})));
+        }
+        return items;
+    }
+
+    questItems(event, now) {
+        const quest = event.quest;
+        if (quest == null) return [];
+        const box = el("div", ["quest"]);
+        const head = el("div", ["flex", "items-center", "gap-2"]);
+        const icon = el("img", ["small-icon"]);
+        icon.src = "/img/icons/quest.png";
+        icon.alt = "";
+        head.append(icon, el("b", [], t(`events.goals.${quest.goal}`, {target: questValue(quest.goal, quest.target)})));
+        box.appendChild(head);
+        if (quest.state === "open") {
+            const facts = cityFacts(this.city, this.city.rates);
+            box.append(
+                el("p", [], t("events.progress", {value: questValue(quest.goal, facts[quest.goal])})),
+                el("p", ["text-mute"], t("events.remaining", {hours: hoursLeft(quest.deadline, now)})),
+            );
+            if (quest.reward > 0) {
+                box.appendChild(el("p", ["text-win"], t("events.reward", {money: formatNumber(quest.reward)})));
+            }
+            if (quest.penalty > 0) {
+                box.appendChild(el("p", ["text-lose"], t("events.penalty", {money: formatNumber(quest.penalty)})));
+            }
+        } else if (quest.state === "done") {
+            const text =
+                quest.reward > 0 ? t("events.doneReward", {money: formatNumber(quest.reward)}) : t("events.done");
+            box.appendChild(el("p", ["text-win", "font-bold"], text));
+        } else {
+            const text =
+                quest.penalty > 0
+                    ? t("events.failedPenalty", {money: formatNumber(quest.penalty)})
+                    : t("events.failed");
+            box.appendChild(el("p", ["text-lose", "font-bold"], text));
+        }
+        return [box];
+    }
+
+    renderPanel() {
+        if (this.city == null) return;
+        const now = Date.now();
+        const events = [...(this.city.events ?? [])].sort((a, b) => b.id - a.id);
+        const rates = this.city.rates;
+        const air = rates.pollution < 0.2 ? "good" : rates.pollution < 0.5 ? "medium" : "bad";
+        const satisfaction =
+            rates.satisfaction == null ? t("events.noRiders") : `${formatNumber(rates.satisfaction * 100)} %`;
+        this.panel.querySelector(".summary").textContent = t("events.summary", {
+            satisfaction,
+            air: t(`events.air.${air}`),
+        });
+
+        const running = events.filter((e) => e.kind !== "tech" && e.starts_at <= now && now < e.ends_at);
+        const quests = events.filter((e) => e.quest?.state === "open");
+        const history = events.filter((e) => !running.includes(e) && !quests.includes(e)).slice(0, HISTORY_SIZE);
+        this.fillList(".running", running, now, true);
+        this.fillList(".quests", quests, now, false);
+        this.fillList(".history", history, now, false);
+    }
+
+    fillList(selector, events, now, withEffects) {
+        const list = this.panel.querySelector(selector);
+        list.replaceChildren();
+        if (events.length === 0) list.appendChild(el("li", ["text-mute"], t("events.none")));
+        for (const event of events) {
+            const item = el("li", ["event-item"]);
+            const icon = el("img", ["small-icon"]);
+            icon.src = `/img/icons/${ICONS[event.kind] ?? "events"}.png`;
+            icon.alt = "";
+            const head = el("div", ["flex", "items-center", "gap-2"]);
+            head.append(icon, el("b", ["grow"], eventTexts(event).title));
+            item.appendChild(head);
+            // running events show their effects, the task of an event is listed under the tasks
+            if (withEffects) {
+                const effects = el("ul", ["event-effects"]);
+                effects.append(...this.effectItems(event, now));
+                item.appendChild(effects);
+            } else {
+                item.append(...this.questItems(event, now));
+            }
+            // the whole text again in the popup
+            item.addEventListener("click", () => this.show(event));
+            list.appendChild(item);
+        }
+    }
+}

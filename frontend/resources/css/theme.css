@@ -37,6 +37,14 @@
     --color-blueprint-active: #ffbf3c;
     --color-blueprint-signature: #5be8c4;
 
+    /* Efficiency classes of the vehicles, from A+ (best) to E */
+    --color-efficiency-a-plus: #2fa88a;
+    --color-efficiency-a: #5be8c4;
+    --color-efficiency-b: #7fbf5c;
+    --color-efficiency-c: #ffbf3c;
+    --color-efficiency-d: #c98a1c;
+    --color-efficiency-e: #e8534a;
+
     /* Palette of the company logos (index 0..f) */
     --color-logo-0: #05060c;
     --color-logo-1: #e8ecff;
