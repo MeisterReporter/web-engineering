@@ -73,6 +73,14 @@ describe("unlocks", () => {
         expect(unmetConditions(conditions, stats, 5000)).toHaveLength(0);
     });
 
+    it("allows some buildings only once", () => {
+        const none = cityStats([]);
+        const one = cityStats([{type: "headquarters", level: 1}]);
+        expect(unmetConditions(unlockConditions("headquarters"), none, 1e6)).toEqual([]);
+        expect(unmetConditions(unlockConditions("headquarters"), one, 1e6)).toHaveLength(1);
+        expect(unmetConditions(unlockConditions("town_hall"), one, 1e6)).toEqual([]);
+    });
+
     it("knows the conditions of levels", () => {
         expect(unlockConditions("road")).toEqual([]);
         expect(unlockConditions("airport", 2)[0].id).toBe("train_station");

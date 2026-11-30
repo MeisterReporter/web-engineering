@@ -26,6 +26,8 @@ import {SettingsPanel} from "./settingspanel.js";
 import {FleetWindow} from "./fleetwindow.js";
 import {Workshop} from "./workshop.js";
 import {StaffView} from "./staffview.js";
+import {CompanyWindow} from "./companywindow.js";
+import {LabView} from "./labview.js";
 import {PoliticsView} from "./politicsview.js";
 import {VehiclePreview} from "./vehiclepreview.js";
 import {drawLogo} from "./vehiclemodel.js";
@@ -124,20 +126,40 @@ class Game {
                 this.fleetWindow.open("lines");
             },
             onNewLine: (type, stop) => this.startLine(type, [stop.id]),
-            onOpenLab: () => this.fleetWindow.open("lab"),
+            onOpenLab: () => SidePanel.open(document.getElementById("lab-window")),
+            onOpenCompany: () => SidePanel.open(document.getElementById("company-window")),
+            onOpenPolitics: () => SidePanel.open(document.getElementById("politics-window")),
             onAction: (method, url, body) => this.action(method, url, this.selected?.id ?? null, body),
         });
 
+        const preview = new VehiclePreview();
         this.fleetWindow = new FleetWindow(document.getElementById("fleet-window"), {
-            preview: new VehiclePreview(),
+            preview,
             onAction: (method, url, body) => this.action(method, url, null, body),
             onNewLine: (type) => this.startLine(type),
             onEditStops: (line) => this.startLine(line.type, [...line.stops], line.id),
+            toast: (message, type) => this.toast(message, type),
+        });
+        // lab, company and politics open at their buildings
+        const lab = document.getElementById("lab-window");
+        this.labView = new LabView(lab.querySelector(".lab"), {
+            onAction: (method, url, body) => this.action(method, url, null, body),
+            onDesign: (design, type) => this.workshop.open(design, type),
+            onMarket: () => this.fleetWindow.open("market"),
+        });
+        this.loadOnOpen("lab-window", async () => {
+            this.city.lab = await api("GET", "/city/lab");
+            this.labView.render(this.city);
+        });
+        this.companyWindow = new CompanyWindow(document.getElementById("company-window"), {
+            getCity: () => this.city,
+            getUser: () => this.user,
+            preview,
+            onAction: (method, url, body) => this.action(method, url, null, body),
             onUser: (user) => {
                 this.user = user;
                 this.updateCity();
             },
-            onDesign: (design, type) => this.workshop.open(design, type),
             toast: (message, type) => this.toast(message, type),
         });
         this.staffView = new StaffView(document.getElementById("staff-window"), {
@@ -190,10 +212,18 @@ class Game {
         });
         document.getElementById("rotate-button").addEventListener("click", () => this.rotate());
         document.getElementById("cancel-button").addEventListener("click", () => this.cancel());
+        // another window closed the one of the building, then it isn't selected any more
+        document.getElementById("object-panel").addEventListener("panel-close", () => {
+            if (this.selected != null) this.select(null);
+        });
         // on a phone the hints talk about tapping and the buttons instead of the keys
         addEventListener("pointerdown", (e) => (this.touch = e.pointerType === "touch"), {capture: true});
-        this.loadOnOpen("log-panel", showAttackLog);
-        this.loadOnOpen("leaderboard-panel", showLeaderboard);
+        this.loadOnOpen("attack-panel", () =>
+            Promise.all([
+                showAttackLog(document.getElementById("log-section")),
+                showLeaderboard(document.getElementById("leaderboard-section")),
+            ]),
+        );
 
         document.getElementById("tool-inspect").addEventListener("click", () => this.setTool({mode: "inspect"}));
         document.getElementById("tool-demolish").addEventListener("click", () => this.setTool({mode: "demolish"}));
@@ -294,7 +324,7 @@ class Game {
         const {money, rates, year, founded, effects, events, orders, production} = answer;
         Object.assign(this.city, {money, rates, year, founded, effects, events, orders, production});
         this.events.update(this.city);
-        this.fleetWindow.update(this.city, this.user);
+        this.updateWindows();
         this.updateHud();
         this.tutorials.check();
     }
@@ -344,7 +374,7 @@ class Game {
         this.cityView.update(this.city.objects);
         this.lineView.update(this.city, this.user.logo);
         this.effects.update(this.city);
-        this.fleetWindow.update(this.city, this.user);
+        this.updateWindows();
         this.events.update(this.city, this.testMode?.active);
         this.buildMenu.update(this.stats, this.city.money);
         this.tutorials.check();
@@ -353,6 +383,13 @@ class Game {
         }
         this.updateHud();
         this.updateFootprint();
+    }
+
+    /** The open windows show the new state of the city. */
+    updateWindows() {
+        this.fleetWindow.update(this.city, this.user);
+        this.companyWindow.render();
+        if (!document.getElementById("lab-window").classList.contains("hidden")) this.labView.render(this.city);
     }
 
     /**

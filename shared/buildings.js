@@ -163,6 +163,8 @@ function conditionMet(condition, stats, money) {
             return stats.year >= condition.min;
         case "capacity":
             return (stats.capacity[condition.category] ?? 0) >= condition.min;
+        case "single":
+            return (stats.levels[condition.id] ?? []).length === 0;
         case "building": {
             const levels = stats.levels[condition.id] ?? [];
             const matching = levels.filter((level) => level >= (condition.minLevel ?? 1));
@@ -190,7 +192,11 @@ export function unmetConditions(conditions, stats, money) {
  * Conditions to build a type, or to upgrade it to `level` if given.
  */
 export function unlockConditions(type, level = 1) {
-    if (level === 1) return BUILDINGS[type].unlock ?? [];
+    if (level === 1) {
+        const unlock = BUILDINGS[type].unlock ?? [];
+        // some buildings a city has only once
+        return BUILDINGS[type].single ? [...unlock, {type: "single", id: type}] : unlock;
+    }
     return BUILDINGS[type].levelUnlock?.[level] ?? [];
 }
 

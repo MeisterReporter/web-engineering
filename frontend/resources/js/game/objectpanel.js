@@ -15,6 +15,7 @@ import {gameMinute, intervalAt} from "@shared/timetable.js";
 import {vehiclePrice} from "@shared/vehicles.js";
 import {formatNumber, t} from "../i18n.js";
 import {holdToConfirm} from "../components/holdbutton.js";
+import {SidePanel} from "../components/panels.js";
 import {conditionText} from "./buildmenu.js";
 import {
     catchmentOf,
@@ -83,11 +84,22 @@ export class ObjectPanel {
      * @param {() => void} options.onClose
      * @param {(line: Object) => void} options.onOpenLine - Opens the line in the company window.
      * @param {(type: string, stop: Object) => void} options.onNewLine - Starts a new line at a stop.
+     * @param {() => void} options.onOpenLab - The window of the lab, at the tech lab.
+     * @param {() => void} options.onOpenCompany - The window of the company, at the headquarters.
+     * @param {() => void} options.onOpenPolitics - The politics window, at the town hall.
      * @param {(method: string, url: string, body?: Object) => Promise} options.onAction
      */
-    constructor(element, {onUpgrade, onDemolish, onClose, onOpenLine, onNewLine, onOpenLab, onAction}) {
+    constructor(
+        element,
+        {onUpgrade, onDemolish, onClose, onOpenLine, onNewLine, onOpenLab, onOpenCompany, onOpenPolitics, onAction},
+    ) {
         this.element = element;
-        this.onOpenLab = onOpenLab;
+        // the windows that belong to a building
+        this.windows = {
+            tech_lab: {label: "lab.open", open: onOpenLab},
+            headquarters: {label: "company.open", open: onOpenCompany},
+            town_hall: {label: "politics.open", open: onOpenPolitics},
+        };
         this.onDemolish = onDemolish;
         this.onOpenLine = onOpenLine;
         this.onNewLine = onNewLine;
@@ -102,10 +114,11 @@ export class ObjectPanel {
         this.object = object;
         this.city = city;
         if (object == null) {
-            this.element.classList.add("hidden");
+            SidePanel.close(this.element);
             return;
         }
-        this.element.classList.remove("hidden");
+        // it is shown again on every update, the others only close when it opens
+        if (this.element.classList.contains("hidden")) SidePanel.open(this.element);
 
         const building = BUILDINGS[object.type];
         this.element.querySelector("img.icon").src = `/img/icons/${object.type}.png`;
@@ -137,9 +150,10 @@ export class ObjectPanel {
         if (building.station != null) sections.append(...this.stationSections(object));
         if (DEPOTS[object.type] != null) sections.append(this.depotSection(object));
         if (isHotel(object.type)) sections.append(this.roomSection(object), this.ratingSection(object));
-        if (object.type === "tech_lab") {
+        const linked = this.windows[object.type];
+        if (linked != null) {
             const box = el("div", ["section"]);
-            box.appendChild(button(t("lab.open"), ["outlined"], () => this.onOpenLab()));
+            box.appendChild(button(t(linked.label), ["outlined"], () => linked.open()));
             sections.append(box);
         }
         if (isGridPart(object.type)) sections.append(this.gridSection(object));

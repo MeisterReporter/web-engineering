@@ -2,8 +2,8 @@ import {CSSComponent} from "./base.js";
 
 /**
  * Panel that can be opened and closed. Buttons with the class `panel-toggle` and a `for` attribute
- * open it, the `.close` button inside closes it. Panels with the same `group` attribute close each other.
- * Opening dispatches a `panel-open` event on the panel, so the content can be loaded then.
+ * open it, the `.close` button inside closes it. Only one panel is open at a time, opening one closes
+ * the others. Opening dispatches a `panel-open` event on the panel, so the content can be loaded then.
  */
 export class SidePanel extends CSSComponent {
     constructor() {
@@ -31,17 +31,14 @@ export class SidePanel extends CSSComponent {
     }
 
     /**
-     * Opens the panel and closes the other panels of its group.
+     * Opens the panel and closes all others.
      *
      * @param {HTMLElement} panel
      */
     static open(panel) {
-        const group = panel.attributes.getNamedItem("group")?.value ?? null;
-        if (group != null) {
-            document.querySelectorAll(`.side-panel[group="${group}"]`).forEach((other) => {
-                if (other !== panel) SidePanel.close(other);
-            });
-        }
+        document.querySelectorAll(".side-panel").forEach((other) => {
+            if (other !== panel) SidePanel.close(other);
+        });
         panel.classList.remove("hidden");
         panel.dispatchEvent(new CustomEvent("panel-open"));
     }

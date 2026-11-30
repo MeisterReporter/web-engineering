@@ -145,7 +145,13 @@ const LATER = [
     {
         key: "lab",
         when: (s) => count(s, "tech_lab") > 0,
-        steps: [{character: "ada", target: "#fleet-button"}, {character: "ada"}],
+        steps: [{character: "ada"}, {character: "ada"}],
+    },
+    {
+        // the policy is at the headquarters, worth knowing once there are a few people
+        key: "company",
+        when: (s) => (s.city.staff?.length ?? 0) >= 4,
+        steps: [{character: "kalle"}],
     },
     {
         key: "hotel",
@@ -155,7 +161,7 @@ const LATER = [
     {
         key: "politics",
         when: (s) => s.opened.has("politics") || (s.city.rates.public?.opinion ?? 0.5) < 0.4,
-        steps: [{character: "moneta", target: "#politics-button"}, {character: "rita"}],
+        steps: [{character: "moneta"}, {character: "rita"}],
     },
     {
         // shown when the tenders are opened the first time

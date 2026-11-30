@@ -72,7 +72,9 @@
         "footpath": "Fußweg",
         "tech_lab": "Techno\u00adlogie\u00adlabor",
         "hotel_budget": "Hostel",
-        "hotel_luxury": "Luxus\u00adhotel"
+        "hotel_luxury": "Luxus\u00adhotel",
+        "headquarters": "Firmen\u00adzentrale",
+        "town_hall": "Rathaus"
     },
     "tools": {
         "inspect": "Info",
@@ -130,7 +132,8 @@
         "capacity": "Kapazität {category} {min}",
         "building": "{count}x {building}",
         "buildingLevel": "{count}x {building} (Level {level})",
-        "year": "Jahr {min}"
+        "year": "Jahr {min}",
+        "single": "Nur einmal in der Stadt"
     },
     "errors": {
         "unauthorized": "Bitte melde dich an.",
@@ -355,7 +358,6 @@
         "lines": "Linien",
         "market": "Fahrzeugmarkt",
         "tenders": "Ausschreibungen",
-        "company": "Unternehmen",
         "lineName": "Linie {number} ({type})",
         "vehicleCount": "{count} Fz.",
         "pickLine": "Wähle links eine Linie oder lege eine neue an.",
@@ -521,7 +523,6 @@
         "bodyHint": "Dieser Antrieb hat eine eigene Bauform, nur die Länge kannst du über die Wagen festlegen.",
         "allVehicles": "Alle Fahrzeuge ansehen",
         "buyForLine": "Fahrzeuge für",
-        "lab": "Labor",
         "ownProduction": "Eigene Produktion, {count} gebaut"
     },
     "drives": {
@@ -828,7 +829,9 @@
         "footpath": "Ein Weg nur für Fußgänger. Häuser, Läden, Attraktionen und Stationen brauchen eine Straße oder einen Fußweg, der zu einer Straße führt. Mit gedrückter Maustaste ziehen.",
         "tech_lab": "Hier forscht deine Firma an neuer Technik und entwirft eigene Fahrzeuge. Jede Stufe lässt eine Forschung mehr gleichzeitig laufen und forscht schneller.",
         "hotel_budget": "Günstige Betten für Rucksacktouristen: Schlafsaal, Einzel- und Doppelzimmer. Jede Stufe wird etwas schöner.",
-        "hotel_luxury": "Für Gäste mit viel Geld: Doppelzimmer, Junior-Suiten und Suiten. Sie erwarten sauberes, freundliches Personal und hassen Abgase."
+        "hotel_luxury": "Für Gäste mit viel Geld: Doppelzimmer, Junior-Suiten und Suiten. Sie erwarten sauberes, freundliches Personal und hassen Abgase.",
+        "headquarters": "Der Sitz deiner Firma. Hier legst du Löhne, Verbote und Sicherheit fest und gibst der Firma Namen und Logo. Eine Firma hat nur eine Zentrale.",
+        "town_hall": "Hier tagt der Stadtrat. Wer die Politiker für sich gewinnt, setzt Gesetze durch. Die Stadt hat nur ein Rathaus."
     },
     "station": {
         "departures": "Abfahrten",
@@ -988,15 +991,18 @@
             "1": "Fahrzeuge im Depot kosten nur einen Teil des Unterhalts. Du kannst sie später wieder auf eine Linie schicken, ohne neue zu kaufen."
         },
         "lab": {
-            "1": "Ein eigenes Labor! Im Firmenfenster unter Labor forschst du an neuen Teilen.",
+            "1": "Ein eigenes Labor! Klick es an und öffne das Labor, dort forschst du an neuen Teilen.",
             "2": "Im Konstruktionsbüro baust du daraus eigene Fahrzeuge: Räder, Motor, Türen und Sitze an die richtige Stelle, dann fährt es. Du kannst sie sogar an andere Firmen verkaufen."
         },
         "hotel": {
             "1": "Ein Hotel! Klick es an, dort stellst du die Zimmerpreise ein. Die Gäste bewerten Freundlichkeit, Sauberkeit und Preis, dafür brauchst du Rezeption und Reinigung im Personal."
         },
         "politics": {
-            "1": "Gustav Moneta. Im Stadtrat sitzen fünf Leute, die man für sich gewinnen kann: mit Spenden, Geschenken oder Versprechen. Mit der Mehrheit setzt du Gesetze durch.",
+            "1": "Gustav Moneta. Im Rathaus sitzen fünf Leute, die man für sich gewinnen kann: mit Spenden, Geschenken oder Versprechen. Bau ein Rathaus und klick es an, mit der Mehrheit setzt du Gesetze durch.",
             "2": "Rita hier. Aber Vorsicht: Wenn ich davon erfahre, schreibe ich darüber!"
+        },
+        "company": {
+            "1": "Mit einer Firmenzentrale bestimmst du Löhne, Verbote und Sicherheit für deine Leute. Dort bekommt die Firma auch ihren Namen und ihr Logo."
         }
     },
     "grid": {
@@ -1381,11 +1387,18 @@
                 "name": "Lohnzuschuss",
                 "info": "Die Stadt übernimmt 10 % der Kosten."
             }
-        }
+        },
+        "open": "Zum Stadtrat"
     },
     "quests": {
         "title": "Aufgaben",
         "hint": "Aufgaben aus Ereignissen und Versprechen an Politiker. Erfüllt bringen sie Geld oder Ansehen, verpasst kosten sie.",
         "none": "Gerade keine offenen Aufgaben."
+    },
+    "company": {
+        "open": "Firmenzentrale öffnen"
+    },
+    "compete": {
+        "title": "Wettkampf"
     }
 }

@@ -256,6 +256,19 @@ export const BUILDINGS = {
         powerUse: 0.5,
         variants: 3,
     },
+    // the politicians of the city meet here
+    town_hall: {
+        category: "city",
+        size: [2, 2],
+        cost: 6000,
+        upkeep: 3,
+        capacity: 40,
+        fun: 0.1,
+        health: 120,
+        maxLevel: 1,
+        powerUse: 1,
+        single: true,
+    },
     house_small: {
         category: "city",
         size: [1, 1],
@@ -610,6 +623,19 @@ export const BUILDINGS = {
         powerUse: 3,
         // every level runs one more research at the same time
         unlock: [{type: "level", min: 3}],
+    },
+    // the company policy, the name and the logo are made here
+    headquarters: {
+        category: "infrastructure",
+        size: [2, 2],
+        cost: 2500,
+        upkeep: 2,
+        capacity: 0,
+        fun: 0,
+        health: 80,
+        maxLevel: 1,
+        powerUse: 1,
+        single: true,
     },
     bus_depot: {
         category: "infrastructure",

@@ -16,11 +16,9 @@ import {api} from "../api.js";
 import {formatNumber, t} from "../i18n.js";
 import {SidePanel} from "../components/panels.js";
 import {holdToConfirm} from "../components/holdbutton.js";
-import {drawLogo} from "./vehiclemodel.js";
 import {efficiencyItem, TenderEditor} from "./tendereditor.js";
 import {classicTimetable, networkPlan, routeStrip, timetableEditor} from "./lineplans.js";
 import {routeColorVar, stationNames} from "./network.js";
-import {LabView} from "./labview.js";
 import {unitCost} from "@shared/research.js";
 
 function el(tag, classes = [], text = null) {
@@ -54,8 +52,8 @@ function numberInput(value, min, max, step = 1) {
 }
 
 /**
- * Window of the transport company: lines with timetable, prices and vehicles, the vehicle market,
- * tenders and the company with its logo.
+ * Window of the transport company: lines with timetable, prices and vehicles, the network plan, the
+ * vehicle market and tenders.
  */
 export class FleetWindow {
     selectedLine = null;
@@ -70,20 +68,13 @@ export class FleetWindow {
      * @param {(method: string, url: string, body?: Object) => Promise} options.onAction - City actions.
      * @param {(type: string) => void} options.onNewLine
      * @param {(line: Object) => void} options.onEditStops - The stops are chosen again on the map.
-     * @param {(user: Object) => void} options.onUser - Called after company or logo changed.
      * @param {(message: string, type?: string) => void} options.toast
      */
-    constructor(element, {preview, onAction, onNewLine, onEditStops, onUser, onDesign, toast}) {
+    constructor(element, {preview, onAction, onNewLine, onEditStops, toast}) {
         this.element = element;
-        this.labView = new LabView(element.querySelector("#fleet-lab"), {
-            onAction,
-            onDesign,
-            onMarket: () => this.open("market"),
-        });
         this.preview = preview;
         this.onAction = onAction;
         this.onEditStops = onEditStops;
-        this.onUser = onUser;
         this.toast = toast;
 
         element.querySelectorAll(".new-line button").forEach((b) => {
@@ -92,11 +83,10 @@ export class FleetWindow {
         element.addEventListener("panel-open", () => this.load());
 
         this.createTenderEditor();
-        this.createCompany();
     }
 
     /**
-     * Opens the window on a tab: lines, network, market, tenders or company.
+     * Opens the window on a tab: lines, network, market or tenders.
      */
     open(tab = "lines") {
         SidePanel.open(this.element);
@@ -203,8 +193,6 @@ export class FleetWindow {
         this.renderNetwork();
         this.renderMarket();
         this.renderTenders();
-        this.renderCompany();
-        this.labView.render(this.city);
     }
 
     // ---------------------------------------------------------------- lines
@@ -716,49 +704,5 @@ export class FleetWindow {
             }
             list.appendChild(item);
         }
-    }
-
-    // ---------------------------------------------------------------- company
-
-    createCompany() {
-        const form = this.element.querySelector("form[name=company]");
-        form.addEventListener("submit", async (e) => {
-            e.preventDefault();
-            await this.saveUser({company: form.querySelector("input[name=company]").value});
-        });
-        const editor = this.element.querySelector(".pixel-editor");
-        this.element.querySelector(".save-logo").addEventListener("click", () => this.saveUser({logo: editor.pixels}));
-        this.element.querySelector(".clear-logo").addEventListener("click", () => editor.setPixels?.(null));
-        editor.addEventListener("change", () => this.drawLogoPreview(editor.pixels));
-    }
-
-    async saveUser(changes) {
-        try {
-            await api("PATCH", "/me", changes);
-            const user = await api("GET", "/me");
-            this.onUser(user);
-            this.toast(t("fleet.saved"), "success");
-        } catch (e) {
-            this.toast(t(`errors.${e.code ?? "server_error"}`), "error");
-        }
-    }
-
-    drawLogoPreview(logo) {
-        const bus = this.designs.find((d) => d.type === "bus");
-        if (bus == null) return;
-        const image = this.element.querySelector(".logo-preview");
-        image.src = this.preview.image({design: bus, cars: 1, colors: defaultColors(bus), show_logo: true}, logo);
-        drawLogo(this.element.querySelector(".logo-small"), logo);
-    }
-
-    renderCompany() {
-        const input = this.element.querySelector("input[name=company]");
-        if (document.activeElement !== input) input.value = this.user?.company ?? this.user?.username ?? "";
-        const editor = this.element.querySelector(".pixel-editor");
-        if (editor.setPixels != null && !this.companyLoaded) {
-            editor.setPixels(this.user?.logo ?? null);
-            this.companyLoaded = true;
-        }
-        this.drawLogoPreview(editor.pixels ?? this.user?.logo ?? null);
     }
 }

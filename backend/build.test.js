@@ -62,6 +62,17 @@ describe("build api", () => {
         expect(poor.body.error).toBe("not_enough_money");
     });
 
+    it("builds the headquarters only once", async () => {
+        const first = await agent
+            .post("/api/city/objects")
+            .send({type: "headquarters", ...freeSpot(city, 2, 2), rot: 0})
+            .expect(201);
+        const second = await agent
+            .post("/api/city/objects")
+            .send({type: "headquarters", ...freeSpot(first.body, 2, 2), rot: 0});
+        expect(second.body.error).toBe("locked");
+    });
+
     it("only builds on water as bridge", async () => {
         const occupancy = new Occupancy(city.objects);
         let water = null;

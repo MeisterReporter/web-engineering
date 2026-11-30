@@ -72,7 +72,9 @@
         "footpath": "Footpath",
         "tech_lab": "Tech lab",
         "hotel_budget": "Hostel",
-        "hotel_luxury": "Luxury hotel"
+        "hotel_luxury": "Luxury hotel",
+        "headquarters": "Head\u00adquarters",
+        "town_hall": "Town hall"
     },
     "tools": {
         "inspect": "Info",
@@ -130,7 +132,8 @@
         "capacity": "Capacity {category} {min}",
         "building": "{count}x {building}",
         "buildingLevel": "{count}x {building} (level {level})",
-        "year": "Year {min}"
+        "year": "Year {min}",
+        "single": "Only once in the city"
     },
     "errors": {
         "unauthorized": "Please log in.",
@@ -355,7 +358,6 @@
         "lines": "Lines",
         "market": "Vehicle market",
         "tenders": "Tenders",
-        "company": "Company",
         "lineName": "Line {number} ({type})",
         "vehicleCount": "{count} veh.",
         "pickLine": "Pick a line on the left or create a new one.",
@@ -521,7 +523,6 @@
         "bodyHint": "This drive has its own body, you only set the length with the cars.",
         "allVehicles": "Look at all vehicles",
         "buyForLine": "Vehicles for",
-        "lab": "Lab",
         "ownProduction": "Own production, {count} built"
     },
     "drives": {
@@ -828,7 +829,9 @@
         "footpath": "A path only for people on foot. Houses, shops, places to go and stations need a road or a footpath that leads to a road. Drag with the mouse button held.",
         "tech_lab": "Your company researches new technology here and designs its own vehicles. Every level runs one more research at the same time and researches faster.",
         "hotel_budget": "Cheap beds for backpackers: dorm, single and double rooms. Every level gets a bit nicer.",
-        "hotel_luxury": "For guests with lots of money: double rooms, junior suites and suites. They expect clean rooms and friendly staff and hate exhaust."
+        "hotel_luxury": "For guests with lots of money: double rooms, junior suites and suites. They expect clean rooms and friendly staff and hate exhaust.",
+        "headquarters": "The seat of your company. Here you set wages, bans and security and give the company its name and logo. A company has only one.",
+        "town_hall": "The city council meets here. Whoever wins the politicians over pushes laws through. The city has only one town hall."
     },
     "station": {
         "departures": "Departures",
@@ -988,15 +991,18 @@
             "1": "Vehicles in the depot only cost part of their upkeep. You can send them on a line again later without buying new ones."
         },
         "lab": {
-            "1": "An own lab! In the company window under Lab you research new parts.",
+            "1": "An own lab! Click it and open the lab, there you research new parts.",
             "2": "In the design office you build your own vehicles from them: wheels, engine, doors and seats in the right place and it drives. You can even sell them to other companies."
         },
         "hotel": {
             "1": "A hotel! Click it to set the room prices. Guests rate friendliness, cleanliness and price, for that you need reception and cleaning staff."
         },
         "politics": {
-            "1": "Gustav Moneta. Five people sit in the city council and can be won over: with donations, gifts or promises. With the majority you push laws through.",
+            "1": "Gustav Moneta. Five people sit in the town hall and can be won over: with donations, gifts or promises. Build a town hall and click it, with the majority you push laws through.",
             "2": "Rita here. But careful: if I find out, I'll write about it!"
+        },
+        "company": {
+            "1": "With headquarters you decide wages, bans and security for your people. There the company also gets its name and logo."
         }
     },
     "grid": {
@@ -1381,11 +1387,18 @@
                 "name": "Wage subsidy",
                 "info": "The city pays 10 % of the costs."
             }
-        }
+        },
+        "open": "To the city council"
     },
     "quests": {
         "title": "Tasks",
         "hint": "Tasks from events and promises to politicians. Done they bring money or reputation, missed they cost.",
         "none": "No open tasks right now."
+    },
+    "company": {
+        "open": "Open the headquarters"
+    },
+    "compete": {
+        "title": "Competition"
     }
 }
