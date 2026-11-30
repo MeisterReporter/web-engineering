@@ -68,6 +68,8 @@ const LONG_PRESS_MS = 600;
 const PRESS_SLOP = 8;
 // tools that the cancel button (and Esc) ends
 const CANCELLING = ["build", "move", "demolish"];
+// map views with their own button
+const VIEWS = ["access", "power"];
 
 class Game {
     city = null;
@@ -212,6 +214,11 @@ class Game {
         });
         document.getElementById("rotate-button").addEventListener("click", () => this.rotate());
         document.getElementById("cancel-button").addEventListener("click", () => this.cancel());
+        for (const view of VIEWS) {
+            document
+                .getElementById(`view-${view}`)
+                .addEventListener("click", () => this.setView(this.view === view ? null : view));
+        }
         // another window closed the one of the building, then it isn't selected any more
         document.getElementById("object-panel").addEventListener("panel-close", () => {
             if (this.selected != null) this.select(null);
@@ -529,6 +536,20 @@ class Game {
         if (this.tool.mode !== "build" && this.tool.object == null) return;
         this.tool.rot = (this.tool.rot + 1) % 4;
         this.updateFootprint();
+    }
+
+    /**
+     * Shows which buildings have a way to them or power, a second click on the button goes back.
+     *
+     * @param {"access"|"power"|null} view
+     */
+    setView(view) {
+        this.view = view;
+        this.cityView.setView(view);
+        for (const name of VIEWS) {
+            document.getElementById(`view-${name}`).classList.toggle("active", view === name);
+        }
+        if (view != null) this.toast(t(`views.${view}Hint`));
     }
 
     /** Stops building or moving and lets go of the selected building, like Esc. */

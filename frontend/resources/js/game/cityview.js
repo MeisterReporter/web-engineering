@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import {BUILDINGS} from "@shared/balancing.js";
 import {objectSize, Occupancy} from "@shared/grid.js";
-import {needsAccess} from "@shared/access.js";
-import {isGridPart} from "@shared/powergrid.js";
+import {accessibleBuildings, needsAccess} from "@shared/access.js";
+import {isGridPart, PowerGrid} from "@shared/powergrid.js";
 import {curveGeometry, isCurve} from "@shared/tracks.js";
 import {themeColor} from "./theme.js";
 
@@ -23,6 +23,14 @@ const PULSE_SPEED = 4;
 // the preview of a building before it is built
 const GHOST_OPACITY = 0.6;
 const GHOST_RED = new THREE.Color(1, 0.25, 0.2);
+// the signs that float above buildings without power or without a way to them
+const SIGN_SIZE = 0.7;
+const SIGN_LIFT = 0.45;
+const SIGN_BOB = 0.08;
+// the map views color the buildings: fine, a problem, part of the power grid, nothing to do with it
+const VIEW_COLORS = {ok: "--color-win", bad: "--color-lose", grid: "--color-bus", dim: "--color-mute"};
+// in the power view the cables are drawn wider, above roads and rails
+const VIEW_CABLE_WIDTH = 0.16;
 // where the wires hang on the cross arms of a mast (x across, height), see power_line in the models
 const MAST_ARMS = [
     [-0.32, 0.99],
@@ -125,7 +133,10 @@ export class CityView {
     meshes = new Map();
     rotors = [];
     highlights = new THREE.Group();
+    signs = new THREE.Group();
     pulse = 0;
+    time = 0;
+    view = null;
 
     /**
      * @param {import("./terrain.js").Terrain} terrain
@@ -134,7 +145,7 @@ export class CityView {
     constructor(terrain, model) {
         this.terrain = terrain;
         this.model = model;
-        this.group.add(this.highlights);
+        this.group.add(this.highlights, this.signs);
     }
 
     /**
@@ -158,6 +169,147 @@ export class CityView {
         }
         this.wires = this.createWires(objects);
         this.group.add(this.wires);
+        this.objects = objects;
+        this.grid = new PowerGrid(objects);
+        this.access = accessibleBuildings(objects);
+        this.updateSigns();
+        this.applyView();
+    }
+
+    /** Signs float above the buildings that need power and have none, or that nobody can walk to. */
+    updateSigns() {
+        this.signs.clear();
+        for (const object of this.objects) {
+            const kinds = [];
+            if (!this.grid.supplied(object)) kinds.push("no_power");
+            if (needsAccess(object.type) && !this.access.has(object)) kinds.push("no_access");
+            if (kinds.length === 0) continue;
+            const mesh = this.meshes.get(object.id);
+            mesh.updateMatrixWorld(true);
+            const top = new THREE.Box3().setFromObject(mesh).max.y;
+            kinds.forEach((kind, index) => {
+                const sign = new THREE.Sprite(this.signMaterial(kind));
+                sign.scale.set(SIGN_SIZE, SIGN_SIZE, 1);
+                const x = mesh.position.x + (index - (kinds.length - 1) / 2) * SIGN_SIZE;
+                sign.position.set(x, top + SIGN_LIFT, mesh.position.z);
+                sign.userData = {kind, y: top + SIGN_LIFT, phase: object.x + object.y};
+                sign.renderOrder = 4;
+                this.signs.add(sign);
+            });
+        }
+    }
+
+    signMaterial(kind) {
+        this.signMaterials ??= {};
+        if (this.signMaterials[kind] == null) {
+            const texture = new THREE.TextureLoader().load(`/img/icons/${kind}.png`);
+            texture.magFilter = THREE.NearestFilter;
+            texture.minFilter = THREE.NearestFilter;
+            texture.colorSpace = THREE.SRGBColorSpace;
+            // always seen, also behind a higher building
+            this.signMaterials[kind] = new THREE.SpriteMaterial({map: texture, depthTest: false});
+        }
+        return this.signMaterials[kind];
+    }
+
+    /**
+     * Map views. "access": the buildings that need a way are green or red, "power": the buildings that need
+     * power are green or red, the grid is yellow (red where it isn't connected) with all cables, also under
+     * roads, and the reach of the substations. Everything else is grey. null shows the city as it is.
+     *
+     * @param {"access"|"power"|null} view
+     */
+    setView(view) {
+        this.view = view;
+        this.applyView();
+    }
+
+    applyView() {
+        for (const mesh of this.meshes.values()) {
+            mesh.traverse((child) => {
+                if (child.userData.material == null) return;
+                child.material = child.userData.material;
+                delete child.userData.material;
+            });
+        }
+        // a view only shows its own signs
+        const kind = {power: "no_power", access: "no_access"}[this.view];
+        for (const sign of this.signs.children) sign.visible = kind == null || sign.userData.kind === kind;
+        if (this.viewExtras != null) {
+            this.group.remove(this.viewExtras);
+            this.viewExtras.traverse((child) => child.geometry?.dispose());
+            this.viewExtras = null;
+        }
+        if (this.view == null || this.objects == null) return;
+        this.viewMaterials ??= Object.fromEntries(
+            Object.entries(VIEW_COLORS).map(([look, color]) => [
+                look,
+                new THREE.MeshLambertMaterial({color: themeColor(color)}),
+            ]),
+        );
+        for (const object of this.objects) {
+            const look = this.viewLook(object);
+            if (look == null) continue;
+            this.meshes.get(object.id).traverse((child) => {
+                if (!child.isMesh) return;
+                child.userData.material = child.material;
+                child.material = this.viewMaterials[look];
+            });
+        }
+        if (this.view === "power") {
+            this.viewExtras = this.powerExtras();
+            this.group.add(this.viewExtras);
+        }
+    }
+
+    /** The color of a building in the view, null keeps its own look. */
+    viewLook(object) {
+        const building = BUILDINGS[object.type];
+        if (this.view === "access") {
+            // the ways keep their look, they are what this view is about
+            if (building.track === "road" || building.track === "footpath") return null;
+            if (!needsAccess(object.type)) return "dim";
+            return this.access.has(object) ? "ok" : "bad";
+        }
+        if (isGridPart(object.type)) return this.grid.connected(object) ? "grid" : "bad";
+        if (!(building.powerUse > 0)) return "dim";
+        return this.grid.supplied(object) ? "ok" : "bad";
+    }
+
+    /** All cables of the power view, also the ones under roads, and how far the substations reach. */
+    powerExtras() {
+        const extras = new THREE.Group();
+        this.viewCableMaterial ??= new THREE.MeshBasicMaterial({color: themeColor("--color-bus"), depthTest: false});
+        for (const object of this.objects) {
+            if (BUILDINGS[object.type].wire !== "cable") continue;
+            const y = this.terrain.heightAt(object.x + 0.5, object.y + 0.5) + 0.05;
+            for (const n of AROUND) {
+                if (!this.gridAt(object.x + n.x, object.y + n.y)) continue;
+                const length = Math.hypot(n.x, n.y) * 0.5;
+                const strip = new THREE.Mesh(
+                    new THREE.BoxGeometry(VIEW_CABLE_WIDTH, 0.02, length),
+                    this.viewCableMaterial,
+                );
+                strip.position.set(object.x + 0.5 + n.x * 0.25, y, object.y + 0.5 + n.y * 0.25);
+                strip.rotation.y = Math.atan2(n.x, n.y);
+                strip.renderOrder = 3;
+                extras.add(strip);
+            }
+        }
+        this.viewRailMaterial ??= new THREE.LineBasicMaterial({color: themeColor("--color-train")});
+        for (const [feeders, material] of [
+            [this.grid.feeders, this.reachMaterial()],
+            [this.grid.railFeeders, this.viewRailMaterial],
+        ]) {
+            for (const feeder of feeders) {
+                const ring = new THREE.Line(
+                    new THREE.BufferGeometry().setFromPoints(this.ringPoints(feeder.at.x, feeder.at.y, feeder.radius)),
+                    material,
+                );
+                extras.add(ring);
+            }
+        }
+        return extras;
     }
 
     /** Whether something of the power grid is on the cell or in its ground. */
@@ -385,6 +537,10 @@ export class CityView {
             this.pulse += dt * PULSE_SPEED;
             this.candidateMaterial.opacity = 0.55 + 0.45 * Math.sin(this.pulse);
         }
+        this.time += dt;
+        for (const sign of this.signs.children) {
+            sign.position.y = sign.userData.y + Math.sin(this.time * 2 + sign.userData.phase) * SIGN_BOB;
+        }
     }
 
     /**
@@ -402,17 +558,27 @@ export class CityView {
             this.reachRing = null;
         }
         if (reach == null) return;
+        const points = this.ringPoints(reach.x, reach.y, reach.radius);
+        this.reachRing = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), this.reachMaterial());
+        this.group.add(this.reachRing);
+    }
+
+    /** A circle on the ground, it follows the hills. */
+    ringPoints(cx, cy, radius) {
         const points = [];
         const steps = 64;
         for (let i = 0; i <= steps; i++) {
             const angle = (i / steps) * Math.PI * 2;
-            const x = reach.x + Math.cos(angle) * reach.radius;
-            const z = reach.y + Math.sin(angle) * reach.radius;
+            const x = cx + Math.cos(angle) * radius;
+            const z = cy + Math.sin(angle) * radius;
             points.push(new THREE.Vector3(x, this.terrain.heightAt(x, z) + 0.15, z));
         }
-        this.reachMaterial ??= new THREE.LineBasicMaterial({color: themeColor("--color-bus")});
-        this.reachRing = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), this.reachMaterial);
-        this.group.add(this.reachRing);
+        return points;
+    }
+
+    reachMaterial() {
+        this.reachLine ??= new THREE.LineBasicMaterial({color: themeColor("--color-bus")});
+        return this.reachLine;
     }
 
     /**
