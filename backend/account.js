@@ -6,6 +6,8 @@ import {LOGO_COLORS, LOGO_SIZE} from "../shared/balancing.js";
 const LANGUAGES = ["de", "en"];
 const COMPANY = /^[\p{L}\p{N} .,&'-]{2,32}$/u;
 const LOGO = new RegExp(`^[.0-9a-${(LOGO_COLORS - 1).toString(16)}]{${LOGO_SIZE * LOGO_SIZE}}$`);
+const TUTORIAL = /^[a-z_:]{1,40}$/;
+const MAX_TUTORIALS = 200;
 
 /**
  * Routes for the own account: read, change language/password and delete.
@@ -23,6 +25,7 @@ export function accountRoutes({db}) {
             rating: user.rating,
             company: user.company,
             logo: user.logo,
+            tutorials: JSON.parse(user.tutorials ?? "[]"),
         });
     });
 
@@ -59,7 +62,17 @@ export function accountRoutes({db}) {
     });
 
     router.patch("/", async (request, response) => {
-        const {language, oldPassword, newPassword, company, logo} = request.body ?? {};
+        const {language, oldPassword, newPassword, company, logo, tutorialSeen} = request.body ?? {};
+        if (tutorialSeen !== undefined) {
+            if (typeof tutorialSeen !== "string" || !TUTORIAL.test(tutorialSeen)) {
+                response.status(400).json({error: "invalid_request"});
+                return;
+            }
+            const seen = new Set(JSON.parse(request.user.tutorials ?? "[]"));
+            seen.add(tutorialSeen);
+            const list = [...seen].slice(-MAX_TUTORIALS);
+            db.prepare("UPDATE users SET tutorials = ? WHERE id = ?").run(JSON.stringify(list), request.user.id);
+        }
         if (company !== undefined) {
             if (typeof company !== "string" || !COMPANY.test(company.trim())) {
                 response.status(400).json({error: "invalid_company"});

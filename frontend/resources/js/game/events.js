@@ -2,6 +2,7 @@ import {DRIVES, EVENTS} from "@shared/balancing.js";
 import {cityFacts} from "@shared/events.js";
 import {api} from "../api.js";
 import {formatNumber, t} from "../i18n.js";
+import {portraitSrc} from "./dialog.js";
 
 const MINUTE = 60 * 1000;
 const HISTORY_SIZE = 10;
@@ -20,6 +21,24 @@ const ICONS = {
     heatwave: "satisfaction",
     competitor_strike: "commuter",
     tech: "upgrade",
+};
+// who tells about an event
+const SPEAKERS = {
+    riot: "rita",
+    noise_protest: "rita",
+    price_protest: "rita",
+    clean_mandate: "mayor",
+    ev_subsidy: "ada",
+    carbon_tax: "mayor",
+    investor: "moneta",
+    growth_investor: "moneta",
+    state_visit: "mayor",
+    city_festival: "mayor",
+    railway_day: "kalle",
+    oil_crisis: "ada",
+    heatwave: "rita",
+    competitor_strike: "kalle",
+    tech: "ada",
 };
 // a higher value of these is bad for the player
 const COSTS = ["upkeep", "energy", "vehiclePrice"];
@@ -143,7 +162,10 @@ export class EventsView {
     show(event) {
         this.shown = event;
         const {title, text} = eventTexts(event);
-        this.popup.querySelector(".event-icon").src = `/img/icons/${ICONS[event.kind] ?? "events"}.png`;
+        const speaker = SPEAKERS[event.kind];
+        this.popup.querySelector(".event-icon").src =
+            speaker != null ? portraitSrc(speaker, "talk") : `/img/icons/${ICONS[event.kind] ?? "events"}.png`;
+        this.popup.querySelector(".event-speaker").textContent = speaker != null ? t(`characters.${speaker}`) : "";
         this.popup.querySelector(".event-title").textContent = title;
         this.popup.querySelector(".event-text").textContent = text;
         const effects = this.popup.querySelector(".event-effects");

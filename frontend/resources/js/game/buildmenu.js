@@ -62,6 +62,8 @@ export class BuildMenu {
         const button = document.createElement("button");
         button.classList.add("build-item");
         button.type = "button";
+        // the tutorial points at the buttons
+        button.dataset.type = type;
 
         const icon = document.createElement("img");
         icon.src = `/img/icons/${type}.png`;

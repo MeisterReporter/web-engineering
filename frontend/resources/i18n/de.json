@@ -763,5 +763,57 @@
         "store": "Einlagern",
         "inDepot": "Im Depot ({count})",
         "takeOut": "Auf diese Linie"
+    },
+    "characters": {
+        "mayor": "Bürgermeisterin Hilde Kranz",
+        "kalle": "Kalle Kurbel, Betriebsleiter",
+        "ada": "Dr. Ada Volt, Ingenieurin",
+        "rita": "Rita Rasant, Reporterin",
+        "moneta": "Gustav Moneta, Investor"
+    },
+    "tutorial": {
+        "next": "Weiter",
+        "skip": "Überspringen",
+        "waiting": "Mach das im Spiel, dann geht es weiter.",
+        "welcome": {
+            "1": "Willkommen in unserer Stadt! Ich bin Hilde Kranz, die Bürgermeisterin. Die Leute hier brauchen Busse und Bahnen, und du sollst sie ihnen bringen.",
+            "2": "Hier oben siehst du dein Geld, wie zufrieden die Fahrgäste sind und wie viel Strom die Stadt braucht. Gebäude bringen Geld, Linien auch, wenn genug Leute mitfahren.",
+            "3": "Moin, Kalle hier, ich kümmere mich um den Betrieb. Bau zuerst zwei Bushaltestellen an eine Straße. Tipp: Straßen ziehst du mit gedrückter Maustaste.",
+            "4": "Busse brauchen ein Zuhause. Bau unter Versorgung ein Busdepot, am besten direkt an eine Straße.",
+            "5": "Jetzt eine Linie! Öffne den Verkehrsbetrieb und klick unter Neue Linie auf den Bus. Die Haltestellen wählst du dann auf der Karte, sie sind umrandet.",
+            "6": "Eine Linie ohne Bus fährt nicht. Kauf für deine Linie einen Bus.",
+            "7": "Im Fahrplan legst du fest, wie oft die Linie fährt, jeder Balken ist eine Stunde. Morgens und nachmittags wollen die meisten mit, nachts kaum jemand. Leer herumfahren kostet nur Geld.",
+            "8": "Sehr gut! Mit der Zeit kommen neue Gebäude und neue Technik dazu, wir sagen dir dann Bescheid. Viel Erfolg!"
+        },
+        "events": {
+            "1": "Rita Rasant vom Stadtanzeiger! In der Stadt passiert immer etwas: Proteste, Feste, Investoren. Hier findest du alles, was gerade läuft, und die Aufgaben, die du dafür lösen kannst."
+        },
+        "network": {
+            "1": "Zwei Linien, nicht schlecht! Im Verkehrsbetrieb unter Netzplan siehst du jetzt alle Linien auf einem Plan und alle Fahrpläne zum Aushängen.",
+            "2": "Klick mal eine Haltestelle an: Die Abfahrtstafel zeigt, wann der nächste Bus kommt und wie viele Leute warten."
+        },
+        "energy": {
+            "1": "Dr. Ada Volt, Energie. Elektrofahrzeuge und Gebäude brauchen Strom. Hier siehst du, wie viel gebraucht wird und wie viel sicher da ist.",
+            "2": "Wind und Sonne sind sauber, aber nicht immer da. Mit Speichern wird mehr davon nutzbar. Das Kohlekraftwerk ist verlässlich, verpestet aber die Luft."
+        },
+        "fuel": {
+            "1": "Diesel, Kerosin und Kohle werden knapp: Die öffentliche Tankstelle schafft nur ein paar Fahrzeuge. Bau ein Tanklager, sonst bleiben Fahrzeuge stehen."
+        },
+        "depot": {
+            "1": "Ein Fahrzeug steht im Depot. Dort kostet es weniger, und du kannst es jederzeit auf eine andere Linie setzen, im Depot selbst oder bei der Linie."
+        },
+        "satisfaction": {
+            "1": "Die Fahrgäste meckern! Laute und schmutzige Fahrzeuge, volle Busse und hohe Preise drücken die Laune.",
+            "2": "Zufriedene Fahrgäste fahren öfter mit. Elektrofahrzeuge, Klimaanlagen, ein fairer Preis und ein Kiosk an der Haltestelle helfen."
+        },
+        "year": {
+            "1": "Die Zeit vergeht: Jedes Jahr wird die Technik besser und Diesel teurer. Neue Antriebe und Fahrzeuge melde ich dir, sobald es sie gibt."
+        },
+        "tenders": {
+            "1": "Ausschreibungen! Hier baust du dein Wunschfahrzeug im Bauplan zusammen: Teile anklicken, Antrieb wählen, Werte einstellen.",
+            "2": "Die Hersteller antworten nach kurzer Zeit mit eigenen Entwürfen. Sparsame Fahrzeuge kosten mehr, sparen im Betrieb aber Geld."
+        },
+        "unlock": "Neu freigeschaltet: {building}. {info}",
+        "unlockMany": "Es gibt Neues zu bauen: {names}. Fahr mit der Maus über ein Gebäude im Baumenü, dann siehst du, was es kann."
     }
 }

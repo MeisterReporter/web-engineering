@@ -97,3 +97,16 @@ describe("company", () => {
         expect(me.logo).toBe(logo);
     });
 });
+
+describe("tutorials", () => {
+    it("remembers the tutorials a player has seen", async () => {
+        const {app, db} = createTestApp();
+        const agent = await loginAs(app, db, "anna");
+        expect((await agent.get("/api/me")).body.tutorials).toEqual([]);
+        await agent.patch("/api/me").send({tutorialSeen: "welcome"}).expect(200);
+        await agent.patch("/api/me").send({tutorialSeen: "unlock:train_station"}).expect(200);
+        await agent.patch("/api/me").send({tutorialSeen: "welcome"}).expect(200);
+        await agent.patch("/api/me").send({tutorialSeen: "<script>"}).expect(400);
+        expect((await agent.get("/api/me")).body.tutorials).toEqual(["welcome", "unlock:train_station"]);
+    });
+});

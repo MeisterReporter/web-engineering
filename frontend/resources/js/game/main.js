@@ -26,6 +26,8 @@ import {VehiclePreview} from "./vehiclepreview.js";
 import {drawLogo} from "./vehiclemodel.js";
 import {SidePanel} from "../components/panels.js";
 import {EventsView} from "./events.js";
+import {Dialog} from "./dialog.js";
+import {Tutorials} from "./tutorial.js";
 import {stationNames} from "./network.js";
 
 const TOAST_DURATION = 3000;
@@ -132,6 +134,15 @@ class Game {
         });
         document.getElementById("pvp-button").addEventListener("click", () => this.startTest("pvp"));
         document.getElementById("result-back").addEventListener("click", () => this.backToCity());
+        this.dialog = new Dialog(document.getElementById("dialog"));
+        this.tutorials = new Tutorials({
+            dialog: this.dialog,
+            state: () => ({city: this.city, user: this.user, stats: this.stats, paused: this.testMode?.active}),
+            onSeen: (key) => api("PATCH", "/me", {tutorialSeen: key}).catch(() => {}),
+        });
+        document
+            .querySelector("#fleet-window .tab[for=fleet-tenders]")
+            .addEventListener("click", () => this.tutorials.notify("tenders"));
         this.events = new EventsView({
             popup: document.getElementById("event-popup"),
             panel: document.getElementById("events-panel"),
@@ -219,6 +230,7 @@ class Game {
         Object.assign(this.city, {money, rates, year, founded, effects, events});
         this.events.update(this.city);
         this.updateHud();
+        this.tutorials.check();
     }
 
     async createCity(restart) {
@@ -266,6 +278,7 @@ class Game {
         this.fleetWindow.update(this.city, this.user);
         this.events.update(this.city, this.testMode?.active);
         this.buildMenu.update(this.stats, this.city.money);
+        this.tutorials.check();
         if (this.selected != null) {
             this.select(this.city.objects.find((o) => o.id === this.selected.id) ?? null);
         }

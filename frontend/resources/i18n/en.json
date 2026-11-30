@@ -763,5 +763,57 @@
         "store": "Store",
         "inDepot": "In the depot ({count})",
         "takeOut": "Put on this line"
+    },
+    "characters": {
+        "mayor": "Mayor Hilde Kranz",
+        "kalle": "Kalle Kurbel, operations manager",
+        "ada": "Dr. Ada Volt, engineer",
+        "rita": "Rita Rasant, reporter",
+        "moneta": "Gustav Moneta, investor"
+    },
+    "tutorial": {
+        "next": "Continue",
+        "skip": "Skip",
+        "waiting": "Do it in the game, then it goes on.",
+        "welcome": {
+            "1": "Welcome to our city! I'm Hilde Kranz, the mayor. The people here need buses and trains, and you are going to bring them.",
+            "2": "Up here you see your money, how satisfied the passengers are and how much power the city needs. Buildings bring money, lines too if enough people ride.",
+            "3": "Hi, Kalle here, I run the operations. First build two bus stops at a road. Tip: roads are drawn by holding the mouse button.",
+            "4": "Buses need a home. Build a bus depot under Supply, best right at a road.",
+            "5": "Now a line! Open the company and click the bus under New line. You pick the stops on the map, they are framed.",
+            "6": "A line without a bus doesn't run. Buy a bus for your line.",
+            "7": "In the timetable you set how often the line runs, every bar is one hour. In the morning and afternoon most people want to ride, at night hardly anyone. Driving around empty only costs money.",
+            "8": "Very good! Over time new buildings and new technology come along, we'll let you know. Good luck!"
+        },
+        "events": {
+            "1": "Rita Rasant from the City Gazette! There is always something going on: protests, festivals, investors. Here you find everything that is running and the tasks you can solve for it."
+        },
+        "network": {
+            "1": "Two lines, not bad! In the company under Network you now see all lines on one plan and all timetables for the stops.",
+            "2": "Click a stop: the departure board shows when the next bus comes and how many people are waiting."
+        },
+        "energy": {
+            "1": "Dr. Ada Volt, energy. Electric vehicles and buildings need power. Here you see how much is used and how much is there for sure.",
+            "2": "Wind and sun are clean, but not always there. Storage makes more of it usable. The coal plant is reliable, but pollutes the air."
+        },
+        "fuel": {
+            "1": "Diesel, kerosene and coal are getting short: the public filling station only manages a few vehicles. Build a fuel depot, otherwise vehicles stay where they are."
+        },
+        "depot": {
+            "1": "A vehicle is in the depot. There it costs less, and you can put it on another line any time, in the depot itself or at the line."
+        },
+        "satisfaction": {
+            "1": "The passengers are grumbling! Loud and dirty vehicles, full buses and high prices spoil the mood.",
+            "2": "Satisfied passengers ride more often. Electric vehicles, air condition, a fair price and a kiosk at the stop help."
+        },
+        "year": {
+            "1": "Time goes by: every year the technology gets better and diesel more expensive. I'll tell you about new drives and vehicles as soon as they exist."
+        },
+        "tenders": {
+            "1": "Tenders! Here you put your dream vehicle together in the blueprint: click parts, choose the drive, set the values.",
+            "2": "The manufacturers answer after a short while with their own designs. Economical vehicles cost more, but save money when running."
+        },
+        "unlock": "New: {building}. {info}",
+        "unlockMany": "There are new things to build: {names}. Move the mouse over a building in the build menu to see what it does."
     }
 }

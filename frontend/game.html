@@ -407,12 +407,28 @@
             <div class="event-card">
                 <div class="flex items-center gap-4">
                     <img class="event-icon" src="/img/icons/events.png" alt="" />
-                    <h2 class="event-title font-bold grow"></h2>
+                    <div class="grow">
+                        <h2 class="event-title font-bold"></h2>
+                        <small class="event-speaker text-mute"></small>
+                    </div>
                 </div>
                 <p class="event-text"></p>
                 <ul class="event-effects"></ul>
                 <div class="event-quest"></div>
                 <button class="rounded bus event-ok self-center"><span data-i18n="events.ok"></span></button>
+            </div>
+        </div>
+
+        <div id="dialog" class="hidden">
+            <img class="portrait" alt="" />
+            <div class="dialog-body">
+                <b class="speaker"></b>
+                <p class="speech"></p>
+                <p class="waiting text-mute hidden" data-i18n="tutorial.waiting"></p>
+                <div class="dialog-actions">
+                    <button class="outlined small skip" data-i18n="tutorial.skip"></button>
+                    <button class="rounded bus next"><span data-i18n="tutorial.next"></span></button>
+                </div>
             </div>
         </div>
 
