@@ -342,7 +342,11 @@
         "passwordChanged": "Passwort geändert.",
         "deleteAccount": "Account löschen",
         "deleteConfirm": "Dein Account und deine Stadt werden endgültig gelöscht. Gib zur Bestätigung dein Passwort ein.",
-        "delete": "Endgültig löschen"
+        "delete": "Endgültig löschen",
+        "sound": "Ton",
+        "music": "Musik",
+        "effects": "Effekte",
+        "surroundings": "Umgebung"
     },
     "mail": {
         "verifySubject": "ÖPNV Empire: E-Mail bestätigen",
@@ -1413,5 +1417,9 @@
         "power": "Strom anzeigen",
         "accessHint": "Grün: Die Leute kommen hin. Rot: Kein Weg dorthin, bau eine Straße oder einen Fußweg. Grau: Braucht keinen Weg.",
         "powerHint": "Grün: Hat Strom. Rot: Kein Strom oder nicht angeschlossen. Gelb: Das Stromnetz mit allen Kabeln, die Kreise zeigen, wie weit die Umspannwerke reichen."
+    },
+    "title": {
+        "play": "Spielen",
+        "soundHint": "Tippe oder klicke irgendwo für Ton"
     }
 }

@@ -342,7 +342,11 @@
         "passwordChanged": "Password changed.",
         "deleteAccount": "Delete account",
         "deleteConfirm": "Your account and your city will be deleted for good. Enter your password to confirm.",
-        "delete": "Delete for good"
+        "delete": "Delete for good",
+        "sound": "Sound",
+        "music": "Music",
+        "effects": "Effects",
+        "surroundings": "Surroundings"
     },
     "mail": {
         "verifySubject": "ÖPNV Empire: Confirm your email",
@@ -1413,5 +1417,9 @@
         "power": "Show power",
         "accessHint": "Green: people get there. Red: no way there, build a road or a footpath. Grey: needs no way.",
         "powerHint": "Green: has power. Red: no power or not connected. Yellow: the power grid with all cables, the circles show how far the substations reach."
+    },
+    "title": {
+        "play": "Play",
+        "soundHint": "Tap or click anywhere for sound"
     }
 }

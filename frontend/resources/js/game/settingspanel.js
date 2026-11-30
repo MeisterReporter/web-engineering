@@ -3,6 +3,7 @@ import {formatNumber, LANGUAGES, language, setLanguage, t} from "../i18n.js";
 import {showInfoLabel} from "../core.js";
 import {checkPassword} from "@shared/validation.js";
 import {SidePanel} from "../components/panels.js";
+import {sound} from "./sound.js";
 
 /**
  * Profile with stats, language, password change and account deletion.
@@ -33,6 +34,12 @@ export class SettingsPanel {
             button.textContent = t(`languages.${key}`);
             button.addEventListener("click", () => this.changeLanguage(key));
             languages.appendChild(button);
+        }
+
+        // music, effects and surroundings each have their own volume
+        for (const slider of element.querySelectorAll(".sound-settings input")) {
+            slider.value = String(sound.volumes[slider.dataset.channel]);
+            slider.addEventListener("input", () => sound.setVolume(slider.dataset.channel, Number(slider.value)));
         }
 
         document.forms["change-password"].addEventListener("submit", (e) => this.changePassword(e));

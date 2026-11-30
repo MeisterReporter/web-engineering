@@ -158,6 +158,27 @@
                 ></span>
             </h3>
             <div class="languages flex gap-2"></div>
+            <h3 class="font-bold" data-i18n="settings.sound"></h3>
+            <div class="sound-settings flex flex-col gap-2">
+                <label for="volume-music"
+                    ><span data-i18n="settings.music"></span
+                    ><input id="volume-music" type="range" min="0" max="1" step="0.05" data-channel="music"
+                /></label>
+                <label for="volume-effects"
+                    ><span data-i18n="settings.effects"></span
+                    ><input id="volume-effects" type="range" min="0" max="1" step="0.05" data-channel="effects"
+                /></label>
+                <label for="volume-surroundings"
+                    ><span data-i18n="settings.surroundings"></span
+                    ><input
+                        id="volume-surroundings"
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.05"
+                        data-channel="surroundings"
+                /></label>
+            </div>
             <h3 class="font-bold" data-i18n="settings.changePassword"></h3>
             <form name="change-password" class="flex flex-col" novalidate>
                 <label for="old-password" data-i18n="settings.oldPassword"></label>

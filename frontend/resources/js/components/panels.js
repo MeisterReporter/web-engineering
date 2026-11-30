@@ -40,13 +40,13 @@ export class SidePanel extends CSSComponent {
             if (other !== panel) SidePanel.close(other);
         });
         panel.classList.remove("hidden");
-        panel.dispatchEvent(new CustomEvent("panel-open"));
+        panel.dispatchEvent(new CustomEvent("panel-open", {bubbles: true}));
     }
 
     static close(panel) {
         if (panel.classList.contains("hidden")) return;
         panel.classList.add("hidden");
-        panel.dispatchEvent(new CustomEvent("panel-close"));
+        panel.dispatchEvent(new CustomEvent("panel-close", {bubbles: true}));
     }
 
     static toggle(panel) {

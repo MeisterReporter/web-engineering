@@ -3,6 +3,7 @@ import {cityFacts} from "@shared/events.js";
 import {api} from "../api.js";
 import {formatNumber, language, t} from "../i18n.js";
 import {portraitSrc} from "./dialog.js";
+import {sound} from "./sound.js";
 
 const MINUTE = 60 * 1000;
 const HISTORY_SIZE = 10;
@@ -209,6 +210,14 @@ export class EventsView {
         quest.replaceChildren(...this.questItems(event, Date.now()));
         this.showPaper(event);
         this.popup.classList.remove("hidden");
+        if (this.popup.querySelector(".event-card").classList.contains("newspaper")) {
+            sound.play("paper_rustle");
+            sound.play("paper_extra", {volume: 0.8});
+        } else {
+            const good = effects.querySelectorAll(".text-win").length;
+            const bad = effects.querySelectorAll(".text-lose").length;
+            sound.play(bad > good ? "event_bad" : good > bad ? "event_good" : "event_alert");
+        }
     }
 
     /**

@@ -1,10 +1,13 @@
 import {t} from "../i18n.js";
+import {sound} from "./sound.js";
 
 const LETTER_MS = 22;
 const MOUTH_MS = 110;
 const BLINK_EVERY_MS = 3200;
 const BLINK_MS = 140;
 const CHECK_MS = 400;
+// a syllable of the voice every this many letters
+const SYLLABLE = 3;
 
 /**
  * Picture of a character, it talks while the text appears and blinks now and then.
@@ -87,6 +90,9 @@ export class Dialog {
         const letters = setInterval(() => {
             shown = Math.min(shown + 1, text.length);
             speech.textContent = text.slice(0, shown);
+            if (shown % SYLLABLE === 0 && text[shown - 1] !== " ") {
+                sound.play(`voice_${this.character}`, {volume: 0.45, rate: 0.9 + Math.random() * 0.25});
+            }
             if (shown >= text.length) {
                 clearInterval(letters);
                 clearInterval(mouth);

@@ -36,6 +36,8 @@ import {EventsView} from "./events.js";
 import {Dialog} from "./dialog.js";
 import {Tutorials} from "./tutorial.js";
 import {stationNames} from "./network.js";
+import {sound} from "./sound.js";
+import {Cues, Soundscape} from "./soundscape.js";
 
 const TOAST_DURATION = 3000;
 
@@ -70,6 +72,10 @@ const PRESS_SLOP = 8;
 const CANCELLING = ["build", "move", "demolish"];
 // map views with their own button
 const VIEWS = ["access", "power"];
+// effects that are needed at once, they are loaded when the sound starts
+const QUICK_SOUNDS = ["ui_click", "ui_tab", "ui_open", "ui_close", "ui_error", "ui_toast", "build_place", "build_road"];
+// the music of the night starts when it is this dark
+const NIGHT_MUSIC = 0.55;
 
 class Game {
     city = null;
@@ -110,6 +116,7 @@ class Game {
             this.cityView?.animate(dt, this.effects?.windStrength, this.effects?.windAngle);
             this.particles.update(dt, this.scene.camera, this.scene.renderer.domElement.height);
             this.updateDaylight(time);
+            this.updateSound(dt);
             this.tickMoney(dt);
             this.updateUndo();
             this.updateClock();
@@ -189,7 +196,13 @@ class Game {
         this.dialog = new Dialog(document.getElementById("dialog"));
         this.tutorials = new Tutorials({
             dialog: this.dialog,
-            state: () => ({city: this.city, user: this.user, stats: this.stats, paused: this.testMode?.active}),
+            state: () => ({
+                city: this.city,
+                user: this.user,
+                stats: this.stats,
+                // one at a time: a tutorial waits for the news that is open
+                paused: this.testMode?.active || this.titleOpen || this.newsOpen,
+            }),
             onSeen: (key) => api("PATCH", "/me", {tutorialSeen: key}).catch(() => {}),
         });
         document
@@ -214,6 +227,9 @@ class Game {
         });
         document.getElementById("rotate-button").addEventListener("click", () => this.rotate());
         document.getElementById("cancel-button").addEventListener("click", () => this.cancel());
+        this.soundscape = new Soundscape();
+        this.cues = new Cues();
+        this.listenForSounds();
         for (const view of VIEWS) {
             document
                 .getElementById(`view-${view}`)
@@ -330,10 +346,11 @@ class Game {
         }
         const {money, rates, year, founded, effects, events, orders, production} = answer;
         Object.assign(this.city, {money, rates, year, founded, effects, events, orders, production});
-        this.events.update(this.city);
+        this.events.update(this.city, this.titleOpen || this.dialog.open);
         this.updateWindows();
         this.updateHud();
         this.tutorials.check();
+        this.cues.watch(this.city, this.stats);
     }
 
     async createCity(restart) {
@@ -382,9 +399,10 @@ class Game {
         this.lineView.update(this.city, this.user.logo);
         this.effects.update(this.city);
         this.updateWindows();
-        this.events.update(this.city, this.testMode?.active);
+        this.events.update(this.city, this.testMode?.active || this.titleOpen || this.dialog.open);
         this.buildMenu.update(this.stats, this.city.money);
         this.tutorials.check();
+        this.cues.watch(this.city, this.stats);
         if (this.selected != null) {
             this.select(this.city.objects.find((o) => o.id === this.selected.id) ?? null);
         }
@@ -449,6 +467,7 @@ class Game {
     updateDaylight(time) {
         const day = daylight(dayMinute(Date.now()));
         const night = 1 - day.light;
+        this.night = night;
         this.scene.setDaylight(day);
         this.terrain?.setLight(day.color);
         this.particles.setLight(day.color);
@@ -493,6 +512,7 @@ class Game {
             const result = await api("POST", url, {inputs});
             // in the solo test the player defends, in PvP the player attacks
             const won = this.mode === "solo" ? result.defenderWon : !result.defenderWon;
+            sound.play(won ? "jingle_victory" : "jingle_defeat");
             showResult(document.getElementById("result"), {won, result, mode: this.mode});
         } catch (e) {
             this.toast(t(`errors.${e.code ?? "server_error"}`), "error");
@@ -550,6 +570,103 @@ class Game {
             document.getElementById(`view-${name}`).classList.toggle("active", view === name);
         }
         if (view != null) this.toast(t(`views.${view}Hint`));
+    }
+
+    /**
+     * Clicks, tabs and windows of the interface. A window that closes because another one opens is quiet.
+     */
+    listenForSounds() {
+        document.addEventListener("click", (e) => {
+            const target = e.target.closest("button, .animated-button");
+            if (target == null || target.disabled) return;
+            if (target.classList.contains("tab")) {
+                sound.play("ui_tab");
+            } else if (!target.matches(".panel-toggle, .close, .hold")) {
+                sound.play("ui_click", {volume: 0.6});
+            }
+        });
+        let closing = null;
+        document.addEventListener("panel-open", () => {
+            clearTimeout(closing);
+            sound.play("ui_open");
+        });
+        document.addEventListener("panel-close", () => {
+            clearTimeout(closing);
+            closing = setTimeout(() => sound.play("ui_close"), 0);
+        });
+        addEventListener("pointerdown", () => sound.preload(QUICK_SOUNDS), {once: true});
+    }
+
+    get titleOpen() {
+        return this.titleScreen?.open ?? false;
+    }
+
+    /** An event or the newspaper is shown, a tutorial waits until it is closed. */
+    get newsOpen() {
+        return !document.getElementById("event-popup").classList.contains("hidden");
+    }
+
+    /** From the title screen into the city: the tutorials and events that waited come now. */
+    leaveTitle() {
+        if (!this.titleOpen) return;
+        this.titleScreen.stop();
+        if (this.city == null) return;
+        this.events.update(this.city, false);
+        this.tutorials.check();
+    }
+
+    /**
+     * The music follows the time of day, in a test it is fast. The surroundings and engines follow the camera.
+     */
+    updateSound(dt) {
+        if (this.titleOpen) {
+            sound.music("title");
+            this.soundscape.silence();
+            return;
+        }
+        if (this.city == null) return;
+        if (this.testMode?.active) {
+            sound.music("rush");
+        } else {
+            sound.music(this.night > NIGHT_MUSIC ? "night" : "day");
+        }
+        // the vehicles on the way with the design of the bought vehicle, for the sound of their engine
+        this.designs ??= new Map();
+        if (this.designs.city !== this.city.vehicles) {
+            this.designs = new Map(this.city.vehicles.map((v) => [v.id, v.design]));
+            this.designs.city = this.city.vehicles;
+        }
+        const units = [];
+        for (const vehicle of this.lineView?.shown ?? []) {
+            const unit = this.lineView.meshes.get(vehicle.id)?.[0];
+            if (unit != null) units.push({type: vehicle.type, design: this.designs.get(vehicle.id), unit});
+        }
+        const target = this.scene.controls.target;
+        this.soundscape.update(dt, {
+            target: {x: target.x, z: target.z},
+            distance: this.scene.controls.distance,
+            night: this.night,
+            wind: this.effects?.windStrength ?? 0.5,
+            city: this.city,
+            terrain: this.terrain,
+            vehicles: units,
+        });
+    }
+
+    /** The sound of an action that went through. */
+    actionSound(method, url, body) {
+        if (method === "POST" && url === "/city/objects") {
+            const building = BUILDINGS[body.type];
+            sound.play(building.track != null || building.wire != null ? "build_road" : "build_place");
+        } else if (url.endsWith("/upgrade")) {
+            sound.play("build_upgrade");
+        } else if (method === "DELETE" && url.startsWith("/city/objects/")) {
+            sound.play("demolish");
+        } else if (url.endsWith("/move")) {
+            sound.play("move_drop");
+        } else if (method === "POST" && url.endsWith("/vehicles")) {
+            sound.play("ui_coin");
+        }
     }
 
     /** Stops building or moving and lets go of the selected building, like Esc. */
@@ -694,6 +811,7 @@ class Game {
 
     pickUp(object) {
         this.select(null);
+        sound.play("move_pickup");
         const others = new Occupancy(this.city.objects.filter((o) => o.id !== object.id));
         this.setTool({mode: "move", object, rot: object.rot, others});
         this.toast(t(this.touch ? "tools.moveHintTouch" : "tools.moveHint", {fee: formatNumber(moveFee(object))}));
@@ -846,6 +964,7 @@ class Game {
         try {
             const answer = await api(method, url, body);
             Object.assign(this.city, answer);
+            this.actionSound(method, url, body);
             // undo only works for build actions
             if (url.startsWith("/city/objects") || url === "/city/undo") {
                 this.undoUntil = url === "/city/undo" ? 0 : performance.now() + UNDO_SECONDS * 1000;
@@ -870,6 +989,7 @@ class Game {
     }
 
     toast(message, type = "info") {
+        sound.play({error: "ui_error", success: "ui_success"}[type] ?? "ui_toast", {volume: 0.7});
         const toast = document.getElementById("toast");
         toast.textContent = message;
         toast.className = type;

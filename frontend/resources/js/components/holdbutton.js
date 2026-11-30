@@ -1,4 +1,5 @@
 import {t} from "../i18n.js";
+import {sound} from "../game/sound.js";
 
 const HOLD_MS = 900;
 const HINT_MS = 1800;
@@ -36,6 +37,7 @@ export function holdToConfirm(button, onConfirm) {
     // the rounded buttons fill their face, the outlined ones themselves
     const face = () => button.querySelector(":scope > span:not(.tooltip-text)") ?? button;
     let frame = null;
+    let charging = null;
     let started = 0;
     let width = 0;
 
@@ -52,6 +54,7 @@ export function holdToConfirm(button, onConfirm) {
         frame = null;
         button.classList.remove("holding");
         fill(0);
+        sound.play("ui_confirm");
         onConfirm();
     };
     const start = () => {
@@ -59,11 +62,13 @@ export function holdToConfirm(button, onConfirm) {
         started = performance.now();
         width = face().offsetWidth;
         button.classList.add("holding");
+        charging = sound.play("ui_hold");
         frame = requestAnimationFrame(tick);
     };
     const stop = (explain) => {
         if (frame == null) return;
         cancelAnimationFrame(frame);
+        charging?.stop();
         frame = null;
         button.classList.remove("holding");
         fill(0);
