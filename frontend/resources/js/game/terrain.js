@@ -3,17 +3,32 @@ import {CELL_METERS, GRID_SIZE, HEIGHT_EXAGGERATION, MAX_RELIEF, SEA_LEVEL} from
 import {cellHeight, cellSlope, isWater} from "@shared/terrain.js";
 import {themeColor} from "./theme.js";
 
+// Ground types, same order as the tiles in /img/terrain.png
+const GRASS = 0;
+const EARTH = 1;
+const STONE = 2;
+const SAND = 3;
+const SNOW = 4;
+const SURFACES = 5;
+
+// Above this slope there is no grass anymore
+const STEEP_SLOPE = 0.3;
+// Sand only on flat cells next to water
+const BEACH_SLOPE = 0.08;
+// Steep cells in the upper part of the field are stone, in the lower part earth
+const STONE_HEIGHT = 0.45;
+const SNOW_HEIGHT = 1500;
+// Riverbeds are lowered a bit, so the terrain doesn't poke through the water
+const RIVERBED_DEPTH = 0.12;
+
 const vertexShader = /* glsl */ `
     attribute float height;
-    attribute float slope;
     varying float vHeight;
-    varying float vSlope;
     varying vec2 vCell;
     varying vec3 vNormal2;
 
     void main() {
         vHeight = height;
-        vSlope = slope;
         vCell = position.xz;
         vNormal2 = normal;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
@@ -21,35 +36,30 @@ const vertexShader = /* glsl */ `
 `;
 
 const fragmentShader = /* glsl */ `
-    uniform vec3 uWater;
-    uniform vec3 uSand;
-    uniform vec3 uGrass;
-    uniform vec3 uGrassDark;
-    uniform vec3 uRock;
-    uniform vec3 uSnow;
+    uniform vec3 uColors[${SURFACES}];
     uniform vec3 uGrid;
-    uniform float uMinHeight;
-    uniform float uMaxHeight;
     uniform float uShowGrid;
     uniform vec4 uFootprint;
     uniform vec3 uFootprintColor;
-    uniform sampler2D uNoise;
+    uniform sampler2D uSurface;
+    uniform sampler2D uAtlas;
     uniform sampler2D uBlocked;
     varying float vHeight;
-    varying float vSlope;
     varying vec2 vCell;
     varying vec3 vNormal2;
 
     void main() {
-        float relative = clamp((vHeight - uMinHeight) / max(uMaxHeight - uMinHeight, 1.0), 0.0, 1.0);
-        // retro look: a small nearest filtered noise texture, quantized to a few steps
-        float noise = texture2D(uNoise, vCell / 32.0).r;
+        vec2 cell = vCell / ${GRID_SIZE}.0;
+        float surface = floor(texture2D(uSurface, cell).r * 255.0 / 40.0 + 0.5);
+        // one 8x8 pixel tile of the atlas per cell
+        vec2 inCell = clamp(fract(vCell), 0.001, 0.999);
+        float detail = texture2D(uAtlas, vec2((surface + inCell.x) / ${SURFACES}.0, inCell.y)).r;
 
-        vec3 color = mix(uGrass, uGrassDark, 0.35 * step(0.5, noise) + relative * 0.5);
-        if (vHeight < 2.0) color = uSand;
-        color = mix(color, uRock, step(0.35 - noise * 0.08, vSlope));
-        if (relative > 0.85 && vHeight > 1500.0) color = uSnow;
-        if (vHeight <= 0.0) color = uWater;
+        vec3 color = uColors[0];
+        for (int i = 1; i < ${SURFACES}; i++) {
+            if (abs(surface - float(i)) < 0.5) color = uColors[i];
+        }
+        color *= 0.45 + detail * 1.1;
 
         // contour lines every 10 m
         float contour = fract(vHeight / 10.0);
@@ -62,7 +72,7 @@ const fragmentShader = /* glsl */ `
             vec2 f = fract(vCell);
             float line = step(f.x, 0.04) + step(f.y, 0.04);
             color = mix(color, uGrid, min(line, 1.0) * 0.35);
-            float blocked = texture2D(uBlocked, vCell / ${GRID_SIZE}.0).r;
+            float blocked = texture2D(uBlocked, cell).r;
             color = mix(color, uGrid, blocked * 0.35);
         }
 
@@ -98,25 +108,15 @@ const waterFragmentShader = /* glsl */ `
     }
 `;
 
-function createNoiseTexture(seed) {
-    const size = 32;
-    const pixels = new Uint8Array(size * size * 4);
-    let state = seed >>> 0 || 1;
-    for (let i = 0; i < size * size; i++) {
-        // xorshift, good enough for a texture
-        state ^= state << 13;
-        state ^= state >>> 17;
-        state ^= state << 5;
-        const value = (state >>> 0) % 4;
-        pixels.fill(value * 64, i * 4, i * 4 + 3);
-        pixels[i * 4 + 3] = 255;
-    }
-    const texture = new THREE.DataTexture(pixels, size, size);
-    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.magFilter = texture.minFilter = THREE.NearestFilter;
+function nearestTexture(texture) {
+    texture.magFilter = THREE.NearestFilter;
+    texture.minFilter = THREE.NearestFilter;
+    texture.generateMipmaps = false;
     texture.needsUpdate = true;
     return texture;
 }
+
+const atlas = nearestTexture(new THREE.TextureLoader().load("/img/terrain.png"));
 
 /**
  * Converts the real heights into world units. Holds the base height and the exaggeration factor of one field.
@@ -138,87 +138,194 @@ export class HeightScale {
 }
 
 /**
- * Terrain mesh of a city with the terrain shader and a water plane.
+ * Terrain mesh of a city with the terrain shader and the water surfaces.
  */
 export class Terrain {
     group = new THREE.Group();
     blocked = new Uint8Array(GRID_SIZE * GRID_SIZE * 4);
 
     /**
-     * @param {number[]} heights - Corner heights from the backend.
-     * @param {number} seed - City seed, used for the noise texture.
+     * @param {import("@shared/terrain.js").Field} field - Heights and water of the city.
+     * @param {number} seed - City seed.
      */
-    constructor(heights, seed) {
-        this.heights = heights;
-        this.scale = new HeightScale(heights);
+    constructor(field, seed) {
+        this.field = field;
+        this.heights = field.heights;
+        this.seed = seed;
+        this.scale = new HeightScale(this.heights);
+        this.waterLevels = this.computeWaterLevels();
 
+        const surfaces = this.computeSurfaces();
+        this.surfaceTexture = nearestTexture(new THREE.DataTexture(surfaces, GRID_SIZE, GRID_SIZE));
+        this.blockedTexture = nearestTexture(new THREE.DataTexture(this.blocked, GRID_SIZE, GRID_SIZE));
+
+        this.mesh = new THREE.Mesh(this.createGeometry(), this.createMaterial());
+        this.mesh.receiveShadow = true;
+        this.group.add(this.mesh);
+        this.group.add(this.createWater());
+    }
+
+    /**
+     * World height of the water surface per cell, null for land.
+     */
+    computeWaterLevels() {
+        const levels = new Array(GRID_SIZE * GRID_SIZE).fill(null);
+        const w = GRID_SIZE + 1;
+        for (let y = 0; y < GRID_SIZE; y++) {
+            for (let x = 0; x < GRID_SIZE; x++) {
+                if (!isWater(this.field, x, y)) continue;
+                if (cellHeight(this.heights, x, y) <= SEA_LEVEL) {
+                    levels[y * GRID_SIZE + x] = this.scale.toWorld(SEA_LEVEL);
+                    continue;
+                }
+                const corners = [
+                    this.heights[y * w + x],
+                    this.heights[y * w + x + 1],
+                    this.heights[(y + 1) * w + x],
+                    this.heights[(y + 1) * w + x + 1],
+                ];
+                levels[y * GRID_SIZE + x] = this.scale.toWorld(Math.min(...corners));
+            }
+        }
+        return levels;
+    }
+
+    /**
+     * Ground type per cell, as red channel of a texture (type * 40).
+     */
+    computeSurfaces() {
+        const data = new Uint8Array(GRID_SIZE * GRID_SIZE * 4);
+        // distance to the next water cell, only 0, 1 and "far" are interesting
+        const nearWater = (x, y) => {
+            for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                    const nx = x + dx;
+                    const ny = y + dy;
+                    if (nx < 0 || ny < 0 || nx >= GRID_SIZE || ny >= GRID_SIZE) continue;
+                    if (this.waterLevels[ny * GRID_SIZE + nx] != null) return true;
+                }
+            }
+            return false;
+        };
+        const range = Math.max(this.scale.max - this.scale.base, 1);
+        for (let y = 0; y < GRID_SIZE; y++) {
+            for (let x = 0; x < GRID_SIZE; x++) {
+                const height = cellHeight(this.heights, x, y);
+                const slope = cellSlope(this.heights, x, y);
+                const relative = (height - this.scale.base) / range;
+                let surface = GRASS;
+                if (this.waterLevels[y * GRID_SIZE + x] != null) {
+                    surface = SAND;
+                } else if (height > SNOW_HEIGHT && relative > 0.85) {
+                    surface = SNOW;
+                } else if (slope > STEEP_SLOPE) {
+                    surface = relative > STONE_HEIGHT ? STONE : EARTH;
+                } else if (slope < BEACH_SLOPE && nearWater(x, y)) {
+                    surface = SAND;
+                }
+                const i = (y * GRID_SIZE + x) * 4;
+                data[i] = surface * 40;
+                data[i + 3] = 255;
+            }
+        }
+        return data;
+    }
+
+    createGeometry() {
         const geometry = new THREE.PlaneGeometry(GRID_SIZE, GRID_SIZE, GRID_SIZE, GRID_SIZE);
         geometry.rotateX(-Math.PI / 2);
         geometry.translate(GRID_SIZE / 2, 0, GRID_SIZE / 2);
         const position = geometry.attributes.position;
         const heightAttribute = new Float32Array(position.count);
-        const slopeAttribute = new Float32Array(position.count);
         for (let i = 0; i < position.count; i++) {
             const x = Math.round(position.getX(i));
             const z = Math.round(position.getZ(i));
-            const h = heights[z * (GRID_SIZE + 1) + x];
-            position.setY(i, this.scale.toWorld(h));
+            const h = this.heights[z * (GRID_SIZE + 1) + x];
+            let y = this.scale.toWorld(h);
+            // vertices at rivers and lakes go below the water surface
+            for (const [cx, cz] of [
+                [x - 1, z - 1],
+                [x, z - 1],
+                [x - 1, z],
+                [x, z],
+            ]) {
+                if (cx < 0 || cz < 0 || cx >= GRID_SIZE || cz >= GRID_SIZE) continue;
+                const level = this.waterLevels[cz * GRID_SIZE + cx];
+                if (level != null) y = Math.min(y, level - RIVERBED_DEPTH);
+            }
+            position.setY(i, y);
             heightAttribute[i] = h;
-            const cx = Math.min(x, GRID_SIZE - 1);
-            const cy = Math.min(z, GRID_SIZE - 1);
-            slopeAttribute[i] = cellSlope(heights, cx, cy);
         }
         geometry.setAttribute("height", new THREE.BufferAttribute(heightAttribute, 1));
-        geometry.setAttribute("slope", new THREE.BufferAttribute(slopeAttribute, 1));
         geometry.computeVertexNormals();
+        return geometry;
+    }
 
-        this.blockedTexture = new THREE.DataTexture(this.blocked, GRID_SIZE, GRID_SIZE);
-        this.blockedTexture.magFilter = this.blockedTexture.minFilter = THREE.NearestFilter;
-
+    createMaterial() {
         this.material = new THREE.ShaderMaterial({
             vertexShader,
             fragmentShader,
             uniforms: {
-                uWater: {value: themeColor("--color-terrain-water")},
-                uSand: {value: themeColor("--color-terrain-sand")},
-                uGrass: {value: themeColor("--color-terrain-grass")},
-                uGrassDark: {value: themeColor("--color-terrain-grass-dark")},
-                uRock: {value: themeColor("--color-terrain-rock")},
-                uSnow: {value: themeColor("--color-terrain-snow")},
+                uColors: {
+                    value: [
+                        themeColor("--color-terrain-grass"),
+                        themeColor("--color-terrain-earth"),
+                        themeColor("--color-terrain-rock"),
+                        themeColor("--color-terrain-sand"),
+                        themeColor("--color-terrain-snow"),
+                    ],
+                },
                 uGrid: {value: themeColor("--color-grid")},
-                uMinHeight: {value: this.scale.min},
-                uMaxHeight: {value: this.scale.max},
                 uShowGrid: {value: 0},
                 uFootprint: {value: new THREE.Vector4(-10, -10, 0, 0)},
                 uFootprintColor: {value: themeColor("--color-win")},
-                uNoise: {value: createNoiseTexture(seed)},
+                uSurface: {value: this.surfaceTexture},
+                uAtlas: {value: atlas},
                 uBlocked: {value: this.blockedTexture},
             },
         });
-        this.mesh = new THREE.Mesh(geometry, this.material);
-        this.group.add(this.mesh);
-
-        if (this.scale.min <= SEA_LEVEL) {
-            const water = new THREE.PlaneGeometry(GRID_SIZE, GRID_SIZE);
-            water.rotateX(-Math.PI / 2);
-            water.translate(GRID_SIZE / 2, this.scale.toWorld(SEA_LEVEL) + 0.02, GRID_SIZE / 2);
-            this.waterMaterial = new THREE.ShaderMaterial({
-                vertexShader: waterVertexShader,
-                fragmentShader: waterFragmentShader,
-                transparent: true,
-                uniforms: {
-                    uWater: {value: themeColor("--color-terrain-water")},
-                    uWaterHi: {value: themeColor("--color-terrain-water-hi")},
-                    uTime: {value: 0},
-                },
-            });
-            this.group.add(new THREE.Mesh(water, this.waterMaterial));
-        }
+        return this.material;
     }
 
-    /** World height of the center of a cell. */
+    /**
+     * One flat quad per water cell, at sea level or at the level of the river.
+     */
+    createWater() {
+        const positions = [];
+        for (let y = 0; y < GRID_SIZE; y++) {
+            for (let x = 0; x < GRID_SIZE; x++) {
+                const level = this.waterLevels[y * GRID_SIZE + x];
+                if (level == null) continue;
+                const h = level + 0.02;
+                positions.push(x, h, y, x, h, y + 1, x + 1, h, y);
+                positions.push(x + 1, h, y, x, h, y + 1, x + 1, h, y + 1);
+            }
+        }
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+        this.waterMaterial = new THREE.ShaderMaterial({
+            vertexShader: waterVertexShader,
+            fragmentShader: waterFragmentShader,
+            transparent: true,
+            uniforms: {
+                uWater: {value: themeColor("--color-terrain-water")},
+                uWaterHi: {value: themeColor("--color-terrain-water-hi")},
+                uTime: {value: 0},
+            },
+        });
+        return new THREE.Mesh(geometry, this.waterMaterial);
+    }
+
+    /** World height of the center of a cell, for water cells the water surface. */
     cellY(x, y) {
-        return this.scale.toWorld(Math.max(cellHeight(this.heights, x, y), SEA_LEVEL));
+        const level = this.waterLevels[y * GRID_SIZE + x];
+        if (level != null) return level;
+        return this.scale.toWorld(cellHeight(this.heights, x, y));
+    }
+
+    /** World height of the water surface of a cell (bridges are built above it). */
+    waterLevel(x, y) {
+        return this.waterLevels[y * GRID_SIZE + x] ?? this.cellY(x, y);
     }
 
     /**
@@ -230,6 +337,8 @@ export class Terrain {
         const z = Math.min(Math.max(wz, 0), GRID_SIZE - 0.001);
         const ix = Math.floor(x);
         const iz = Math.floor(z);
+        const level = this.waterLevels[iz * GRID_SIZE + ix];
+        if (level != null) return level;
         const fx = x - ix;
         const fz = z - iz;
         const w = GRID_SIZE + 1;
@@ -245,7 +354,7 @@ export class Terrain {
     }
 
     isWater(x, y) {
-        return isWater(this.heights, x, y);
+        return isWater(this.field, x, y);
     }
 
     /**
@@ -276,8 +385,6 @@ export class Terrain {
     }
 
     update(time) {
-        if (this.waterMaterial != null) {
-            this.waterMaterial.uniforms.uTime.value = time;
-        }
+        this.waterMaterial.uniforms.uTime.value = time;
     }
 }

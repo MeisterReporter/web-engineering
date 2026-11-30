@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import {BUILDINGS, SEA_LEVEL} from "@shared/balancing.js";
+import {BUILDINGS} from "@shared/balancing.js";
 import {objectSize, Occupancy} from "@shared/grid.js";
 
 const NEIGHBOURS = [
@@ -111,7 +111,7 @@ export class CityView {
                 group.add(arm);
             });
             if (this.terrain.isWater(object.x, object.y)) {
-                group.position.y = this.terrain.scale.toWorld(SEA_LEVEL) + 0.3;
+                group.position.y = this.terrain.waterLevel(object.x, object.y) + 0.3;
                 group.add(this.model("bridge"));
             } else {
                 conformToTerrain(group, this.terrain);

@@ -174,7 +174,7 @@ class Game {
         if (this.terrain != null) {
             this.scene.scene.remove(this.terrain.group, this.cityView.group, this.lineView.group);
         }
-        this.terrain = new Terrain(world.heights, seed);
+        this.terrain = new Terrain(world, seed);
         this.cityView = new CityView(this.terrain, model);
         this.lineView = new LineView(this.terrain, model);
         this.scene.scene.add(this.terrain.group, this.cityView.group, this.lineView.group);
@@ -341,7 +341,7 @@ class Game {
             const {type, rot} = this.tool;
             const [w, h] = objectSize(type, rot);
             const placement = checkPlacement({
-                heights: this.city.heights,
+                field: this.city,
                 occupancy: this.cityView.occupancy,
                 type,
                 x: cell.x,
