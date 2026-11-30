@@ -1066,7 +1066,7 @@
             "interior": "Innenraum",
             "roof": "Dach"
         },
-        "keys": "Klick auf ein Teil fügt es hinter dem gewählten ein. Im Bauraum wählst du Teile mit Klick, der Pfeil verschiebt sie. R dreht, Entf löscht, Strg+D kopiert, Esc lässt los. Ziehen auf freier Fläche dreht die Ansicht.",
+        "keys": "Klick auf ein Teil fügt es hinter dem gewählten ein. Im Bauraum wählst du Teile mit Klick, der Pfeil verschiebt sie. Drehen, kopieren und entfernen geht mit den Knöpfen unten im Bild oder mit R, Strg+D und Entf, Esc lässt los. Ziehen auf freier Fläche dreht die Ansicht.",
         "weight": "{value} t",
         "power": "{value} kW",
         "seats": "{count} Sitze",
@@ -1088,7 +1088,10 @@
             "places": "Plätze für Fahrgäste",
             "inside": "Sitze und Stehbereiche im Fahrzeug ({have} draußen)",
             "oneCab": "Nicht zu viele Fahrerplätze"
-        }
+        },
+        "turn": "Drehen",
+        "copy": "Kopieren",
+        "remove": "Entfernen"
     },
     "research": {
         "bus_body": {

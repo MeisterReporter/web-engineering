@@ -1066,7 +1066,7 @@
             "interior": "Interior",
             "roof": "Roof"
         },
-        "keys": "A click on a part adds it behind the selected one. In the building area a click selects parts, the arrows move them. R turns, Delete removes, Ctrl+D copies, Esc lets go. Dragging on free space turns the view.",
+        "keys": "A click on a part adds it behind the selected one. In the building area a click selects parts, the arrows move them. Turn, copy and remove them with the buttons at the bottom of the view or with R, Ctrl+D and Delete, Esc lets go. Dragging on free space turns the view.",
         "weight": "{value} t",
         "power": "{value} kW",
         "seats": "{count} seats",
@@ -1088,7 +1088,10 @@
             "places": "Places for passengers",
             "inside": "Seats and standing areas inside the vehicle ({have} outside)",
             "oneCab": "Not too many driver's places"
-        }
+        },
+        "turn": "Turn",
+        "copy": "Copy",
+        "remove": "Remove"
     },
     "research": {
         "bus_body": {

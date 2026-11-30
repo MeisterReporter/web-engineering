@@ -264,9 +264,15 @@ export class Workshop {
         holdToConfirm(element.querySelector(".release"), () => this.release());
         for (const side of element.querySelectorAll(".workshop-side")) {
             side.querySelector(".side-toggle").addEventListener("click", () => {
-                side.classList.toggle("collapsed");
+                side.classList.toggle("side-toggled");
                 this.view.render();
             });
+        }
+        // the same as the keys, for phones and everybody who doesn't know them
+        this.tools = element.querySelector(".part-tools");
+        const actions = {turn: () => this.turn(), copy: () => this.duplicate(), remove: () => this.remove()};
+        for (const button of this.tools.querySelectorAll("button")) {
+            button.addEventListener("click", actions[button.dataset.action]);
         }
         addEventListener("keydown", (e) => this.key(e));
     }
@@ -288,13 +294,9 @@ export class Workshop {
         if (this.selected == null) return;
         if (event.key === "Delete" || event.key === "Backspace") {
             event.preventDefault();
-            this.draft.parts.splice(this.selected, 1);
-            this.selected = null;
-            this.update();
+            this.remove();
         } else if (event.key.toLowerCase() === "r") {
-            const placed = this.draft.parts[this.selected];
-            placed.rot = (placed.rot + 1) % 4;
-            this.update();
+            this.turn();
         } else if (event.key.toLowerCase() === "d" && (event.ctrlKey || event.metaKey)) {
             event.preventDefault();
             this.duplicate();
@@ -367,6 +369,18 @@ export class Workshop {
         this.update();
     }
 
+    turn() {
+        const placed = this.draft.parts[this.selected];
+        placed.rot = (placed.rot + 1) % 4;
+        this.update();
+    }
+
+    remove() {
+        this.draft.parts.splice(this.selected, 1);
+        this.selected = null;
+        this.update();
+    }
+
     duplicate() {
         const original = this.draft.parts[this.selected];
         const box = partBox(original);
@@ -434,6 +448,7 @@ export class Workshop {
             return details;
         };
         const placed = parts[this.selected];
+        this.tools.classList.toggle("hidden", placed == null);
         if (placed != null) {
             box.appendChild(
                 el("div", ["part-focus"], `${t(`parts.${placed.part}`)} · ${this.partFacts(PARTS[placed.part])}`),
