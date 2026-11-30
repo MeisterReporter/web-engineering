@@ -14,6 +14,7 @@ import {
 import {api} from "../api.js";
 import {formatNumber, t} from "../i18n.js";
 import {SidePanel} from "../components/panels.js";
+import {holdToConfirm} from "../components/holdbutton.js";
 import {drawLogo} from "./vehiclemodel.js";
 import {efficiencyItem, TenderEditor} from "./tendereditor.js";
 import {classicTimetable, networkPlan, routeStrip, timetableEditor} from "./lineplans.js";
@@ -26,7 +27,7 @@ function el(tag, classes = [], text = null) {
     return element;
 }
 
-function button(label, classes, onClick) {
+function button(label, classes, onClick = null) {
     const b = el("button", classes);
     if (classes.includes("rounded")) {
         b.appendChild(el("span", [], label));
@@ -34,7 +35,7 @@ function button(label, classes, onClick) {
         b.textContent = label;
     }
     b.type = "button";
-    b.addEventListener("click", onClick);
+    if (onClick != null) b.addEventListener("click", onClick);
     return b;
 }
 
@@ -205,7 +206,9 @@ export class FleetWindow {
             badge,
             el("h3", ["font-bold", "grow"], this.lineName(line)),
             button(t("plan.editStops"), ["outlined", "small"], () => this.onEditStops(line)),
-            button(t("lines.delete"), ["outlined", "small"], () => this.onAction("DELETE", `/city/lines/${line.id}`)),
+            holdToConfirm(button(t("lines.delete"), ["outlined", "small", "danger"]), () =>
+                this.onAction("DELETE", `/city/lines/${line.id}`),
+            ),
         );
         detail.appendChild(header);
 
@@ -315,7 +318,7 @@ export class FleetWindow {
                 button(t("plan.store"), ["outlined", "small"], () =>
                     this.onAction("PATCH", `/city/vehicles/${vehicle.id}`, {line: null}),
                 ),
-                button(t("lines.sellVehicle"), ["outlined", "small"], () =>
+                holdToConfirm(button(t("lines.sellVehicle"), ["outlined", "small", "danger"]), () =>
                     this.onAction("DELETE", `/city/vehicles/${vehicle.id}`),
                 ),
             );

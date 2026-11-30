@@ -120,6 +120,12 @@
     right: calc(0.25rem + 16px);
 }
 
+/* the bar lies over the padding, a real one takes its own room next to it */
+.side-panel.pixel-scroll.has-scrollbar-y,
+.event-card.pixel-scroll.has-scrollbar-y {
+    padding-right: calc(1.5rem + 16px);
+}
+
 .pixel-scroll.has-scrollbar-x {
     padding-bottom: 16px;
 }
@@ -215,8 +221,7 @@ button:has(span:not(.tooltip-text)) {
 
     color: black;
 
-    padding-top: 1rem;
-    padding-bottom: 1rem;
+    padding: 0;
 
     overflow: clip;
 
@@ -249,8 +254,10 @@ button.outlined.square {
     aspect-ratio: 1;
 }
 
+/* a block, so a label that wraps stays one face and doesn't break into pieces in a narrow button */
 button > span:not(.tooltip-text) {
     @apply p-8 pt-4 pb-4;
+    display: block;
     position: relative;
     background: var(--face);
     box-shadow: 0 -0.25rem var(--face-dim) inset;
@@ -310,6 +317,50 @@ button:has(span:not(.tooltip-text)):active > span {
     button:hover > span::after {
         animation: none;
     }
+}
+
+/* Held buttons, see components/holdbutton.js: a bar fills the button while it is held */
+
+@property --hold {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 0px;
+}
+
+button.hold {
+    --hold-fill: var(--face-dim, var(--color-line-hi));
+    user-select: none;
+    -webkit-touch-callout: none;
+    /* letting go empties the bar in a few steps */
+    transition: --hold 0.2s steps(4);
+}
+
+button.hold.holding {
+    transition: none;
+}
+
+button.hold.danger {
+    --hold-fill: var(--color-lose);
+}
+
+button.hold > span:not(.tooltip-text),
+button.hold.outlined {
+    background-image: linear-gradient(var(--hold-fill), var(--hold-fill));
+    background-repeat: no-repeat;
+    background-size: var(--hold) 100%;
+}
+
+.hold-hint {
+    position: fixed;
+    z-index: 300;
+    transform: translate(-50%, calc(-100% - 0.75rem));
+    padding: 0.5rem;
+    font-size: 12px;
+    white-space: nowrap;
+    color: white;
+    background: black;
+    pointer-events: none;
+    @apply pixel-border-hi;
 }
 
 /* Rounded Style */

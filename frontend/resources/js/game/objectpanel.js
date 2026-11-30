@@ -4,6 +4,7 @@ import {isSupplied} from "@shared/supply.js";
 import {gameMinute, intervalAt} from "@shared/timetable.js";
 import {vehiclePrice} from "@shared/vehicles.js";
 import {formatNumber, t} from "../i18n.js";
+import {holdToConfirm} from "../components/holdbutton.js";
 import {conditionText} from "./buildmenu.js";
 import {
     catchmentOf,
@@ -29,10 +30,10 @@ function el(tag, classes = [], text = null) {
     return element;
 }
 
-function button(label, classes, onClick) {
+function button(label, classes, onClick = null) {
     const b = el("button", classes, label);
     b.type = "button";
-    b.addEventListener("click", onClick);
+    if (onClick != null) b.addEventListener("click", onClick);
     return b;
 }
 
@@ -71,8 +72,9 @@ export class ObjectPanel {
         this.onOpenLine = onOpenLine;
         this.onNewLine = onNewLine;
         this.onAction = onAction;
-        element.querySelector(".upgrade").addEventListener("click", () => onUpgrade(this.object));
-        element.querySelector(".demolish").addEventListener("click", () => onDemolish(this.object));
+        // both can't be taken back, so the buttons have to be held
+        holdToConfirm(element.querySelector(".upgrade"), () => onUpgrade(this.object));
+        holdToConfirm(element.querySelector(".demolish"), () => onDemolish(this.object));
         element.querySelector(".close").addEventListener("click", () => onClose());
     }
 
@@ -327,7 +329,7 @@ export class ObjectPanel {
             const refund = formatNumber(vehicle.cost * VEHICLE_REFUND);
             row.append(
                 select,
-                button(t("depot.sell", {refund}), ["outlined", "small"], () =>
+                holdToConfirm(button(t("depot.sell", {refund}), ["outlined", "small", "danger"]), () =>
                     this.onAction("DELETE", `/city/vehicles/${vehicle.id}`),
                 ),
             );

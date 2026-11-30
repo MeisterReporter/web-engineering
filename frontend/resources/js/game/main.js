@@ -159,6 +159,10 @@ class Game {
         document.getElementById("tool-demolish").addEventListener("click", () => this.setTool({mode: "demolish"}));
         document.getElementById("undo-button").addEventListener("click", () => this.action("POST", "/city/undo"));
 
+        // the panels start below the top bar, which gets higher when its values wrap
+        const hud = document.getElementById("hud-top");
+        new ResizeObserver(() => document.body.style.setProperty("--hud-top", `${hud.offsetHeight}px`)).observe(hud);
+
         addEventListener("keydown", (e) => {
             if (e.target instanceof HTMLInputElement) return;
             if (e.key === "Escape") {

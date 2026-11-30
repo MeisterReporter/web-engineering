@@ -16,86 +16,89 @@
         <canvas id="game-canvas"></canvas>
 
         <div id="hud-top" class="hud-bar">
-            <div class="hud-value" id="hud-company">
-                <canvas class="logo-small pixel-icon"></canvas><span class="value"></span>
+            <div class="hud-values">
+                <div class="hud-value" id="hud-company">
+                    <canvas class="logo-small pixel-icon"></canvas><span class="value"></span>
+                </div>
+                <div class="hud-value" id="hud-clock"><span class="value"></span></div>
+                <div class="hud-value" id="hud-year" data-i18n="hud.yearHint" data-i18n-attr="title">
+                    <img src="/img/icons/year.png" alt="" /><span class="value"></span>
+                </div>
+                <div class="hud-value" id="hud-money">
+                    <img src="/img/icons/money.png" alt="" /><span class="value"></span><small class="rate"></small>
+                </div>
+                <div class="hud-value" id="hud-health">
+                    <img src="/img/icons/health.png" alt="" /><span class="value"></span>
+                </div>
+                <div class="hud-value" id="hud-satisfaction" data-i18n="hud.satisfactionHint" data-i18n-attr="title">
+                    <img src="/img/icons/satisfaction.png" alt="" /><span class="value"></span>
+                </div>
+                <div class="hud-value" id="hud-power" data-i18n="hud.powerHint" data-i18n-attr="title">
+                    <img src="/img/icons/power.png" alt="" /><span class="value"></span>
+                </div>
+                <div class="hud-value" id="hud-rating">
+                    <img src="/img/icons/rating.png" alt="" /><span class="value"></span>
+                </div>
+                <div class="hud-value" id="hud-value">
+                    <img src="/img/icons/value.png" alt="" /><span class="value"></span>
+                </div>
             </div>
-            <div class="hud-value" id="hud-clock"><span class="value"></span></div>
-            <div class="hud-value" id="hud-year" data-i18n="hud.yearHint" data-i18n-attr="title">
-                <img src="/img/icons/year.png" alt="" /><span class="value"></span>
+            <div class="hud-buttons">
+                <button
+                    class="icon-button panel-toggle"
+                    for="events-panel"
+                    id="events-button"
+                    data-i18n="events.title"
+                    data-i18n-attr="title"
+                >
+                    <img src="/img/icons/events.png" alt="" /><b class="badge hidden"></b>
+                </button>
+                <button
+                    class="icon-button panel-toggle"
+                    for="attack-panel"
+                    id="attack-button"
+                    data-i18n="test.title"
+                    data-i18n-attr="title"
+                >
+                    <img src="/img/icons/attack.png" alt="" />
+                </button>
+                <button
+                    class="icon-button panel-toggle"
+                    for="log-panel"
+                    id="log-button"
+                    data-i18n="log.title"
+                    data-i18n-attr="title"
+                >
+                    <img src="/img/icons/log.png" alt="" />
+                </button>
+                <button
+                    class="icon-button panel-toggle"
+                    for="leaderboard-panel"
+                    id="leaderboard-button"
+                    data-i18n="leaderboard.title"
+                    data-i18n-attr="title"
+                >
+                    <img src="/img/icons/leaderboard.png" alt="" />
+                </button>
+                <button
+                    class="icon-button panel-toggle"
+                    for="fleet-window"
+                    id="fleet-button"
+                    data-i18n="fleet.title"
+                    data-i18n-attr="title"
+                >
+                    <img src="/img/icons/lines.png" alt="" />
+                </button>
+                <button
+                    class="icon-button panel-toggle"
+                    for="settings-panel"
+                    id="settings-button"
+                    data-i18n="game.settings"
+                    data-i18n-attr="title"
+                >
+                    <img src="/img/icons/settings.png" alt="" />
+                </button>
             </div>
-            <div class="hud-value" id="hud-money">
-                <img src="/img/icons/money.png" alt="" /><span class="value"></span><small class="rate"></small>
-            </div>
-            <div class="hud-value" id="hud-health">
-                <img src="/img/icons/health.png" alt="" /><span class="value"></span>
-            </div>
-            <div class="hud-value" id="hud-satisfaction" data-i18n="hud.satisfactionHint" data-i18n-attr="title">
-                <img src="/img/icons/satisfaction.png" alt="" /><span class="value"></span>
-            </div>
-            <div class="hud-value" id="hud-power" data-i18n="hud.powerHint" data-i18n-attr="title">
-                <img src="/img/icons/power.png" alt="" /><span class="value"></span>
-            </div>
-            <div class="hud-value" id="hud-rating">
-                <img src="/img/icons/rating.png" alt="" /><span class="value"></span>
-            </div>
-            <div class="hud-value" id="hud-value">
-                <img src="/img/icons/value.png" alt="" /><span class="value"></span>
-            </div>
-            <div class="grow"></div>
-            <button
-                class="icon-button panel-toggle"
-                for="events-panel"
-                id="events-button"
-                data-i18n="events.title"
-                data-i18n-attr="title"
-            >
-                <img src="/img/icons/events.png" alt="" /><b class="badge hidden"></b>
-            </button>
-            <button
-                class="icon-button panel-toggle"
-                for="attack-panel"
-                id="attack-button"
-                data-i18n="test.title"
-                data-i18n-attr="title"
-            >
-                <img src="/img/icons/attack.png" alt="" />
-            </button>
-            <button
-                class="icon-button panel-toggle"
-                for="log-panel"
-                id="log-button"
-                data-i18n="log.title"
-                data-i18n-attr="title"
-            >
-                <img src="/img/icons/log.png" alt="" />
-            </button>
-            <button
-                class="icon-button panel-toggle"
-                for="leaderboard-panel"
-                id="leaderboard-button"
-                data-i18n="leaderboard.title"
-                data-i18n-attr="title"
-            >
-                <img src="/img/icons/leaderboard.png" alt="" />
-            </button>
-            <button
-                class="icon-button panel-toggle"
-                for="fleet-window"
-                id="fleet-button"
-                data-i18n="fleet.title"
-                data-i18n-attr="title"
-            >
-                <img src="/img/icons/lines.png" alt="" />
-            </button>
-            <button
-                class="icon-button panel-toggle"
-                for="settings-panel"
-                id="settings-button"
-                data-i18n="game.settings"
-                data-i18n-attr="title"
-            >
-                <img src="/img/icons/settings.png" alt="" />
-            </button>
         </div>
 
         <div id="settings-panel" class="side-panel right hidden" group="right">
@@ -177,7 +180,7 @@
                     <span></span>
                     <span class="tooltip-text text-left"></span>
                 </button>
-                <button class="rounded bus demolish"><span></span></button>
+                <button class="rounded bus demolish danger"><span></span></button>
             </div>
         </div>
 

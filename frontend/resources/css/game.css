@@ -4,6 +4,9 @@ body.game {
     overflow: hidden;
     height: 100dvh;
     touch-action: none;
+    /* height of the top bar, main.js sets it when the values wrap into a second row */
+    --hud-top: 76px;
+    --panel-top: calc(var(--hud-top) + 0.5rem);
 }
 
 #game-canvas {
@@ -31,8 +34,21 @@ body.game {
     border-bottom: 4px solid var(--color-line);
 }
 
-.hud-bar .grow {
-    flex-grow: 1;
+/* the values wrap into more rows when the window is too narrow, the buttons always stay at the right */
+#hud-top .hud-values {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 1.5rem;
+    row-gap: 0.5rem;
+    min-width: 0;
+}
+
+#hud-top .hud-buttons {
+    display: flex;
+    flex-shrink: 0;
+    gap: 0.5rem;
 }
 
 .hud-value {
@@ -132,9 +148,17 @@ button:disabled {
 }
 
 .build-item {
+    flex-shrink: 0;
     width: 6.5rem;
     font-size: 10px;
     line-height: 12px;
+}
+
+/* long names break at the soft hyphens of the language files, everything else wherever needed */
+.build-item .label {
+    max-width: 100%;
+    hyphens: manual;
+    overflow-wrap: anywhere;
 }
 
 .build-item:hover,
@@ -145,6 +169,7 @@ button:disabled {
 .build-item.active,
 .icon-button.active {
     border-color: var(--color-bus);
+    background: var(--color-bus-dark);
 }
 
 .build-item.locked img {
@@ -178,10 +203,10 @@ button:disabled {
 
 .side-panel {
     position: fixed;
-    top: 5rem;
+    top: var(--panel-top);
     z-index: 20;
     width: min(22rem, calc(100vw - 2rem));
-    max-height: calc(100dvh - 14rem);
+    max-height: calc(100dvh - var(--panel-top) - 9rem);
     overflow-x: hidden;
     overflow-y: auto;
     display: flex;
@@ -234,13 +259,9 @@ button:disabled {
     display: none !important;
 }
 
-#hud-top .icon-button {
-    flex-shrink: 0;
-}
-
 @media (max-width: 1280px) {
-    #hud-top {
-        gap: 0.75rem;
+    #hud-top .hud-values {
+        column-gap: 0.75rem;
     }
 
     .hud-value .rate,
@@ -302,7 +323,7 @@ body.testing #object-panel {
 #test-panel {
     gap: 0.75rem;
     font-size: 12px;
-    max-height: calc(100dvh - 6rem);
+    max-height: calc(100dvh - var(--panel-top) - 1rem);
 }
 
 #test-panel .passenger-types {
@@ -352,6 +373,12 @@ body.testing #object-panel {
     border-top: 2px solid var(--color-line);
 }
 
+/* the tables in the narrow panels break long words instead of getting wider than the panel */
+.side-panel th,
+.side-panel td {
+    overflow-wrap: anywhere;
+}
+
 .side-panel tr.own td {
     color: var(--color-bus);
 }
@@ -381,11 +408,16 @@ body.testing #object-panel {
 
     #hud-top {
         flex-wrap: wrap;
+    }
+
+    #hud-top .hud-values {
+        flex-basis: 100%;
         justify-content: space-between;
     }
 
-    #hud-top .grow {
-        display: none;
+    #hud-top .hud-buttons {
+        flex-grow: 1;
+        justify-content: space-between;
     }
 
     .hud-value img,
@@ -423,9 +455,8 @@ body.testing #object-panel {
     .side-panel.right {
         left: 0.5rem;
         right: 0.5rem;
-        top: 6.5rem;
         width: auto;
-        max-height: calc(100dvh - 12rem);
+        max-height: calc(100dvh - var(--panel-top) - 5.5rem);
     }
 
     #toast {
@@ -441,7 +472,7 @@ body.testing #object-panel {
     left: 50%;
     transform: translateX(-50%);
     width: min(60rem, calc(100vw - 2rem));
-    max-height: calc(100dvh - 7rem);
+    max-height: calc(100dvh - var(--panel-top) - 2rem);
     font-size: 12px;
 }
 
@@ -658,7 +689,7 @@ body.testing #hud-satisfaction {
 /* small panel at the side, so the stations on the map stay visible */
 #line-draft {
     position: fixed;
-    top: 5.5rem;
+    top: var(--panel-top);
     left: 1rem;
     z-index: 30;
     display: flex;

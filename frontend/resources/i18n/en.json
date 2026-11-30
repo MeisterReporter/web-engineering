@@ -1,5 +1,6 @@
 {
     "game": {
+        "holdHint": "Hold until the bar is full",
         "loading": "Loading...",
         "settings": "Settings",
         "changeLand": "Change land",
@@ -47,9 +48,9 @@
         "apartment": "Apartment block",
         "villa": "Luxury villa",
         "highrise": "High-rise",
-        "supermarket": "Supermarket",
-        "bookstore": "Bookstore",
-        "hairdresser": "Hairdresser",
+        "supermarket": "Super\u00admarket",
+        "bookstore": "Book\u00adstore",
+        "hairdresser": "Hair\u00addresser",
         "kiosk": "Kiosk",
         "cinema": "Cinema",
         "wind_turbine": "Wind turbine",

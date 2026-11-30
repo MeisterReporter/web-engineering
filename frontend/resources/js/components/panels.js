@@ -17,9 +17,17 @@ export class SidePanel extends CSSComponent {
 
         domElement.querySelector(":scope > .close")?.addEventListener("click", () => SidePanel.close(domElement));
         if (domElement.id === "") return;
-        document.querySelectorAll(`.panel-toggle[for="${domElement.id}"]`).forEach((button) => {
+        const toggles = document.querySelectorAll(`.panel-toggle[for="${domElement.id}"]`);
+        toggles.forEach((button) => {
             button.addEventListener("click", () => SidePanel.toggle(domElement));
         });
+        // the button of the open panel is marked, also when the panel was opened from somewhere else
+        const mark = () => {
+            const open = !domElement.classList.contains("hidden");
+            toggles.forEach((button) => button.classList.toggle("active", open));
+        };
+        new MutationObserver(mark).observe(domElement, {attributes: true, attributeFilter: ["class"]});
+        mark();
     }
 
     /**
