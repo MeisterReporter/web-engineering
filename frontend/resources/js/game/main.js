@@ -57,6 +57,7 @@ class Game {
             } else {
                 this.lineView?.animate(dt);
             }
+            this.cityView?.animate(dt);
             this.tickMoney(dt);
             this.updateUndo();
             this.updateClock();
@@ -330,6 +331,14 @@ class Game {
         document.querySelector("#hud-money .value").textContent = formatNumber(Math.floor(this.city.money));
         document.querySelector("#hud-value .value").textContent = formatNumber(this.stats.value);
         document.querySelector("#hud-rating .value").textContent = formatNumber(this.user.rating);
+        const power = this.city.rates.energy?.power;
+        if (power != null) {
+            const hud = document.getElementById("hud-power");
+            hud.querySelector(".value").textContent = t("object.mw", {
+                value: `${formatNumber(power.demand)} / ${formatNumber(power.usable)}`,
+            });
+            hud.classList.toggle("shortage", power.demand > power.usable);
+        }
         const satisfaction = this.city.rates.satisfaction;
         document.querySelector("#hud-satisfaction .value").textContent =
             satisfaction == null ? "–" : formatNumber(satisfaction * 100) + " %";

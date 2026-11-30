@@ -9,18 +9,36 @@ const NEIGHBOURS = [
     {x: -1, y: 0},
 ];
 
+// the rotor sits in front of the nacelle, height per level (see the models)
+const ROTOR = {1: 1.65, 2: 2.25};
+const ROTOR_SPEED = 1.5;
+
 /**
- * Model of a building at a level, every level has its own model.
+ * Model of a building at a level, every level has its own model. Some buildings have several looks.
  */
-function modelName(type, level = 1) {
-    return level > 1 ? `${type}_${level}` : type;
+function modelName(type, level = 1, variant = 1) {
+    const base = variant > 1 ? `${type}_v${variant}` : type;
+    return level > 1 ? `${base}_${level}` : base;
+}
+
+/**
+ * The look of a building, always the same for the same place.
+ */
+function variantOf(object) {
+    const variants = BUILDINGS[object.type].variants ?? 1;
+    return 1 + (Math.abs((object.x * 73856093) ^ (object.y * 19349663)) % variants);
 }
 
 export const MODEL_NAMES = ["road_node", "road_arm", "rail_node", "rail_arm", "bridge"];
 for (const [type, building] of Object.entries(BUILDINGS)) {
     if (building.track != null) continue;
-    for (let level = 1; level <= building.maxLevel; level++) MODEL_NAMES.push(modelName(type, level));
+    for (let level = 1; level <= building.maxLevel; level++) {
+        for (let variant = 1; variant <= (building.variants ?? 1); variant++) {
+            MODEL_NAMES.push(modelName(type, level, variant));
+        }
+    }
 }
+for (const level of Object.keys(ROTOR)) MODEL_NAMES.push(modelName("wind_turbine_rotor", Number(level)));
 
 /**
  * Track type ("road" or "rail") an object connects to, or null.
@@ -60,6 +78,7 @@ function conformToTerrain(object, terrain) {
 export class CityView {
     group = new THREE.Group();
     meshes = new Map();
+    rotors = [];
 
     /**
      * @param {import("./terrain.js").Terrain} terrain
@@ -76,6 +95,7 @@ export class CityView {
     update(objects) {
         for (const mesh of this.meshes.values()) this.group.remove(mesh);
         this.meshes.clear();
+        this.rotors = [];
         this.occupancy = new Occupancy(objects);
         for (const object of objects) {
             const mesh = this.createMesh(object);
@@ -120,9 +140,21 @@ export class CityView {
             return group;
         }
 
-        const mesh = this.model(modelName(object.type, object.level));
+        const mesh = this.model(modelName(object.type, object.level, variantOf(object)));
         mesh.rotation.y = -object.rot * (Math.PI / 2);
         group.add(mesh);
+        if (object.type === "wind_turbine") {
+            const rotor = this.model(modelName("wind_turbine_rotor", object.level));
+            rotor.position.set(0, ROTOR[object.level], 0.15);
+            // every rotor starts somewhere else
+            rotor.rotation.z = object.x + object.y;
+            mesh.add(rotor);
+            this.rotors.push(rotor);
+        }
         return group;
+    }
+
+    animate(dt) {
+        for (const rotor of this.rotors) rotor.rotation.z += dt * ROTOR_SPEED;
     }
 }

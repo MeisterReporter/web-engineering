@@ -2,6 +2,7 @@ import {
     BUILDINGS,
     CITYGEN_COMMERCIAL_CHANCE,
     CITYGEN_COMMERCIAL_RADIUS,
+    CITYGEN_SMALL_CHANCE,
     CITYGEN_MAIN_ROAD,
     CITYGEN_PLANT_DISTANCE,
     CITYGEN_SIDE_ROAD,
@@ -142,7 +143,13 @@ export function generateCity(field, seed) {
                     : CITYGEN_COMMERCIAL_CHANCE.outside;
             // rotation 0 faces south, so this way the building always faces the road
             const rot = DIRECTIONS.indexOf(direction);
-            const type = random() < commercialChance ? "commercial" : "residential";
+            let type = random() < commercialChance ? "commercial" : "residential";
+            // a few small houses at the edge and small shops in between
+            if (type === "residential" && distance > CITYGEN_COMMERCIAL_RADIUS && random() < CITYGEN_SMALL_CHANCE) {
+                type = "house_small";
+            } else if (type === "commercial" && random() < CITYGEN_SMALL_CHANCE) {
+                type = random() < 0.5 ? "kiosk" : "hairdresser";
+            }
             if (!isSupplied(plants, {type, x, y, rot})) continue;
             place(type, x, y, rot);
         }

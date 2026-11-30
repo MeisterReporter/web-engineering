@@ -60,7 +60,9 @@ describe("economy", () => {
         // diesel gets more expensive over the years, power cheaper
         expect(lineRates(line, [bus], objects, {year: 2050}).upkeep).toBeGreaterThan(diesel.upkeep);
         expect(lineRates(line, [electric], objects, {year: 2050}).upkeep).toBeLessThan(clean.upkeep);
-        expect(cityRates(objects, [electric], [line]).pollution).toBe(0);
+        expect(cityRates(objects, [electric], [line]).pollution).toBeLessThan(
+            cityRates(objects, [bus], [line]).pollution,
+        );
     });
 
     it("lets fewer people ride in a crowded or expensive line", () => {

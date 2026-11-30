@@ -157,8 +157,9 @@ button:disabled {
 .floating-tooltip {
     position: fixed;
     z-index: 300;
+    max-width: 22rem;
     padding: 0.5rem;
-    white-space: pre;
+    white-space: pre-line;
     font-size: 12px;
     line-height: 16px;
     background: var(--color-black);
@@ -637,9 +638,14 @@ body.testing #hud-satisfaction {
     display: none;
 }
 
+#hud-power.shortage .value {
+    color: var(--color-lose);
+}
+
+/* on smaller screens the logo stands for the company */
 @media (max-width: 1280px) {
     #hud-company .value {
-        max-width: 8rem;
+        display: none;
     }
 }
 

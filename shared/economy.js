@@ -14,11 +14,13 @@ import {
     SATISFACTION,
     SATISFACTION_DEMAND,
     SPEED_DEMAND,
+    STORED_UPKEEP,
     TOURIST_CATEGORY,
     VEHICLES,
 } from "./balancing.js";
-import {buildingStats} from "./buildings.js";
+import {buildingStats, incomeFactors, stopAuras} from "./buildings.js";
 import {effectBonus, effectFactor} from "./effects.js";
+import {energyBalance} from "./energy.js";
 import {energyPrice} from "./era.js";
 import {cycleSeconds} from "./fleet.js";
 import {planLine, stationCenter} from "./lines.js";
@@ -77,10 +79,13 @@ function lineService(line, vehicles, objects) {
 }
 
 /**
- * Exhaust of all buses and trains, 0 (clean air) .. 1 (worst air).
+ * Exhaust of all buses, trains and buildings like power plants, 0 (clean air) .. 1 (worst air).
  */
-function cityPollution(lines, services) {
+function cityPollution(objects, lines, services) {
     let exhaust = 0;
+    for (const object of objects) {
+        exhaust += (BUILDINGS[object.type].emissions ?? 0) * (1 + 0.5 * ((object.level ?? 1) - 1));
+    }
     lines.forEach((line, index) => {
         const service = services[index];
         if (!CITY_TYPES.includes(line.type) || service?.route == null) return;
@@ -89,7 +94,7 @@ function cityPollution(lines, services) {
     return Math.min(exhaust / POLLUTION_SCALE, 1);
 }
 
-function rateLine(line, service, objects, {year, effects, pollution = 0} = {}) {
+function rateLine(line, service, objects, {year, effects, pollution = 0, supply = {}} = {}) {
     const empty = {income: 0, upkeep: 0, riders: 0, tourists: 0, satisfaction: null};
     if (service == null) return empty;
     const {stats, route, length, departures} = service;
@@ -108,6 +113,9 @@ function rateLine(line, service, objects, {year, effects, pollution = 0} = {}) {
     // satisfaction without the crowding, it is added below when the demand is known
     const exhaust = (s) => DRIVES[line.type][s.drive].emissions;
     const priceScore = clamp(fairPrice / price - 1, -1, 1);
+    const stopObjects = line.stops.map((id) => objects.find((o) => o.id === id));
+    // shops and kiosks near the stops
+    const auras = stopAuras(objects, stopObjects);
     let satisfaction =
         SATISFACTION.base +
         SATISFACTION.quiet * average(stats.map((s) => 1 - Math.min(s.noise / MAX_NOISE, 1))) +
@@ -115,12 +123,13 @@ function rateLine(line, service, objects, {year, effects, pollution = 0} = {}) {
         SATISFACTION.comfort * average(stats.map((s) => (s.ac ? 1 : 0))) +
         SATISFACTION.price * priceScore -
         SATISFACTION.pollution * pollution +
+        auras.satisfaction +
         average(targets.map((target) => effectBonus(effects, "satisfaction", target)));
 
-    const stops = line.stops.map((id) => stationCenter(objects.find((o) => o.id === id)));
+    const stops = stopObjects.map(stationCenter);
     const people = catchment(objects, line, stops);
     const priceFactor = (fairPrice / price) ** PRICE_ELASTICITY;
-    const demand = fast * average(targets.map((target) => effectFactor(effects, "demand", target)));
+    const demand = fast * auras.demand * average(targets.map((target) => effectFactor(effects, "demand", target)));
     const touristFactor = average(
         stats.map((s, i) => (1 + s.tourists) * effectFactor(effects, "tourists", targets[i])),
     );
@@ -141,14 +150,16 @@ function rateLine(line, service, objects, {year, effects, pollution = 0} = {}) {
     satisfaction = clamp(satisfaction - SATISFACTION.crowding * crowding, 0, 1);
     const satisfied = SATISFACTION_DEMAND.min + SATISFACTION_DEMAND.range * satisfaction;
 
+    // without enough power or fuel fewer vehicles can run
+    const running = average(stats.map((s) => supply[s.energy] ?? 1));
     let riders = 0;
-    for (const hour of hourly) riders += Math.min(hour.want * satisfied, hour.seats);
+    for (const hour of hourly) riders += Math.min(hour.want * satisfied, hour.seats * running);
     const energy = average(
         stats.map((s, i) => s.consumption * energyPrice(s.energy, year) * effectFactor(effects, "energy", targets[i])),
     );
-    const running = sum(departures) * length * ENERGY_KM_PER_CELL * energy;
+    const energyCosts = sum(departures) * length * ENERGY_KM_PER_CELL * energy * running;
     // overhead line, guideway or tube along the route
-    upkeep += running / 24 + Math.max(...stats.map((s) => s.trackUpkeep)) * length;
+    upkeep += energyCosts / 24 + Math.max(...stats.map((s) => s.trackUpkeep)) * length;
     const income = ((riders * price) / 24) * effectFactor(effects, "income");
     const touristShare = residents + tourists > 0 ? tourists / (residents + tourists) : 0;
     return {
@@ -168,8 +179,9 @@ function rateLine(line, service, objects, {year, effects, pollution = 0} = {}) {
  * @param {Object} line - With timetable and price.
  * @param {Object[]} vehicles - Vehicles of the line, with design and cars.
  * @param {Object[]} objects - All objects of the city.
- * @param {{year?: number, effects?: Object[], pollution?: number}} [context] - Year of the city, effects of
- *        the running events and the air of the city (0..1).
+ * @param {{year?: number, effects?: Object[], pollution?: number, supply?: Object<string, number>}} [context] -
+ *        Year of the city, effects of the running events, the air of the city (0..1) and the share of the
+ *        power and fuel needs that is covered (see energyBalance).
  * @returns {{income: number, upkeep: number, riders: number, tourists: number, satisfaction: number|null}}
  *          riders and tourists per game day, satisfaction 0..1 (null without vehicles).
  */
@@ -179,14 +191,15 @@ export function lineRates(line, vehicles, objects, context = {}) {
 
 /**
  * Income and upkeep of a city per minute. Buildings without power produce nothing but still cost upkeep,
- * exhaust of buses and trains lowers the income of the buildings.
+ * their neighbours change their income, exhaust of the city lowers it. Vehicles in the depot cost less.
  *
  * @param {Object[]} objects
- * @param {Object[]} vehicles - With design and cars.
+ * @param {Object[]} vehicles - With design and cars, line_id null for vehicles in the depot.
  * @param {Object[]} lines
  * @param {{year?: number, effects?: Object[]}} [context]
  * @returns {{income: number, upkeep: number, pollution: number, satisfaction: number|null, riders: number,
- *            lines: Object<number, Object>}} lines: the rates of every line by its id.
+ *            energy: Object, lines: Object<number, Object>}} lines: the rates of every line by its id,
+ *          energy: see energyBalance.
  */
 export function cityRates(objects, vehicles = [], lines = [], context = {}) {
     const services = lines.map((line) =>
@@ -196,22 +209,29 @@ export function cityRates(objects, vehicles = [], lines = [], context = {}) {
             objects,
         ),
     );
-    const pollution = cityPollution(lines, services);
-    const incomeFactor = (1 - POLLUTION_INCOME_MALUS * pollution) * effectFactor(context.effects, "income");
+    const energy = energyBalance(objects, vehicles);
+    const pollution = cityPollution(objects, lines, services);
+    const neighbours = incomeFactors(objects);
+    const eventFactor = effectFactor(context.effects, "income");
     let income = 0;
     let upkeep = 0;
     for (const object of objects) {
         const stats = buildingStats(object.type, object.level);
         upkeep += stats.upkeep;
         if (stats.income > 0 && isSupplied(objects, object)) {
-            income += stats.income * incomeFactor;
+            const air = 1 - POLLUTION_INCOME_MALUS * pollution * (BUILDINGS[object.type].sensitive ?? 1);
+            const power = stats.powerUse > 0 ? energy.ratio.power : 1;
+            income += stats.income * neighbours.get(object) * Math.max(air, 0) * power * eventFactor;
         }
+    }
+    for (const vehicle of vehicles) {
+        if (vehicle.line_id == null) upkeep += vehicleStats(vehicle.design, vehicle.cars).upkeep * STORED_UPKEEP;
     }
     const rates = {};
     let riders = 0;
     let satisfied = 0;
     lines.forEach((line, index) => {
-        const rate = rateLine(line, services[index], objects, {...context, pollution});
+        const rate = rateLine(line, services[index], objects, {...context, pollution, supply: energy.ratio});
         rates[line.id] = rate;
         income += rate.income;
         upkeep += rate.upkeep;
@@ -226,6 +246,7 @@ export function cityRates(objects, vehicles = [], lines = [], context = {}) {
         pollution,
         satisfaction: riders > 0 ? satisfied / riders : null,
         riders,
+        energy,
         lines: rates,
     };
 }

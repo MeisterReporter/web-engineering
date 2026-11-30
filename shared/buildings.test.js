@@ -1,6 +1,15 @@
+import fs from "fs";
 import {describe, expect, it} from "vitest";
 import {BUILD_CATEGORIES, BUILDINGS, LEVEL_STEP} from "./balancing.js";
-import {buildingStats, cityStats, unlockConditions, unmetConditions, upgradeCost} from "./buildings.js";
+import {
+    buildingStats,
+    cityStats,
+    incomeFactors,
+    stopAuras,
+    unlockConditions,
+    unmetConditions,
+    upgradeCost,
+} from "./buildings.js";
 
 describe("balancing", () => {
     it("has at least two buildings per category", () => {
@@ -68,5 +77,53 @@ describe("unlocks", () => {
         expect(unlockConditions("road")).toEqual([]);
         expect(unlockConditions("airport", 2)[0].id).toBe("train_station");
         expect(unlockConditions("airport", 3)).toEqual([]);
+    });
+});
+
+describe("neighbours", () => {
+    const make = (type, x, y) => ({type, x, y, rot: 0, level: 1});
+
+    it("changes the income of homes near shops and power plants", () => {
+        const home = make("residential", 10, 10);
+        const villa = make("villa", 14, 10);
+        const market = make("supermarket", 12, 13);
+        expect(incomeFactors([home, market]).get(home)).toBeCloseTo(1.1);
+        const plant = make("power_plant", 12, 8);
+        const factors = incomeFactors([home, villa, plant]);
+        expect(factors.get(home)).toBeCloseTo(0.85);
+        // the villa suffers twice
+        expect(factors.get(villa)).toBeCloseTo(0.7);
+        expect(factors.get(plant)).toBe(1);
+    });
+
+    it("makes waiting nicer at stops near a kiosk", () => {
+        const stop = make("bus_stop", 5, 5);
+        expect(stopAuras([stop, make("kiosk", 6, 5)], [stop]).satisfaction).toBeCloseTo(0.05);
+        expect(stopAuras([stop, make("kiosk", 20, 5)], [stop]).satisfaction).toBe(0);
+        expect(stopAuras([stop, make("cinema", 7, 5)], [stop]).demand).toBeCloseTo(1.08);
+    });
+
+    it("unlocks buildings by year", () => {
+        const conditions = unlockConditions("solar_park");
+        expect(unmetConditions(conditions, cityStats([], [], 2005), 0)).toHaveLength(1);
+        expect(unmetConditions(conditions, cityStats([], [], 2010), 0)).toHaveLength(0);
+    });
+});
+
+describe("assets", () => {
+    const exists = (path) => fs.existsSync(new URL(`../frontend/public/${path}`, import.meta.url));
+
+    it("has a model for every level and look and an icon for every building", () => {
+        for (const [type, building] of Object.entries(BUILDINGS)) {
+            expect(exists(`img/icons/${type}.png`), type).toBe(true);
+            if (building.track != null) continue;
+            for (let level = 1; level <= building.maxLevel; level++) {
+                for (let variant = 1; variant <= (building.variants ?? 1); variant++) {
+                    const base = variant > 1 ? `${type}_v${variant}` : type;
+                    const name = level > 1 ? `${base}_${level}` : base;
+                    expect(exists(`models/${name}.glb`), name).toBe(true);
+                }
+            }
+        }
     });
 });

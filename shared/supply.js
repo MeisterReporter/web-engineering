@@ -7,14 +7,14 @@ function center(object) {
 }
 
 /**
- * Checks if a building is in range of a power plant (or doesn't need power at all).
+ * Checks if a building is in range of the power grid of a power plant (or doesn't need power at all).
  *
  * @param {import("./grid.js").GridObject[]} objects - All objects of the city.
  * @param {import("./grid.js").GridObject} object
  * @returns {boolean}
  */
 export function isSupplied(objects, object) {
-    if (!BUILDINGS[object.type].needsPower) return true;
+    if (!(BUILDINGS[object.type].powerUse > 0)) return true;
     const c = center(object);
     return objects.some((other) => {
         const range = BUILDINGS[other.type].supply;

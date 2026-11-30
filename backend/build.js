@@ -1,6 +1,7 @@
 import express from "express";
 import {BUILDINGS, DEMOLISH_REFUND, UNDO_SECONDS} from "../shared/balancing.js";
 import {buildCost, cityStats, unlockConditions, unmetConditions, upgradeCost} from "../shared/buildings.js";
+import {gameYear} from "../shared/era.js";
 import {checkPlacement, Occupancy} from "../shared/grid.js";
 import {cityAnswer} from "./city.js";
 
@@ -37,7 +38,7 @@ export function buildRoutes({db, prepareCity}) {
         }
 
         const objects = objectsOf(city.id);
-        const stats = cityStats(objects, vehiclesOf(city.id));
+        const stats = cityStats(objects, vehiclesOf(city.id), gameYear(city.created_at, Date.now()));
         if (unmetConditions(unlockConditions(type), stats, city.money).length > 0) {
             response.status(403).json({error: "locked"});
             return;
@@ -104,7 +105,7 @@ export function buildRoutes({db, prepareCity}) {
             response.status(409).json({error: "max_level"});
             return;
         }
-        const stats = cityStats(objectsOf(city.id), vehiclesOf(city.id));
+        const stats = cityStats(objectsOf(city.id), vehiclesOf(city.id), gameYear(city.created_at, Date.now()));
         if (unmetConditions(unlockConditions(object.type, object.level + 1), stats, city.money).length > 0) {
             response.status(403).json({error: "locked"});
             return;

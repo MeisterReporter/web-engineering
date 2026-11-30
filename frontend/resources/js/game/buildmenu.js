@@ -111,7 +111,11 @@ export class BuildMenu {
         for (const [type, button] of this.buttons) {
             const [w, h] = BUILDINGS[type].size;
             const unmet = unmetConditions(unlockConditions(type), stats, money);
-            const lines = [t("object.cost", {cost: formatNumber(buildCost(type))}), t("object.size", {w, h})];
+            const lines = [
+                t(`buildingInfo.${type}`),
+                t("object.cost", {cost: formatNumber(buildCost(type))}),
+                t("object.size", {w, h}),
+            ];
             if (unmet.length > 0) {
                 lines.push(t("object.locked"), ...unmet.map((condition) => "- " + conditionText(condition)));
             }

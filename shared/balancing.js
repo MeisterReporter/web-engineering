@@ -37,11 +37,20 @@ export const MAX_OFFLINE_HOURS = 24;
 // fun: 0..1, dampens the health loss. health: max. health at level 1.
 // supply: power plants supply every building within this radius (in cells).
 // vehicles: how many vehicles a depot (or airport) can maintain.
+// powerUse: MW the building needs, without power in range it brings no income.
+// production: MW a power plant makes, reliability: share of it that is there all the time (wind and sun
+// need storage for the rest). storage: MWh. fuel: how many vehicles it supplies per energy.
+// emissions: exhaust that counts for the air of the city. variants: number of models for more variety.
+// nearWater: has to touch water. sensitive: suffers this many times from exhaust and bad neighbours.
+// aura: effects on the surroundings, {radius, key, value, targets}:
+//   key "income" changes the income of the targets (building types or "homes"),
+//   key "satisfaction" / "demand" changes the lines with a stop in the radius (targets "stops").
 // unlock / levelUnlock: conditions that all have to be met, see shared/unlocks.js.
 // Possible conditions:
 //   {type: "level", min}                       player level (derived from the city value)
 //   {type: "value", min}                       city value
 //   {type: "money", min}                       current money
+//   {type: "year", min}                        year of the city
 //   {type: "building", id, minLevel?, count?}  existing building(s)
 //   {type: "capacity", category, min}          sum of the capacity of one category
 
@@ -121,7 +130,7 @@ export const BUILDINGS = {
         fun: 0.3,
         health: 100,
         maxLevel: 3,
-        needsPower: true,
+        powerUse: 2,
         unlock: [{type: "level", min: 2}],
     },
     museum: {
@@ -134,7 +143,7 @@ export const BUILDINGS = {
         fun: 0.6,
         health: 110,
         maxLevel: 3,
-        needsPower: true,
+        powerUse: 1.5,
         unlock: [{type: "building", id: "hotel"}],
     },
     park: {
@@ -157,7 +166,7 @@ export const BUILDINGS = {
         fun: 0.7,
         health: 250,
         maxLevel: 3,
-        needsPower: true,
+        powerUse: 4,
         unlock: [
             {type: "value", min: 80000},
             {type: "money", min: 15000},
@@ -173,7 +182,66 @@ export const BUILDINGS = {
         fun: 0.1,
         health: 40,
         maxLevel: 3,
-        needsPower: true,
+        powerUse: 0.5,
+        variants: 3,
+    },
+    house_small: {
+        category: "city",
+        size: [1, 1],
+        cost: 200,
+        upkeep: 0.3,
+        income: 0.9,
+        capacity: 10,
+        fun: 0.15,
+        health: 30,
+        maxLevel: 2,
+        // solar panels on the roof, it doesn't need the power grid
+        powerUse: 0,
+    },
+    apartment: {
+        category: "city",
+        size: [2, 2],
+        cost: 1400,
+        upkeep: 1.6,
+        income: 5,
+        capacity: 80,
+        fun: 0.1,
+        health: 90,
+        maxLevel: 3,
+        powerUse: 2,
+        unlock: [{type: "building", id: "residential", count: 10}],
+    },
+    villa: {
+        category: "city",
+        size: [2, 2],
+        cost: 2600,
+        upkeep: 1.5,
+        income: 6.5,
+        capacity: 12,
+        fun: 0.3,
+        health: 60,
+        maxLevel: 2,
+        powerUse: 1,
+        sensitive: 2,
+        unlock: [{type: "level", min: 2}],
+    },
+    highrise: {
+        category: "city",
+        size: [2, 2],
+        cost: 6000,
+        upkeep: 5,
+        income: 14,
+        capacity: 220,
+        fun: 0.1,
+        health: 160,
+        maxLevel: 3,
+        powerUse: 6,
+        // the shadow of the tower
+        aura: [{radius: 2, key: "income", value: 0.9, targets: "homes"}],
+        unlock: [
+            {type: "year", min: 2012},
+            {type: "building", id: "apartment", count: 2},
+        ],
     },
     commercial: {
         category: "city",
@@ -185,7 +253,80 @@ export const BUILDINGS = {
         fun: 0.15,
         health: 40,
         maxLevel: 3,
-        needsPower: true,
+        powerUse: 1,
+        variants: 2,
+    },
+    supermarket: {
+        category: "city",
+        size: [2, 2],
+        cost: 1800,
+        upkeep: 1.5,
+        income: 5,
+        capacity: 60,
+        fun: 0.2,
+        health: 80,
+        maxLevel: 2,
+        powerUse: 2,
+        // shopping around the corner makes living nearby more attractive
+        aura: [{radius: 6, key: "income", value: 1.1, targets: "homes"}],
+        unlock: [{type: "building", id: "residential", count: 10}],
+    },
+    bookstore: {
+        category: "city",
+        size: [1, 1],
+        cost: 600,
+        upkeep: 0.6,
+        income: 1.6,
+        capacity: 15,
+        fun: 0.4,
+        health: 35,
+        maxLevel: 2,
+        powerUse: 0.5,
+        // something to read on the way
+        aura: [{radius: 4, key: "satisfaction", value: 0.03, targets: "stops"}],
+        unlock: [{type: "building", id: "bus_stop", count: 3}],
+    },
+    hairdresser: {
+        category: "city",
+        size: [1, 1],
+        cost: 400,
+        upkeep: 0.4,
+        income: 1.4,
+        capacity: 10,
+        fun: 0.3,
+        health: 30,
+        maxLevel: 1,
+        powerUse: 0.5,
+        aura: [{radius: 3, key: "income", value: 1.05, targets: "homes"}],
+    },
+    kiosk: {
+        category: "city",
+        size: [1, 1],
+        cost: 250,
+        upkeep: 0.2,
+        income: 0.8,
+        capacity: 8,
+        fun: 0.3,
+        health: 25,
+        maxLevel: 1,
+        powerUse: 0.2,
+        // waiting is nicer with a coffee
+        aura: [{radius: 2, key: "satisfaction", value: 0.05, targets: "stops"}],
+    },
+    cinema: {
+        category: "destination",
+        size: [2, 2],
+        cost: 4000,
+        upkeep: 3,
+        income: 7,
+        capacity: 120,
+        fun: 0.7,
+        health: 120,
+        maxLevel: 3,
+        powerUse: 3,
+        // people go out in the evening
+        aura: [{radius: 5, key: "demand", value: 1.08, targets: "stops"}],
+        unlock: [{type: "level", min: 2}],
     },
     industrial: {
         category: "city",
@@ -197,7 +338,9 @@ export const BUILDINGS = {
         fun: 0,
         health: 80,
         maxLevel: 3,
-        needsPower: true,
+        powerUse: 4,
+        emissions: 1500,
+        aura: [{radius: 3, key: "income", value: 0.9, targets: "homes"}],
         unlock: [{type: "building", id: "power_plant"}],
     },
     power_plant: {
@@ -210,6 +353,120 @@ export const BUILDINGS = {
         health: 120,
         supply: 18,
         maxLevel: 3,
+        production: 120,
+        reliability: 1,
+        emissions: 5000,
+        aura: [{radius: 5, key: "income", value: 0.85, targets: "homes"}],
+    },
+    wind_turbine: {
+        category: "infrastructure",
+        size: [1, 1],
+        cost: 2500,
+        upkeep: 0.8,
+        capacity: 0,
+        fun: 0,
+        health: 40,
+        supply: 10,
+        maxLevel: 2,
+        production: 30,
+        reliability: 0.35,
+        // the rotor can be heard
+        aura: [{radius: 2, key: "income", value: 0.9, targets: "homes"}],
+        unlock: [{type: "building", id: "power_plant"}],
+    },
+    solar_park: {
+        category: "infrastructure",
+        size: [3, 3],
+        cost: 3000,
+        upkeep: 0.5,
+        capacity: 0,
+        fun: 0,
+        health: 50,
+        supply: 10,
+        maxLevel: 2,
+        production: 35,
+        reliability: 0.25,
+        unlock: [{type: "year", min: 2008}],
+    },
+    hydro_plant: {
+        category: "infrastructure",
+        size: [2, 2],
+        cost: 7000,
+        upkeep: 2,
+        capacity: 10,
+        fun: 0.1,
+        health: 120,
+        supply: 14,
+        maxLevel: 2,
+        production: 70,
+        reliability: 0.9,
+        nearWater: true,
+        unlock: [{type: "level", min: 2}],
+    },
+    battery_storage: {
+        category: "infrastructure",
+        size: [2, 2],
+        cost: 3500,
+        upkeep: 1,
+        capacity: 0,
+        fun: 0,
+        health: 60,
+        maxLevel: 3,
+        storage: 30,
+        unlock: [{type: "year", min: 2012}],
+    },
+    pumped_storage: {
+        category: "infrastructure",
+        size: [3, 3],
+        cost: 9000,
+        upkeep: 2.5,
+        capacity: 0,
+        fun: 0.1,
+        health: 120,
+        maxLevel: 2,
+        storage: 90,
+        nearWater: true,
+        unlock: [{type: "building", id: "hydro_plant"}],
+    },
+    hydrogen_storage: {
+        category: "infrastructure",
+        size: [2, 2],
+        cost: 8000,
+        upkeep: 2.5,
+        capacity: 0,
+        fun: 0,
+        health: 90,
+        maxLevel: 2,
+        storage: 60,
+        // the hydrogen can also be tanked by planes
+        fuel: {hydrogen: 3},
+        unlock: [{type: "year", min: 2032}],
+    },
+    fuel_depot: {
+        category: "infrastructure",
+        size: [2, 2],
+        cost: 2500,
+        upkeep: 1.5,
+        capacity: 0,
+        fun: 0,
+        health: 70,
+        maxLevel: 3,
+        fuel: {diesel: 8, kerosene: 4},
+        // it smells
+        aura: [{radius: 3, key: "income", value: 0.9, targets: "homes"}],
+    },
+    coal_yard: {
+        category: "infrastructure",
+        size: [2, 2],
+        cost: 1500,
+        upkeep: 1,
+        capacity: 0,
+        fun: 0,
+        health: 60,
+        maxLevel: 2,
+        fuel: {coal: 3},
+        emissions: 500,
+        aura: [{radius: 3, key: "income", value: 0.9, targets: "homes"}],
     },
     bus_depot: {
         category: "infrastructure",
@@ -252,7 +509,21 @@ export const LEVEL_BONUS = {
     income: 0.3,
     vehicles: 0.5,
     supply: 0.25,
+    powerUse: 0.5,
+    production: 0.5,
+    storage: 0.5,
+    fuel: 0.5,
 };
+
+/** Building types where people live, targets of auras with "homes". */
+export const HOMES = ["residential", "house_small", "apartment", "villa", "highrise"];
+
+// Energy and fuel
+
+/** Every city has a public filling station: vehicles that can tank without an own depot. */
+export const BASE_FUEL = {diesel: 6, kerosene: 2, coal: 1, hydrogen: 0};
+/** One MWh of storage makes this many MW of wind and sun usable all the time. */
+export const STORAGE_FACTOR = 0.8;
 /** The player level goes up every LEVEL_STEP of city value. */
 export const LEVEL_STEP = 25000;
 
@@ -314,6 +585,8 @@ export const VEHICLES = {
 
 /** Upkeep per minute as share of the vehicle price. */
 export const VEHICLE_UPKEEP_SHARE = 0.0008;
+/** Vehicles in the depot only cost this share of their upkeep. */
+export const STORED_UPKEEP = 0.3;
 /** Max. number of stops of one line. */
 export const MAX_LINE_STOPS = 8;
 /** Share of the vehicle price that is paid back when it is sold. */
@@ -348,6 +621,7 @@ export const ENERGY_KM_PER_CELL = 0.045;
 // trackUpkeep: overhead line, guideway or tube, per cell of the route and minute.
 // emissions: exhaust per km (diesel bus = 1), counts in the city for buses and trains.
 // noise: 0 (silent) .. 1.5. tourists: extra share of tourists that want to ride. capacity: factor on the seats.
+// power: MW of an electric vehicle (trains per car), the other energies need a place at a fuel depot.
 // body: own models instead of the normal cab and cars, no double deck then.
 export const DRIVES = {
     bus: {
@@ -355,6 +629,7 @@ export const DRIVES = {
         electric: {
             year: 2010,
             energy: "power",
+            power: 2,
             consumption: [0.6, 1.8],
             ref: 1.2,
             maxSpeed: [50, 100],
@@ -392,6 +667,7 @@ export const DRIVES = {
         electric: {
             year: 0,
             energy: "power",
+            power: 1.5,
             consumption: [5, 25],
             ref: 10,
             trackUpkeep: 0.03,
@@ -401,6 +677,7 @@ export const DRIVES = {
         battery: {
             year: 2018,
             energy: "power",
+            power: 1.5,
             consumption: [6, 28],
             ref: 12,
             maxSpeed: [80, 180],
@@ -411,6 +688,7 @@ export const DRIVES = {
         maglev: {
             year: 2025,
             energy: "power",
+            power: 4,
             consumption: [15, 45],
             ref: 30,
             maxSpeed: [250, 500],
@@ -425,6 +703,7 @@ export const DRIVES = {
         hyperloop: {
             year: 2040,
             energy: "power",
+            power: 5,
             consumption: [8, 30],
             ref: 18,
             maxSpeed: [500, 1100],
@@ -454,6 +733,7 @@ export const DRIVES = {
         electric: {
             year: 2028,
             energy: "power",
+            power: 10,
             consumption: [4, 20],
             ref: 11,
             maxSpeed: [250, 600],
@@ -1167,5 +1447,7 @@ export const CITYGEN_ZONE_CHANCE = 0.75;
 export const CITYGEN_COMMERCIAL_RADIUS = 7;
 /** Chance for a commercial zone inside and outside of the radius above. */
 export const CITYGEN_COMMERCIAL_CHANCE = {center: 0.75, outside: 0.15};
+/** Chance for a small house instead of a residential building outside the center, or a small shop. */
+export const CITYGEN_SMALL_CHANCE = 0.15;
 /** Preferred distance of the power plant from the center. */
 export const CITYGEN_PLANT_DISTANCE = 8;

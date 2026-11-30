@@ -18,7 +18,8 @@
         "rating": "Rating",
         "clock": "{time} Uhr",
         "yearHint": "Jahr deiner Stadt. Mit den Jahren kommt neue Technik auf den Markt.",
-        "satisfactionHint": "Zufriedenheit der Fahrgäste"
+        "satisfactionHint": "Zufriedenheit der Fahrgäste",
+        "powerHint": "Strombedarf / verlässliche Leistung"
     },
     "categories": {
         "transport": "Verkehr",
@@ -36,12 +37,29 @@
         "museum": "Museum",
         "park": "Park",
         "stadium": "Stadion",
-        "residential": "Wohngebiet",
-        "commercial": "Gewerbegebiet",
-        "industrial": "Industriegebiet",
-        "power_plant": "Kraftwerk",
+        "residential": "Wohnhaus",
+        "commercial": "Büro",
+        "industrial": "Industrie",
+        "power_plant": "Kohlekraftwerk",
         "bus_depot": "Busdepot",
-        "train_depot": "Zugdepot"
+        "train_depot": "Zugdepot",
+        "house_small": "Einfamilienhaus",
+        "apartment": "Wohnblock",
+        "villa": "Luxusvilla",
+        "highrise": "Hochhaus",
+        "supermarket": "Supermarkt",
+        "bookstore": "Buchhandlung",
+        "hairdresser": "Friseur",
+        "kiosk": "Kiosk",
+        "cinema": "Kino",
+        "wind_turbine": "Windrad",
+        "solar_park": "Solarpark",
+        "hydro_plant": "Wasserkraftwerk",
+        "battery_storage": "Batteriespeicher",
+        "pumped_storage": "Pumpspeicherwerk",
+        "hydrogen_storage": "Wasserstoffspeicher",
+        "fuel_depot": "Tanklager",
+        "coal_yard": "Kohlebunker"
     },
     "tools": {
         "inspect": "Info",
@@ -66,7 +84,17 @@
         "generated": "Generiert",
         "cost": "Kosten: {cost}",
         "size": "Größe: {w} x {h}",
-        "locked": "Gesperrt:"
+        "locked": "Gesperrt:",
+        "powerUse": "Strombedarf",
+        "production": "Leistung",
+        "reliable": "davon immer da",
+        "storage": "Speicher",
+        "fuel": "Treibstoff",
+        "mw": "{value} MW",
+        "mwh": "{value} MWh",
+        "fuelFor": "{count} Fz. {energy}",
+        "neighbours": "Nachbarn",
+        "noPower": "Strommangel: Gebäude bringen weniger ein"
     },
     "conditions": {
         "level": "Spieler-Level {min}",
@@ -74,7 +102,8 @@
         "money": "Kontostand {min}",
         "capacity": "Kapazität {category} {min}",
         "building": "{count}x {building}",
-        "buildingLevel": "{count}x {building} (Level {level})"
+        "buildingLevel": "{count}x {building} (Level {level})",
+        "year": "Jahr {min}"
     },
     "errors": {
         "unauthorized": "Bitte melde dich an.",
@@ -128,7 +157,10 @@
         "invalid_company": "Der Name muss 2 bis 32 Zeichen lang sein.",
         "invalid_logo": "Das Logo ist ungültig.",
         "design_unavailable": "Dieses Fahrzeug gibt es in deinem Jahr noch nicht.",
-        "drive_unavailable": "Diesen Antrieb gibt es in deinem Jahr noch nicht."
+        "drive_unavailable": "Diesen Antrieb gibt es in deinem Jahr noch nicht.",
+        "needs_water": "Muss direkt am Wasser stehen.",
+        "no_power": "Nicht genug Strom. Baue Kraftwerke oder Speicher.",
+        "no_fuel": "Kein Treibstoff mehr frei. Baue ein Tanklager (bzw. Kohlebunker oder Wasserstoffspeicher)."
     },
     "lines": {
         "title": "Linien",
@@ -614,5 +646,39 @@
             "kenya": "Kenia",
             "mexico": "Mexiko"
         }
+    },
+    "buildingInfo": {
+        "road": "Busse fahren auf Straßen.",
+        "rail": "Züge fahren auf Schienen, nicht zu steil.",
+        "bus_stop": "Halt für Buslinien.",
+        "train_station": "Halt für Zuglinien.",
+        "airport": "Flughafen und Hangar für Flugzeuge.",
+        "hotel": "Touristen wohnen hier und fahren gern mit.",
+        "museum": "Zieht Touristen an.",
+        "park": "Ein bisschen Grün, macht Spaß.",
+        "stadium": "Viele Fans auf einmal.",
+        "residential": "Normales Wohnhaus, jedes sieht etwas anders aus.",
+        "house_small": "Wenige Bewohner, braucht aber keinen Strom: Solar auf dem Dach.",
+        "apartment": "Viele Bewohner auf wenig Platz, braucht mehr Strom.",
+        "villa": "Hohe Einnahmen, aber die reichen Bewohner leiden doppelt unter Abgasen und lauten Nachbarn.",
+        "highrise": "Sehr viele Bewohner. Sein Schatten senkt die Einnahmen der Häuser direkt daneben.",
+        "commercial": "Büros mit Pendlern.",
+        "supermarket": "Häuser in der Nähe bringen 10 % mehr ein.",
+        "bookstore": "Lesestoff für die Fahrt: Linien mit Halt in der Nähe sind beliebter.",
+        "hairdresser": "Häuser direkt daneben bringen etwas mehr ein.",
+        "kiosk": "Kaffee und Zeitung: An Halten direkt daneben wartet man zufriedener.",
+        "cinema": "Abends wollen mehr Leute los: Linien mit Halt in der Nähe bekommen mehr Fahrgäste.",
+        "industrial": "Viel Geld, aber laut und mit Abgasen. Häuser daneben verlieren Einnahmen.",
+        "power_plant": "Verlässlicher Strom, aber mit viel Abgas. Häuser in der Nähe verlieren Einnahmen.",
+        "wind_turbine": "Sauberer Strom, aber nur ein Teil ist immer da. Mit Speicher mehr. Etwas laut.",
+        "solar_park": "Sauberer Strom ohne Lärm, nachts nichts: braucht Speicher.",
+        "hydro_plant": "Sauberer und fast verlässlicher Strom. Nur direkt am Wasser.",
+        "battery_storage": "Speichert Wind- und Sonnenstrom für die Flaute.",
+        "pumped_storage": "Großer Speicher, nur am Wasser.",
+        "hydrogen_storage": "Speichert viel Strom als Wasserstoff und betankt Wasserstoff-Flugzeuge.",
+        "fuel_depot": "Diesel und Kerosin für mehr Fahrzeuge. Es riecht, Häuser daneben verlieren Einnahmen.",
+        "coal_yard": "Kohle für Dampfloks. Staubig.",
+        "bus_depot": "Platz für Busse.",
+        "train_depot": "Platz für Züge."
     }
 }

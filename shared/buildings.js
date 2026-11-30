@@ -1,15 +1,20 @@
-import {BRIDGE_COST_FACTOR, BUILDINGS, LEVEL_BONUS, LEVEL_STEP, UPGRADE_COST_FACTOR} from "./balancing.js";
+import {BRIDGE_COST_FACTOR, BUILDINGS, HOMES, LEVEL_BONUS, LEVEL_STEP, UPGRADE_COST_FACTOR} from "./balancing.js";
+import {objectSize} from "./grid.js";
 
 /**
  * Values of a building at a given level.
  *
  * @param {string} type
  * @param {number} level
- * @returns {{capacity: number, fun: number, health: number, upkeep: number, income: number, vehicles: number}}
+ * @returns {{capacity: number, fun: number, health: number, upkeep: number, income: number, vehicles: number,
+ *            powerUse: number, production: number, storage: number, fuel: Object<string, number>}}
+ *          powerUse and production in MW, storage in MWh, fuel: vehicles per energy.
  */
 export function buildingStats(type, level = 1) {
     const building = BUILDINGS[type];
     const bonus = (key) => 1 + LEVEL_BONUS[key] * (level - 1);
+    const fuel = {};
+    for (const [energy, count] of Object.entries(building.fuel ?? {})) fuel[energy] = Math.floor(count * bonus("fuel"));
     return {
         capacity: Math.round((building.capacity ?? 0) * bonus("capacity")),
         fun: Math.min((building.fun ?? 0) * bonus("fun"), 1),
@@ -17,7 +22,74 @@ export function buildingStats(type, level = 1) {
         upkeep: building.upkeep * bonus("upkeep"),
         income: (building.income ?? 0) * bonus("income"),
         vehicles: Math.floor((building.vehicles ?? 0) * bonus("vehicles")),
+        powerUse: (building.powerUse ?? 0) * bonus("powerUse"),
+        production: (building.production ?? 0) * bonus("production"),
+        storage: (building.storage ?? 0) * bonus("storage"),
+        fuel,
     };
+}
+
+export function buildingCenter(object) {
+    const [w, h] = objectSize(object.type, object.rot ?? 0);
+    return {x: object.x + w / 2, y: object.y + h / 2};
+}
+
+function inRange(source, target, radius) {
+    const a = buildingCenter(source);
+    const b = buildingCenter(target);
+    return Math.hypot(a.x - b.x, a.y - b.y) <= radius;
+}
+
+function isTarget(aura, type) {
+    if (aura.targets === "homes") return HOMES.includes(type);
+    return Array.isArray(aura.targets) && aura.targets.includes(type);
+}
+
+/**
+ * Factor on the income of every building from the auras of its neighbours. Sensitive buildings suffer
+ * more from bad neighbours.
+ *
+ * @param {Object[]} objects
+ * @returns {Map<Object, number>} factor per object
+ */
+export function incomeFactors(objects) {
+    const sources = objects.filter((o) => BUILDINGS[o.type].aura?.some((a) => a.key === "income"));
+    const factors = new Map();
+    for (const object of objects) {
+        const sensitive = BUILDINGS[object.type].sensitive ?? 1;
+        let factor = 1;
+        for (const source of sources) {
+            if (source === object) continue;
+            for (const aura of BUILDINGS[source.type].aura) {
+                if (aura.key !== "income" || !isTarget(aura, object.type) || !inRange(source, object, aura.radius)) {
+                    continue;
+                }
+                factor *= aura.value < 1 ? 1 - (1 - aura.value) * sensitive : aura.value;
+            }
+        }
+        factors.set(object, Math.max(factor, 0));
+    }
+    return factors;
+}
+
+/**
+ * Auras of the buildings near the stops of a line: added satisfaction and factor on the demand.
+ * Every building counts once per line, even when it is near several stops.
+ *
+ * @param {Object[]} objects
+ * @param {Object[]} stops - The stop objects of the line.
+ * @returns {{satisfaction: number, demand: number}}
+ */
+export function stopAuras(objects, stops) {
+    const result = {satisfaction: 0, demand: 1};
+    for (const source of objects) {
+        for (const aura of BUILDINGS[source.type].aura ?? []) {
+            if (aura.targets !== "stops" || !stops.some((stop) => inRange(source, stop, aura.radius))) continue;
+            if (aura.key === "satisfaction") result.satisfaction += aura.value;
+            if (aura.key === "demand") result.demand *= aura.value;
+        }
+    }
+    return result;
 }
 
 /** Price for upgrading from `level` to `level + 1`. */
@@ -31,6 +103,7 @@ export function upgradeCost(type, level) {
  * @property {number} level - Player level, derived from the value.
  * @property {Object<string, number[]>} levels - Levels of all buildings per type.
  * @property {Object<string, number>} capacity - Sum of the capacities per category.
+ * @property {number} year
  */
 
 /**
@@ -38,10 +111,11 @@ export function upgradeCost(type, level) {
  *
  * @param {import("./grid.js").GridObject[]} objects - Objects with `spent`.
  * @param {{cost: number}[]} [vehicles]
+ * @param {number} [year] - Year of the city, for unlocks by year.
  * @returns {CityStats}
  */
-export function cityStats(objects, vehicles = []) {
-    const stats = {value: 0, level: 1, levels: {}, capacity: {}};
+export function cityStats(objects, vehicles = [], year = 0) {
+    const stats = {value: 0, level: 1, levels: {}, capacity: {}, year};
     for (const object of objects) {
         stats.value += object.spent ?? BUILDINGS[object.type].cost;
         (stats.levels[object.type] ??= []).push(object.level ?? 1);
@@ -64,6 +138,8 @@ function conditionMet(condition, stats, money) {
             return stats.value >= condition.min;
         case "money":
             return money >= condition.min;
+        case "year":
+            return stats.year >= condition.min;
         case "capacity":
             return (stats.capacity[condition.category] ?? 0) >= condition.min;
         case "building": {

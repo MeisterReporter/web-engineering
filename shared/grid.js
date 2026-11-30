@@ -94,5 +94,20 @@ export function checkPlacement({field, occupancy, type, x, y, rot}) {
         }
         if (cellSlope(field.heights, cell.x, cell.y) > maxSlope) return {error: "too_steep", bridges};
     }
+    if (building.nearWater && !touchesWater(field, type, x, y, rot)) return {error: "needs_water", bridges};
     return {error: null, bridges};
+}
+
+/**
+ * Whether a cell next to the footprint is water, for hydro power.
+ */
+export function touchesWater(field, type, x, y, rot) {
+    const [w, h] = objectSize(type, rot);
+    for (let cy = y - 1; cy <= y + h; cy++) {
+        for (let cx = x - 1; cx <= x + w; cx++) {
+            const inside = cx >= x && cx < x + w && cy >= y && cy < y + h;
+            if (!inside && inBounds(cx, cy) && isWater(field, cx, cy)) return true;
+        }
+    }
+    return false;
 }
