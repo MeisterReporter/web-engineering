@@ -70,7 +70,9 @@
         "substation": "Umspann\u00adwerk",
         "traction_substation": "Bahnstrom\u00adwerk",
         "footpath": "Fußweg",
-        "tech_lab": "Techno\u00adlogie\u00adlabor"
+        "tech_lab": "Techno\u00adlogie\u00adlabor",
+        "hotel_budget": "Hostel",
+        "hotel_luxury": "Luxus\u00adhotel"
     },
     "tools": {
         "inspect": "Info",
@@ -728,7 +730,9 @@
         "substation": "Bringt den Strom aus dem Netz in die Häuser im Umkreis. Ohne Umspannwerk bekommen Gebäude nur Strom, wenn sie nah am Kohlekraftwerk stehen. E-Busse laden im Depot, es muss also auch versorgt sein.",
         "traction_substation": "Gibt Bahnstrom auf die Schienen im Umkreis. E-Züge brauchen ihn auf der ganzen Strecke, Akkuzüge nur an einem Halt zum Laden.",
         "footpath": "Ein Weg nur für Fußgänger. Häuser, Läden, Attraktionen und Stationen brauchen eine Straße oder einen Fußweg, der zu einer Straße führt. Mit gedrückter Maustaste ziehen.",
-        "tech_lab": "Hier forscht deine Firma an neuer Technik und entwirft eigene Fahrzeuge. Jede Stufe lässt eine Forschung mehr gleichzeitig laufen und forscht schneller."
+        "tech_lab": "Hier forscht deine Firma an neuer Technik und entwirft eigene Fahrzeuge. Jede Stufe lässt eine Forschung mehr gleichzeitig laufen und forscht schneller.",
+        "hotel_budget": "Günstige Betten für Rucksacktouristen: Schlafsaal, Einzel- und Doppelzimmer. Jede Stufe wird etwas schöner.",
+        "hotel_luxury": "Für Gäste mit viel Geld: Doppelzimmer, Junior-Suiten und Suiten. Sie erwarten sauberes, freundliches Personal und hassen Abgase."
     },
     "station": {
         "departures": "Abfahrten",
@@ -1022,5 +1026,40 @@
         "hint": "Fahrzeuge werden erst gebaut und geliefert, bezahlt wird bei Lieferung. Das Geld für alle Bestellungen muss aber schon da sein.",
         "offerOf": "Angebot von {maker}",
         "delivered": "Geliefert: {name}"
+    },
+    "hotel": {
+        "rooms": "Zimmer und Preise",
+        "roomCount": "{count} × {name}",
+        "taken": "{share} % belegt",
+        "fair": "üblich: {price}",
+        "savePrices": "Preise speichern",
+        "income": "Bringt gerade {income} / min.",
+        "rating": "Bewertung",
+        "friendliness": "Freundlichkeit des Personals",
+        "cleanliness": "Sauberkeit",
+        "value": "Preis-Leistung",
+        "room": {
+            "dorm": "Schlafsaal",
+            "single": "Einzelzimmer",
+            "double": "Doppelzimmer",
+            "family": "Familienzimmer",
+            "junior": "Junior-Suite",
+            "suite": "Suite"
+        },
+        "guests": "Anja aus Köln|Ben aus Wien|Carla aus Rom|Deniz aus Izmir|Emil aus Basel|Frieda aus Kiel|Gustav aus Prag|Hanna aus Oslo|Ilka aus Graz|Jonas aus Lyon|Kim aus Seoul|Lea aus Bremen|Mo aus Kairo|Nina aus Riga|Ole aus Aarhus|Pia aus Turin",
+        "review": {
+            "friendliness": {
+                "good": "Das Personal war super freundlich und hat uns gute Tipps für die Stadt gegeben.",
+                "bad": "Am Empfang wurden wir angemault. Freundlich geht anders."
+            },
+            "cleanliness": {
+                "good": "Blitzsauber, sogar unter dem Bett.",
+                "bad": "Staub auf dem Schrank und Haare in der Dusche. Nie wieder."
+            },
+            "value": {
+                "good": "Für den Preis bekommt man richtig viel.",
+                "bad": "Viel zu teuer für das, was geboten wird."
+            }
+        }
     }
 }

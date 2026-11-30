@@ -70,7 +70,9 @@
         "substation": "Sub\u00adstation",
         "traction_substation": "Traction sub\u00adstation",
         "footpath": "Footpath",
-        "tech_lab": "Tech lab"
+        "tech_lab": "Tech lab",
+        "hotel_budget": "Hostel",
+        "hotel_luxury": "Luxury hotel"
     },
     "tools": {
         "inspect": "Info",
@@ -728,7 +730,9 @@
         "substation": "Brings the power of the grid to the buildings around it. Without a substation only buildings close to the coal power plant get power. Electric buses charge in the depot, so it needs power too.",
         "traction_substation": "Puts power on the rails around it. Electric trains need it on the whole route, battery trains only at one stop to charge.",
         "footpath": "A path only for people on foot. Houses, shops, places to go and stations need a road or a footpath that leads to a road. Drag with the mouse button held.",
-        "tech_lab": "Your company researches new technology here and designs its own vehicles. Every level runs one more research at the same time and researches faster."
+        "tech_lab": "Your company researches new technology here and designs its own vehicles. Every level runs one more research at the same time and researches faster.",
+        "hotel_budget": "Cheap beds for backpackers: dorm, single and double rooms. Every level gets a bit nicer.",
+        "hotel_luxury": "For guests with lots of money: double rooms, junior suites and suites. They expect clean rooms and friendly staff and hate exhaust."
     },
     "station": {
         "departures": "Departures",
@@ -1022,5 +1026,40 @@
         "hint": "Vehicles are built and delivered first, they are paid on delivery. The money for all orders has to be there already though.",
         "offerOf": "Offer of {maker}",
         "delivered": "Delivered: {name}"
+    },
+    "hotel": {
+        "rooms": "Rooms and prices",
+        "roomCount": "{count} × {name}",
+        "taken": "{share} % taken",
+        "fair": "usual: {price}",
+        "savePrices": "Save prices",
+        "income": "Brings {income} / min right now.",
+        "rating": "Rating",
+        "friendliness": "Friendliness of the staff",
+        "cleanliness": "Cleanliness",
+        "value": "Value for money",
+        "room": {
+            "dorm": "Dorm",
+            "single": "Single room",
+            "double": "Double room",
+            "family": "Family room",
+            "junior": "Junior suite",
+            "suite": "Suite"
+        },
+        "guests": "Anja from Cologne|Ben from Vienna|Carla from Rome|Deniz from Izmir|Emil from Basel|Frieda from Kiel|Gustav from Prague|Hanna from Oslo|Ilka from Graz|Jonas from Lyon|Kim from Seoul|Lea from Bremen|Mo from Cairo|Nina from Riga|Ole from Aarhus|Pia from Turin",
+        "review": {
+            "friendliness": {
+                "good": "The staff was super friendly and gave us good tips for the city.",
+                "bad": "We were snapped at at the reception. Friendly is different."
+            },
+            "cleanliness": {
+                "good": "Spotless, even under the bed.",
+                "bad": "Dust on the wardrobe and hair in the shower. Never again."
+            },
+            "value": {
+                "good": "You get a lot for the price.",
+                "bad": "Way too expensive for what you get."
+            }
+        }
     }
 }

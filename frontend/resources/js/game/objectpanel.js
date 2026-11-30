@@ -1,6 +1,14 @@
-import {BUILDINGS, DEMOLISH_REFUND, VEHICLE_REFUND, VEHICLES} from "@shared/balancing.js";
+import {
+    BUILDINGS,
+    DEMOLISH_REFUND,
+    GAME_MINUTES_PER_SECOND,
+    HOTEL,
+    VEHICLE_REFUND,
+    VEHICLES,
+} from "@shared/balancing.js";
 import {buildingStats, incomeFactors, unlockConditions, unmetConditions, upgradeCost} from "@shared/buildings.js";
 import {accessibleBuildings, needsAccess} from "@shared/access.js";
+import {hotelRates, hotelRating, hotelReviews, isHotel} from "@shared/hotels.js";
 import {isGridPart, PowerGrid} from "@shared/powergrid.js";
 import {isUnderground, objectSize} from "@shared/grid.js";
 import {gameMinute, intervalAt} from "@shared/timetable.js";
@@ -20,6 +28,8 @@ import {
 } from "./network.js";
 
 const DEPARTURES = 6;
+// one game day in real milliseconds, the guests write new reviews every day
+const GAME_DAY_MS = (24 * 60 * 1000) / GAME_MINUTES_PER_SECOND;
 // one figure per this many waiting people
 const PEOPLE_PER_ICON = 2;
 const MAX_ICONS = 24;
@@ -120,12 +130,13 @@ export class ObjectPanel {
         if ((building.supply || building.railSupply) && !(this.grid.networkOf.get(object)?.production > 0)) {
             warnings.push(t("object.noPlant"));
         }
-        this.element.querySelector(".warning").textContent = warnings.join(" ");
+        this.element.querySelector(".warning").textContent = warnings.join("\n");
 
         const sections = this.element.querySelector(".object-sections");
         sections.replaceChildren();
         if (building.station != null) sections.append(...this.stationSections(object));
         if (DEPOTS[object.type] != null) sections.append(this.depotSection(object));
+        if (isHotel(object.type)) sections.append(this.roomSection(object), this.ratingSection(object));
         if (object.type === "tech_lab") {
             const box = el("div", ["section"]);
             box.appendChild(button(t("lab.open"), ["outlined"], () => this.onOpenLab()));
@@ -399,6 +410,81 @@ export class ObjectPanel {
         }
         if (stats.railSupply > 0) {
             box.appendChild(el("p", ["text-mute"], t("grid.railReach", {radius: formatNumber(stats.railSupply)})));
+        }
+        return box;
+    }
+
+    /**
+     * The rooms of a hotel: how many are taken and what a night costs, the prices can be changed.
+     */
+    roomSection(object) {
+        const box = el("div", ["section"]);
+        box.appendChild(el("h3", ["font-bold"], t("hotel.rooms")));
+        const rates = hotelRates(object, this.city.service?.[object.id]);
+        const form = el("form", ["room-prices"]);
+        const inputs = {};
+        for (const room of rates.rooms) {
+            const row = el("div", ["room-row"]);
+            const input = el("input", ["small"]);
+            input.type = "number";
+            input.min = String(HOTEL.minPrice);
+            input.max = String(HOTEL.maxPrice);
+            input.step = "5";
+            input.value = String(room.price);
+            input.setAttribute("aria-label", t(`hotel.room.${room.type}`));
+            inputs[room.type] = input;
+            row.append(
+                el("b", [], t("hotel.roomCount", {count: room.count, name: t(`hotel.room.${room.type}`)})),
+                meter(room.taken, t("hotel.taken", {share: formatNumber(room.taken * 100)}), room.taken < 0.3),
+                el("span", ["text-mute"], t("hotel.fair", {price: formatNumber(room.fair)})),
+                input,
+            );
+            form.appendChild(row);
+        }
+        const save = el("button", ["outlined", "small"], t("hotel.savePrices"));
+        save.type = "submit";
+        form.appendChild(save);
+        form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const prices = Object.fromEntries(
+                Object.entries(inputs).map(([room, input]) => [room, Math.round(Number(input.value))]),
+            );
+            this.onAction("PATCH", `/city/objects/${object.id}/settings`, {prices});
+        });
+        box.append(form, el("p", ["text-mute"], t("hotel.income", {income: formatNumber(rates.income, 1)})));
+        return box;
+    }
+
+    /**
+     * Stars of a hotel, what they come from and what the guests write.
+     */
+    ratingSection(object) {
+        const box = el("div", ["section"]);
+        const rating = hotelRating(object, this.city.service?.[object.id]);
+        const full = Math.round(rating.stars);
+        box.appendChild(
+            el(
+                "h3",
+                ["font-bold"],
+                `${t("hotel.rating")} ${"★".repeat(full)}${"☆".repeat(5 - full)} ${formatNumber(rating.stars, 1)}`,
+            ),
+        );
+        for (const key of ["friendliness", "cleanliness", "value"]) {
+            box.appendChild(meter(rating[key], t(`hotel.${key}`), rating[key] < 0.4));
+        }
+        const day = Math.floor(Date.now() / GAME_DAY_MS);
+        const names = t("hotel.guests").split("|");
+        for (const review of hotelReviews(object, rating, day)) {
+            const item = el("div", ["review"]);
+            item.append(
+                el(
+                    "b",
+                    [],
+                    `${"★".repeat(review.stars)}${"☆".repeat(5 - review.stars)} ${names[review.guest % names.length]}`,
+                ),
+                el("p", ["text-mute"], t(`hotel.review.${review.topic}.${review.good ? "good" : "bad"}`)),
+            );
+            box.appendChild(item);
         }
         return box;
     }

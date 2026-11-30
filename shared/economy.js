@@ -19,6 +19,7 @@ import {
     VEHICLES,
 } from "./balancing.js";
 import {accessibleBuildings, needsAccess} from "./access.js";
+import {hotelRates, isHotel} from "./hotels.js";
 import {buildingStats, incomeFactors, stopAuras} from "./buildings.js";
 import {effectBonus, effectFactor} from "./effects.js";
 import {energyBalance} from "./energy.js";
@@ -232,7 +233,9 @@ export function cityRates(objects, vehicles = [], lines = [], context = {}) {
         if (stats.income > 0 && grid.supplied(object) && reachable) {
             const air = 1 - POLLUTION_INCOME_MALUS * pollution * (BUILDINGS[object.type].sensitive ?? 1);
             const power = stats.powerUse > 0 ? energy.ratio.power : 1;
-            income += stats.income * neighbours.get(object) * Math.max(air, 0) * power * eventFactor;
+            // hotels earn with their rooms, the prices and the stars decide how many are taken
+            const base = isHotel(object.type) ? hotelRates(object, context.service?.[object.id]).income : stats.income;
+            income += base * neighbours.get(object) * Math.max(air, 0) * power * eventFactor;
         }
     }
     for (const vehicle of vehicles) {

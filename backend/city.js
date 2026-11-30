@@ -27,7 +27,10 @@ function parseLocation(body) {
  */
 export function cityContent(db, cityId) {
     return {
-        objects: db.prepare("SELECT * FROM objects WHERE city_id = ? ORDER BY id").all(cityId),
+        objects: db
+            .prepare("SELECT * FROM objects WHERE city_id = ? ORDER BY id")
+            .all(cityId)
+            .map((object) => ({...object, settings: JSON.parse(object.settings ?? "null")})),
         lines: db
             .prepare("SELECT * FROM lines WHERE city_id = ? ORDER BY id")
             .all(cityId)

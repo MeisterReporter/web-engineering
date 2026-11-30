@@ -11,6 +11,7 @@ import {
 } from "../shared/buildings.js";
 import {gameYear} from "../shared/era.js";
 import {checkPlacement, Occupancy} from "../shared/grid.js";
+import {checkPrices, isHotel} from "../shared/hotels.js";
 import {planLine} from "../shared/lines.js";
 import {cityAnswer} from "./city.js";
 
@@ -147,6 +148,23 @@ export function buildRoutes({db, prepareCity}) {
         answer(response, city);
     });
 
+    // room prices of a hotel
+    router.patch("/objects/:id/settings", (request, response) => {
+        const city = prepareCity(request, response);
+        if (city == null) return;
+        const object = findObject(request, response, city);
+        if (object == null) return;
+        const prices = request.body?.prices;
+        if (!isHotel(object.type) || !checkPrices(object.type, prices)) {
+            response.status(400).json({error: "invalid_request"});
+            return;
+        }
+        const settings = JSON.parse(object.settings ?? "{}");
+        settings.prices = {...settings.prices, ...prices};
+        db.prepare("UPDATE objects SET settings = ? WHERE id = ?").run(JSON.stringify(settings), object.id);
+        answer(response, city);
+    });
+
     router.post("/objects/:id/upgrade", (request, response) => {
         const city = prepareCity(request, response);
         if (city == null) return;
@@ -199,8 +217,8 @@ export function buildRoutes({db, prepareCity}) {
             } else if (action.kind === "demolish") {
                 const o = action.object;
                 db.prepare(
-                    "INSERT INTO objects (id, city_id, type, x, y, rot, level, spent, generated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                ).run(o.id, o.city_id, o.type, o.x, o.y, o.rot, o.level, o.spent, o.generated);
+                    "INSERT INTO objects (id, city_id, type, x, y, rot, level, spent, generated, settings) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                ).run(o.id, o.city_id, o.type, o.x, o.y, o.rot, o.level, o.spent, o.generated, o.settings ?? null);
                 // the refund could be spent already in theory, money can't go below 0 anyway
                 setMoney(city, Math.max(city.money - action.amount, 0), null);
             }

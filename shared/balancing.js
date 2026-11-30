@@ -177,6 +177,33 @@ export const BUILDINGS = {
         powerUse: 2,
         unlock: [{type: "level", min: 2}],
     },
+    hotel_budget: {
+        category: "destination",
+        size: [2, 2],
+        cost: 1500,
+        upkeep: 1.2,
+        income: 3,
+        capacity: 70,
+        fun: 0.15,
+        health: 80,
+        maxLevel: 3,
+        powerUse: 1.5,
+        unlock: [{type: "level", min: 2}],
+    },
+    hotel_luxury: {
+        category: "destination",
+        size: [2, 2],
+        cost: 6000,
+        upkeep: 4,
+        income: 8,
+        capacity: 40,
+        fun: 0.5,
+        health: 120,
+        maxLevel: 3,
+        powerUse: 3,
+        sensitive: 2,
+        unlock: [{type: "level", min: 4}],
+    },
     museum: {
         category: "destination",
         size: [2, 2],
@@ -1657,3 +1684,45 @@ export const OWN_DESIGN = {
 /** Real minutes until a vehicle of a manufacturer is delivered, every train car more takes a minute longer. */
 export const DELIVERY_MINUTES = {bus: 3, train: 6, plane: 10};
 export const DELIVERY_PER_CAR = 1;
+
+// Hotels: the rooms per level and what a night costs normally (fair) at level 1, every level is 20 % more
+// luxurious. The price of every room type is set per hotel, the guests rate the friendliness of the staff,
+// the cleanliness and what they get for the price.
+export const HOTELS = {
+    hotel_budget: {
+        rooms: {
+            dorm: {count: [4, 6, 8], fair: 25},
+            single: {count: [6, 8, 10], fair: 40},
+            double: {count: [4, 6, 10], fair: 55},
+        },
+    },
+    hotel: {
+        rooms: {
+            single: {count: [8, 10, 12], fair: 70},
+            double: {count: [8, 12, 16], fair: 95},
+            family: {count: [2, 4, 6], fair: 130},
+        },
+    },
+    hotel_luxury: {
+        rooms: {
+            double: {count: [8, 10, 12], fair: 180},
+            junior: {count: [3, 5, 8], fair: 260},
+            suite: {count: [1, 2, 4], fair: 420},
+        },
+    },
+};
+export const HOTEL = {
+    luxuryPerLevel: 0.2,
+    // share of the rooms taken with a normal rating and price
+    occupancy: 0.6,
+    maxOccupancy: 0.97,
+    priceElasticity: 1.3,
+    // money per minute for a room that is taken and costs 1 a night
+    income: 0.004,
+    // when the staff isn't rated yet
+    service: 0.6,
+    // weights of friendliness, cleanliness and value in the stars
+    weights: {friendliness: 0.35, cleanliness: 0.35, value: 0.3},
+    minPrice: 5,
+    maxPrice: 5000,
+};

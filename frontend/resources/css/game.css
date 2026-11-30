@@ -1645,3 +1645,45 @@ canvas.blueprint {
     margin: 0;
     padding: 0.25rem 0.5rem;
 }
+
+/* Hotel rooms and reviews */
+.room-prices {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.room-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 5.5rem;
+    gap: 0.25rem 0.5rem;
+    align-items: center;
+}
+
+.room-row b,
+.room-row .meter {
+    grid-column: 1 / -1;
+}
+
+.room-row input {
+    margin: 0;
+    padding: 0.25rem 0.5rem;
+}
+
+.room-prices button {
+    align-self: flex-start;
+}
+
+.review {
+    padding: 0.5rem;
+    background: var(--color-panel);
+}
+
+.review b {
+    color: var(--color-bus);
+}
+
+/* every warning of a building on its own line */
+#object-panel .warning {
+    white-space: pre-line;
+}
