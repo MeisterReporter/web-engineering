@@ -313,25 +313,20 @@
         "ownDesign": "Own design",
         "buyFor": "Buy",
         "unit": {
-            "capacity": {
-                "bus": "seats ({min}-{max})",
-                "train": "seats per car ({min}-{max})",
-                "plane": "seats ({min}-{max})"
-            },
             "maxSpeed": {
-                "bus": "km/h ({min}-{max})",
-                "train": "km/h ({min}-{max})",
-                "plane": "km/h ({min}-{max})"
+                "bus": "{value} km/h",
+                "train": "{value} km/h",
+                "plane": "{value} km/h"
             },
             "consumption": {
-                "bus": "l/km ({min}-{max})",
-                "train": "kWh/km ({min}-{max})",
-                "plane": "kg/km ({min}-{max})"
+                "bus": "{value} l/km",
+                "train": "{value} kWh/km",
+                "plane": "{value} kg/km"
             },
             "price": {
-                "bus": "coins ({min}-{max})",
-                "train": "coins ({min}-{max})",
-                "plane": "coins ({min}-{max})"
+                "bus": "{value} coins",
+                "train": "{value} coins",
+                "plane": "{value} coins"
             }
         },
         "tenderFee": "Fee: {fee}",
@@ -343,18 +338,108 @@
         "accepted": "{name} is on the market now.",
         "isAccepted": "Accepted",
         "saved": "Saved.",
-        "tenderHint": "Describe the vehicle you want. The manufacturers design new vehicles for it and make you offers.",
+        "tenderHint": "Put your wished vehicle together in the blueprint: click parts to change them, drag to turn the view. The manufacturers keep the layout and add their own design features.",
         "type": "Vehicle type",
-        "wishCapacity": "Passengers",
         "doubleDecker": "Double decker",
-        "wishSpeed": "Top speed",
-        "wishConsumption": "Consumption",
-        "wishPrice": "Wished price",
         "sendTender": "Send tender",
         "companyName": "Company name",
         "logo": "Company logo",
         "logoHint": "Draw your logo on the 16 x 16 grid. For every vehicle you can choose if it shows the logo.",
         "clearLogo": "Clear",
-        "saveLogo": "Save logo"
+        "saveLogo": "Save logo",
+        "blueprintHint": "Click: pick part · Drag: turn · Wheel: zoom",
+        "backToWish": "Back to the draft",
+        "viewingOffer": "{name} by {maker}, design features in green",
+        "inspect": "View in blueprint",
+        "layoutInvalid": "A bus needs at least one door and one wheel.",
+        "seats": "{value} seats",
+        "seatsPerCar": "{value} seats per car",
+        "estimate": "Estimated price about {price} coins",
+        "pickPart": "Click a part in the blueprint to change it.",
+        "addSegment": "Insert segment behind",
+        "removeSegment": "Remove segment",
+        "wish": {
+            "maxSpeed": "Top speed",
+            "consumption": "Consumption",
+            "price": "Wished price"
+        },
+        "part": {
+            "front": "Front",
+            "rear": "Rear",
+            "segment": "Segment {number}",
+            "roof": "Roof over segment {number}",
+            "cab": "Cab",
+            "car": "Car",
+            "fuselage": "Fuselage",
+            "nose": "Nose",
+            "tail": "Tail",
+            "fin": "Tail",
+            "wing": "Wings",
+            "engine": "Engines"
+        },
+        "option": {
+            "front": "Shape",
+            "rear": "Rear",
+            "segment": "Kind",
+            "roof": "Roof",
+            "deck": "Decks",
+            "trainRoof": "Roof",
+            "fuselage": "Length",
+            "nose": "Shape",
+            "fin": "Shape",
+            "wing": "Type",
+            "engine": "Engine"
+        },
+        "choice": {
+            "front": {
+                "1": "Upright",
+                "2": "Sloped",
+                "3": "Round"
+            },
+            "rear": {
+                "1": "Rear window",
+                "2": "Engine grille"
+            },
+            "segment": {
+                "w": "Window",
+                "d": "Door",
+                "r": "Wheel"
+            },
+            "roof": {
+                "null": "Nothing",
+                "ac": "Air conditioning",
+                "battery": "Battery"
+            },
+            "deck": {
+                "false": "Single deck",
+                "true": "Double deck"
+            },
+            "trainRoof": {
+                "pantograph": "Pantograph",
+                "ac": "Air conditioning",
+                "null": "Nothing"
+            },
+            "fuselage": {
+                "1": "Short",
+                "2": "Medium",
+                "3": "Long"
+            },
+            "nose": {
+                "1": "Pointed",
+                "2": "Round"
+            },
+            "fin": {
+                "1": "Normal",
+                "2": "T-tail"
+            },
+            "wing": {
+                "1": "Swept wing",
+                "2": "High wing"
+            },
+            "engine": {
+                "jet": "Jet",
+                "prop": "Propeller"
+            }
+        }
     }
 }

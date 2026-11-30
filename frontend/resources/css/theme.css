@@ -29,6 +29,14 @@
     --color-terrain-snow: #e8ecff;
     --color-grid: #05060c;
 
+    /* Blueprint view of the tender editor */
+    --color-blueprint: #12305e;
+    --color-blueprint-grid: #24508f;
+    --color-blueprint-line: #d6e6ff;
+    --color-blueprint-hover: #7fc4ff;
+    --color-blueprint-active: #ffbf3c;
+    --color-blueprint-signature: #5be8c4;
+
     /* Palette of the company logos (index 0..f) */
     --color-logo-0: #05060c;
     --color-logo-1: #e8ecff;

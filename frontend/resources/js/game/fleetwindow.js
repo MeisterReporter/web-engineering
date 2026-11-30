@@ -1,11 +1,4 @@
-import {
-    MANUFACTURERS,
-    MAX_TIMETABLE_ROWS,
-    TENDER_FEE,
-    TENDER_LIMITS,
-    TIMETABLE_INTERVAL,
-    VEHICLES,
-} from "@shared/balancing.js";
+import {MANUFACTURERS, MAX_TIMETABLE_ROWS, TIMETABLE_INTERVAL, VEHICLES} from "@shared/balancing.js";
 import {lineRates} from "@shared/economy.js";
 import {freeDepotSlots} from "@shared/lines.js";
 import {timetableOrDefault} from "@shared/timetable.js";
@@ -14,6 +7,7 @@ import {api} from "../api.js";
 import {formatNumber, t} from "../i18n.js";
 import {SidePanel} from "../components/panels.js";
 import {drawLogo} from "./vehiclemodel.js";
+import {TenderEditor} from "./tendereditor.js";
 
 function el(tag, classes = [], text = null) {
     const element = document.createElement(tag);
@@ -73,7 +67,7 @@ export class FleetWindow {
         element.addEventListener("panel-open", () => this.load());
         this.tabs = element.querySelectorAll(".tabs .tab");
 
-        this.createTenderForm();
+        this.createTenderEditor();
         this.createCompany();
     }
 
@@ -83,6 +77,8 @@ export class FleetWindow {
     }
 
     async load() {
+        // the editor needs the models, they are loaded when the window opens the first time
+        if (this.tenderEditor.wish == null) this.tenderEditor.reset("bus");
         try {
             [this.designs, this.tenders] = await Promise.all([
                 api("GET", "/fleet/designs"),
@@ -414,36 +410,10 @@ export class FleetWindow {
 
     // ---------------------------------------------------------------- tenders
 
-    createTenderForm() {
-        const form = this.element.querySelector("form[name=tender]");
-        const type = form.querySelector("select[name=type]");
-        for (const key of Object.keys(TENDER_LIMITS)) {
-            const option = el("option", [], t(`vehicles.${key}`));
-            option.value = key;
-            type.appendChild(option);
-        }
-        const fill = () => {
-            const limits = TENDER_LIMITS[type.value];
-            for (const key of Object.keys(limits)) {
-                const input = form.querySelector(`input[name=${key}]`);
-                const [min, max] = limits[key];
-                Object.assign(input, {min, max, step: key === "consumption" ? 0.01 : 1});
-                input.value = Math.round(((min + max) / 2) * 100) / 100;
-                form.querySelector(`.unit-${key}`).textContent = t(`fleet.unit.${key}.${type.value}`, {min, max});
-            }
-            form.querySelector(".double-decker").classList.toggle("hidden", type.value === "plane");
-        };
-        type.addEventListener("change", fill);
-        fill();
-        form.querySelector(".fee").textContent = t("fleet.tenderFee", {fee: formatNumber(TENDER_FEE)});
-        form.addEventListener("submit", async (e) => {
-            e.preventDefault();
-            const wishes = {doubleDecker: form.querySelector("input[name=doubleDecker]").checked};
-            for (const key of Object.keys(TENDER_LIMITS[type.value])) {
-                wishes[key] = Number(form.querySelector(`input[name=${key}]`).value);
-            }
+    createTenderEditor() {
+        this.tenderEditor = new TenderEditor(this.element.querySelector("form[name=tender]"), async (type, wishes) => {
             try {
-                await api("POST", "/fleet/tenders", {type: type.value, wishes});
+                await api("POST", "/fleet/tenders", {type, wishes});
                 this.toast(t("fleet.tenderSent"), "success");
                 await this.onAction("GET", "/city");
                 await this.load();
@@ -466,7 +436,8 @@ export class FleetWindow {
                     ["font-bold"],
                     t("fleet.tenderTitle", {
                         type: t(`vehicles.${tender.type}`),
-                        capacity: w.capacity,
+                        capacity:
+                            w.layout != null ? vehicleCapacity({type: tender.type, layout: w.layout}) : w.capacity,
                         speed: w.maxSpeed,
                         price: formatNumber(w.price),
                     }),
@@ -482,7 +453,10 @@ export class FleetWindow {
                 const grid = el("div", ["design-grid"]);
                 tender.offers.forEach((offer, index) => {
                     const vehicle = {design: offer, cars: VEHICLES[offer.type].cars.min, colors: defaultColors(offer)};
-                    const actions = [el("div", ["text-bus"], t("fleet.priceTag", {price: formatNumber(offer.price)}))];
+                    const actions = [
+                        el("div", ["text-bus"], t("fleet.priceTag", {price: formatNumber(offer.price)})),
+                        button(t("fleet.inspect"), ["outlined", "small"], () => this.tenderEditor.showOffer(offer)),
+                    ];
                     if (tender.accepted == null) {
                         actions.push(
                             button(t("fleet.accept"), ["rounded", "train"], async () => {

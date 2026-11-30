@@ -313,25 +313,20 @@
         "ownDesign": "Eigener Entwurf",
         "buyFor": "Kaufen",
         "unit": {
-            "capacity": {
-                "bus": "Plätze ({min}-{max})",
-                "train": "Plätze pro Wagen ({min}-{max})",
-                "plane": "Plätze ({min}-{max})"
-            },
             "maxSpeed": {
-                "bus": "km/h ({min}-{max})",
-                "train": "km/h ({min}-{max})",
-                "plane": "km/h ({min}-{max})"
+                "bus": "{value} km/h",
+                "train": "{value} km/h",
+                "plane": "{value} km/h"
             },
             "consumption": {
-                "bus": "l/km ({min}-{max})",
-                "train": "kWh/km ({min}-{max})",
-                "plane": "kg/km ({min}-{max})"
+                "bus": "{value} l/km",
+                "train": "{value} kWh/km",
+                "plane": "{value} kg/km"
             },
             "price": {
-                "bus": "Taler ({min}-{max})",
-                "train": "Taler ({min}-{max})",
-                "plane": "Taler ({min}-{max})"
+                "bus": "{value} Taler",
+                "train": "{value} Taler",
+                "plane": "{value} Taler"
             }
         },
         "tenderFee": "Gebühr: {fee}",
@@ -343,18 +338,108 @@
         "accepted": "{name} ist jetzt auf dem Markt.",
         "isAccepted": "Angenommen",
         "saved": "Gespeichert.",
-        "tenderHint": "Beschreibe dein Wunschfahrzeug. Die Hersteller entwerfen daraufhin neue Fahrzeuge und machen dir Angebote.",
+        "tenderHint": "Stell dein Wunschfahrzeug im Bauplan zusammen: Teile anklicken und einstellen, Ziehen dreht die Ansicht. Die Hersteller übernehmen den Aufbau mit ihren eigenen Formmerkmalen.",
         "type": "Fahrzeugart",
-        "wishCapacity": "Passagiere",
         "doubleDecker": "Doppeldecker / Doppelstock",
-        "wishSpeed": "Höchstgeschwindigkeit",
-        "wishConsumption": "Verbrauch",
-        "wishPrice": "Wunschpreis",
         "sendTender": "Ausschreiben",
         "companyName": "Name des Unternehmens",
         "logo": "Firmenlogo",
         "logoHint": "Zeichne dein Logo im 16 x 16 Raster. Bei jedem Fahrzeug kannst du einstellen, ob es das Logo trägt.",
         "clearLogo": "Leeren",
-        "saveLogo": "Logo speichern"
+        "saveLogo": "Logo speichern",
+        "blueprintHint": "Klicken: Teil wählen · Ziehen: drehen · Rad: zoomen",
+        "backToWish": "Zurück zum Entwurf",
+        "viewingOffer": "{name} von {maker}, Formmerkmale in Grün",
+        "inspect": "Im Bauplan ansehen",
+        "layoutInvalid": "Ein Bus braucht mindestens eine Tür und ein Rad.",
+        "seats": "{value} Plätze",
+        "seatsPerCar": "{value} Plätze pro Wagen",
+        "estimate": "Richtpreis etwa {price} Taler",
+        "pickPart": "Klicke im Bauplan ein Teil an, um es einzustellen.",
+        "addSegment": "Segment dahinter einfügen",
+        "removeSegment": "Segment entfernen",
+        "wish": {
+            "maxSpeed": "Höchstgeschwindigkeit",
+            "consumption": "Verbrauch",
+            "price": "Wunschpreis"
+        },
+        "part": {
+            "front": "Front",
+            "rear": "Heck",
+            "segment": "Segment {number}",
+            "roof": "Dach über Segment {number}",
+            "cab": "Führerstand",
+            "car": "Wagen",
+            "fuselage": "Rumpf",
+            "nose": "Nase",
+            "tail": "Leitwerk",
+            "fin": "Leitwerk",
+            "wing": "Tragflächen",
+            "engine": "Triebwerke"
+        },
+        "option": {
+            "front": "Form",
+            "rear": "Heck",
+            "segment": "Art",
+            "roof": "Dach",
+            "deck": "Stockwerke",
+            "trainRoof": "Dach",
+            "fuselage": "Länge",
+            "nose": "Form",
+            "fin": "Form",
+            "wing": "Bauart",
+            "engine": "Antrieb"
+        },
+        "choice": {
+            "front": {
+                "1": "Steil",
+                "2": "Geneigt",
+                "3": "Rund"
+            },
+            "rear": {
+                "1": "Heckfenster",
+                "2": "Motorgitter"
+            },
+            "segment": {
+                "w": "Fenster",
+                "d": "Tür",
+                "r": "Rad"
+            },
+            "roof": {
+                "null": "Nichts",
+                "ac": "Klimaanlage",
+                "battery": "Akku"
+            },
+            "deck": {
+                "false": "Einstöckig",
+                "true": "Doppelstock"
+            },
+            "trainRoof": {
+                "pantograph": "Stromabnehmer",
+                "ac": "Klimaanlage",
+                "null": "Nichts"
+            },
+            "fuselage": {
+                "1": "Kurz",
+                "2": "Mittel",
+                "3": "Lang"
+            },
+            "nose": {
+                "1": "Spitz",
+                "2": "Rund"
+            },
+            "fin": {
+                "1": "Normal",
+                "2": "T-Leitwerk"
+            },
+            "wing": {
+                "1": "Pfeilflügel",
+                "2": "Hochdecker"
+            },
+            "engine": {
+                "jet": "Jet",
+                "prop": "Propeller"
+            }
+        }
     }
 }

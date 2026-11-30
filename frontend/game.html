@@ -211,40 +211,40 @@
                     <div id="fleet-tenders">
                         <form name="tender" class="tender-form" novalidate>
                             <p class="text-mute hint" data-i18n="fleet.tenderHint"></p>
-                            <label class="form-row"
-                                ><span data-i18n="fleet.type"></span
-                                ><select name="type" class="small"></select
-                            ></label>
-                            <label class="form-row">
-                                <span data-i18n="fleet.wishCapacity"></span
-                                ><input name="capacity" type="number" class="small" />
-                                <span class="unit-capacity text-mute"></span>
-                            </label>
-                            <label class="form-row double-decker">
-                                <input name="doubleDecker" type="checkbox" /><span
-                                    data-i18n="fleet.doubleDecker"
-                                ></span>
-                            </label>
-                            <label class="form-row">
-                                <span data-i18n="fleet.wishSpeed"></span
-                                ><input name="maxSpeed" type="number" class="small" />
-                                <span class="unit-maxSpeed text-mute"></span>
-                            </label>
-                            <label class="form-row">
-                                <span data-i18n="fleet.wishConsumption"></span
-                                ><input name="consumption" type="number" class="small" />
-                                <span class="unit-consumption text-mute"></span>
-                            </label>
-                            <label class="form-row">
-                                <span data-i18n="fleet.wishPrice"></span
-                                ><input name="price" type="number" class="small" />
-                                <span class="unit-price text-mute"></span>
-                            </label>
-                            <div class="flex items-center gap-4">
-                                <button type="submit" class="rounded bus">
-                                    <span data-i18n="fleet.sendTender"></span>
-                                </button>
-                                <span class="fee text-mute"></span>
+                            <div class="tender-editor">
+                                <div class="blueprint-box">
+                                    <canvas class="blueprint"></canvas>
+                                    <p class="blueprint-hint" data-i18n="fleet.blueprintHint"></p>
+                                    <div class="viewing-bar">
+                                        <span class="viewing-title"></span>
+                                        <button
+                                            type="button"
+                                            class="outlined small back-to-wish"
+                                            data-i18n="fleet.backToWish"
+                                        ></button>
+                                    </div>
+                                </div>
+                                <div class="blueprint-inspector">
+                                    <label class="form-row">
+                                        <span data-i18n="fleet.type"></span
+                                        ><select name="type" class="small"></select>
+                                    </label>
+                                    <label class="form-row double-decker">
+                                        <input name="doubleDecker" type="checkbox" /><span
+                                            data-i18n="fleet.doubleDecker"
+                                        ></span>
+                                    </label>
+                                    <div class="part-options"></div>
+                                    <div class="wish-sliders"></div>
+                                    <ul class="wish-stats"></ul>
+                                    <p class="layout-error text-lose hidden" data-i18n="fleet.layoutInvalid"></p>
+                                    <div class="flex items-center gap-4">
+                                        <button type="submit" class="rounded bus">
+                                            <span data-i18n="fleet.sendTender"></span>
+                                        </button>
+                                        <span class="fee text-mute"></span>
+                                    </div>
+                                </div>
                             </div>
                         </form>
                         <div class="tender-list flex flex-col gap-4"></div>
