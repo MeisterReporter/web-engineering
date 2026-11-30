@@ -45,6 +45,16 @@
     --color-scroll-track: #05060c;
     --color-scroll-dither: #141a2b;
 
+    /* Colors of the lines on the map and in the plans, one after another */
+    --color-route-0: #ffbf3c;
+    --color-route-1: #4aa8ff;
+    --color-route-2: #e8534a;
+    --color-route-3: #5be8c4;
+    --color-route-4: #c88cff;
+    --color-route-5: #7fbf5c;
+    --color-route-6: #ff8a3c;
+    --color-route-7: #e8ecff;
+
     /* Efficiency classes of the vehicles, from A+ (best) to E */
     --color-efficiency-a-plus: #2fa88a;
     --color-efficiency-a: #5be8c4;

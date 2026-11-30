@@ -25,10 +25,13 @@ import {VehiclePreview} from "./vehiclepreview.js";
 import {drawLogo} from "./vehiclemodel.js";
 import {SidePanel} from "../components/panels.js";
 import {EventsView} from "./events.js";
+import {stationNames} from "./network.js";
 
 const TOAST_DURATION = 3000;
 /** The client asks for money, rates and events this often, the server rolls the events then. */
 const STATUS_SECONDS = 20;
+/** Game minutes between two updates of the departure board of a selected station. */
+const STATION_REFRESH = 5;
 
 class Game {
     city = null;
@@ -71,12 +74,19 @@ class Game {
             onUpgrade: (object) => this.action("POST", `/city/objects/${object.id}/upgrade`, object.id),
             onDemolish: (object) => this.action("DELETE", `/city/objects/${object.id}`, null),
             onClose: () => this.select(null),
+            onOpenLine: (line) => {
+                this.fleetWindow.selectedLine = line.id;
+                this.fleetWindow.open("lines");
+            },
+            onNewLine: (type, stop) => this.startLine(type, [stop.id]),
+            onAction: (method, url, body) => this.action(method, url, this.selected?.id ?? null, body),
         });
 
         this.fleetWindow = new FleetWindow(document.getElementById("fleet-window"), {
             preview: new VehiclePreview(),
             onAction: (method, url, body) => this.action(method, url, null, body),
             onNewLine: (type) => this.startLine(type),
+            onEditStops: (line) => this.startLine(line.type, [...line.stops], line.id),
             onUser: (user) => {
                 this.user = user;
                 this.updateCity();
@@ -85,6 +95,10 @@ class Game {
         });
         const draft = document.getElementById("line-draft");
         draft.querySelector(".finish").addEventListener("click", () => this.finishLine());
+        draft.querySelector(".undo-stop").addEventListener("click", () => {
+            this.tool.stops.pop();
+            this.updateDraft();
+        });
         draft.querySelector(".cancel").addEventListener("click", () => this.setTool({mode: "inspect"}));
 
         document.getElementById("solo-button").addEventListener("click", (e) => {
@@ -221,7 +235,7 @@ class Game {
      * Has to be called after the objects or the money changed.
      */
     updateCity() {
-        this.stats = cityStats(this.city.objects, this.city.vehicles);
+        this.stats = cityStats(this.city.objects, this.city.vehicles, gameYear(this.city.founded, Date.now()));
         this.cityView.update(this.city.objects);
         this.lineView.update(this.city, this.user.logo);
         this.fleetWindow.update(this.city, this.user);
@@ -266,6 +280,10 @@ class Game {
         this.shownMinute = minute;
         const time = `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
         document.querySelector("#hud-clock .value").textContent = t("hud.clock", {time});
+        // the departure board of a selected station goes on
+        if (this.selected != null && BUILDINGS[this.selected.type].station != null && minute % STATION_REFRESH === 0) {
+            this.objectPanel.show(this.selected, this.city, this.stats);
+        }
         if (this.city?.founded != null) {
             document.querySelector("#hud-year .value").textContent = gameYear(this.city.founded, Date.now());
         }
@@ -448,39 +466,63 @@ class Game {
             this.toast(t("errors.wrong_station"), "error");
             return;
         }
-        if (!this.tool.stops.includes(object.id)) {
+        // a click on the last stop takes it back
+        if (this.tool.stops.at(-1) === object.id) {
+            this.tool.stops.pop();
+        } else if (!this.tool.stops.includes(object.id)) {
             this.tool.stops.push(object.id);
         }
         this.updateDraft();
     }
 
     /**
-     * New line: the window is closed while the player clicks the stops on the map.
+     * New line, or new stops for a line: the window is closed while the player clicks the stops on the map.
      */
-    startLine(type) {
+    startLine(type, stops = [], lineId = null) {
         SidePanel.close(document.getElementById("fleet-window"));
-        this.setTool({mode: "line", type, stops: []});
+        this.select(null);
+        this.setTool({mode: "line", type, stops, lineId});
+    }
+
+    stationsFor(type) {
+        return this.city.objects.filter((o) => BUILDINGS[o.type].station === VEHICLES[type].station);
     }
 
     updateDraft() {
         const draft = document.getElementById("line-draft");
-        draft.classList.toggle("hidden", this.tool.mode !== "line");
-        if (this.tool.mode !== "line") return;
-        draft.querySelector(".hint").textContent = t("lines.pickStops", {
+        const drawing = this.tool.mode === "line";
+        draft.classList.toggle("hidden", !drawing);
+        this.cityView?.highlight(drawing ? this.stationsFor(this.tool.type) : [], drawing ? this.tool.stops : []);
+        if (!drawing) return;
+        draft.querySelector(".hint").textContent = t(this.tool.lineId != null ? "lines.editStops" : "lines.pickStops", {
             type: t(`vehicles.${this.tool.type}`),
             count: this.tool.stops.length,
         });
+        const names = stationNames(this.city.objects);
+        const list = draft.querySelector(".draft-stops");
+        list.replaceChildren(
+            ...this.tool.stops.map((id, index) => {
+                const item = document.createElement("li");
+                item.textContent = `${index + 1}. ${names.get(id) ?? ""}`;
+                return item;
+            }),
+        );
+        draft.querySelector(".undo-stop").disabled = this.tool.stops.length === 0;
         draft.querySelector(".finish").disabled = this.tool.stops.length < 2;
     }
 
     async finishLine() {
-        const {type, stops} = this.tool;
+        const {type, stops, lineId} = this.tool;
         const before = this.city.lines.length;
-        await this.action("POST", "/city/lines", null, {type, stops});
+        if (lineId != null) {
+            await this.action("PATCH", `/city/lines/${lineId}`, null, {stops});
+        } else {
+            await this.action("POST", "/city/lines", null, {type, stops});
+        }
         this.setTool({mode: "inspect"});
-        if (this.city.lines.length > before) {
-            this.fleetWindow.selectedLine = this.city.lines.at(-1).id;
-            this.fleetWindow.open(0);
+        if (lineId != null || this.city.lines.length > before) {
+            this.fleetWindow.selectedLine = lineId ?? this.city.lines.at(-1).id;
+            this.fleetWindow.open("lines");
         }
     }
 

@@ -449,10 +449,10 @@ body.testing #object-panel {
     width: 100%;
 }
 
-/* the hidden tabs would still make the window scroll further */
-.window .content > *:not(.selected) {
-    height: 0;
-    overflow: hidden;
+/* the hidden tabs would still make the window and the build menu scroll further */
+.window .content > *:not(.selected),
+#build-menu .content > *:not(.selected) {
+    display: none;
 }
 
 .fleet-columns {
@@ -649,19 +649,32 @@ body.testing #hud-satisfaction {
     }
 }
 
+/* small panel at the side, so the stations on the map stay visible */
 #line-draft {
     position: fixed;
-    top: 5rem;
-    left: 50%;
-    transform: translateX(-50%);
+    top: 5.5rem;
+    left: 1rem;
     z-index: 30;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
     padding: 1rem;
-    max-width: calc(100vw - 2rem);
+    width: min(22rem, calc(100vw - 2rem));
+    font-size: 12px;
     background: var(--color-bg-raised);
     @apply pixel-frame;
+}
+
+#line-draft .draft-stops {
+    flex-direction: column;
+}
+
+#line-draft button {
+    flex-shrink: 0;
+}
+
+#line-draft .flex {
+    flex-wrap: wrap;
 }
 
 @media (max-width: 768px) {
@@ -896,4 +909,359 @@ canvas.blueprint {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+}
+
+/* object panel: values now and after the upgrade, sections for stations, depots and energy */
+#object-panel {
+    width: min(26rem, calc(100vw - 2rem));
+}
+
+#object-panel .values {
+    font-size: 12px;
+}
+
+#object-panel .values th {
+    font-weight: 400;
+    color: var(--color-mute);
+    text-align: left;
+}
+
+.object-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.object-sections:empty {
+    display: none;
+}
+
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 4px solid var(--color-line);
+}
+
+.object-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+/* departure board with yellow letters like the old station displays */
+.departure-board {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.5rem;
+    font-size: 12px;
+    color: var(--color-bus);
+    background: var(--color-black);
+    box-shadow: inset 0 0 0 4px var(--color-line);
+}
+
+.board-row {
+    display: grid;
+    grid-template-columns: 3.5rem 1.5rem 1fr auto;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.board-to {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.board-wait,
+.board-empty {
+    color: var(--color-bus-dark);
+}
+
+.route-badge {
+    display: inline-block;
+    min-width: 1.5rem;
+    text-align: center;
+    font-weight: 700;
+    color: var(--color-black);
+}
+
+.crowd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    min-height: 16px;
+}
+
+.crowd .small-icon {
+    width: 16px;
+    height: 16px;
+    image-rendering: pixelated;
+}
+
+.station-line {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem;
+    font-size: 12px;
+    color: var(--color-ink);
+    background: var(--color-panel);
+    cursor: pointer;
+}
+
+.station-line:hover {
+    background: var(--color-panel-alt);
+}
+
+.depot-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 12px;
+}
+
+/* bar like a level meter */
+.meter {
+    position: relative;
+    height: 1.25rem;
+    background: var(--color-black);
+    box-shadow: inset 0 0 0 2px var(--color-line);
+}
+
+.meter-fill {
+    height: 100%;
+    background: var(--color-win);
+}
+
+.meter-fill.warn {
+    background: var(--color-lose);
+}
+
+.meter span {
+    position: absolute;
+    inset: 0;
+    padding: 0 0.5rem;
+    font-size: 10px;
+    line-height: 1.25rem;
+    color: var(--color-ink);
+    text-shadow: 1px 1px 0 var(--color-black);
+}
+
+/* line management */
+.line-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.route-badge.big {
+    min-width: 2.5rem;
+    padding: 0.25rem 0;
+    font-size: 16px;
+}
+
+.line-item .route-badge {
+    font-size: 10px;
+}
+
+.kpi-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: 0.5rem;
+}
+
+.kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.5rem;
+    background: var(--color-panel);
+    box-shadow: inset 0 -4px 0 var(--color-line);
+}
+
+.kpi.good {
+    box-shadow: inset 0 -4px 0 var(--color-win);
+}
+
+.kpi.bad {
+    box-shadow: inset 0 -4px 0 var(--color-lose);
+}
+
+.meter.small {
+    height: 0.5rem;
+}
+
+.route-strip {
+    width: 100%;
+    max-height: 7rem;
+    overflow: visible;
+}
+
+.strip-stop {
+    fill: var(--color-ink);
+    stroke-width: 4;
+}
+
+.strip-name,
+.strip-minutes {
+    font-family: var(--font-pixel);
+    font-size: 9px;
+    text-anchor: middle;
+    fill: var(--color-ink);
+}
+
+.strip-minutes {
+    fill: var(--color-mute);
+}
+
+.timetable-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.timetable-chart {
+    display: grid;
+    grid-template-columns: repeat(24, 1fr);
+    gap: 2px;
+    height: 6rem;
+    padding: 0.25rem;
+    background: var(--color-black);
+}
+
+.timetable-chart .hour {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    cursor: pointer;
+}
+
+.timetable-chart .bar {
+    background: var(--color-train);
+}
+
+.timetable-chart .hour.odd .bar {
+    background: var(--color-train-dark);
+}
+
+.timetable-chart .hour.selected .bar {
+    background: var(--color-bus);
+}
+
+.timetable-chart .label {
+    height: 12px;
+    font-size: 8px;
+    color: var(--color-mute);
+    text-align: center;
+}
+
+.timetable-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+/* timetable like the paper ones at the stops */
+.classic-timetable {
+    display: flex;
+    flex-direction: column;
+    overflow-x: auto;
+    font-size: 11px;
+    color: var(--color-black);
+    background: var(--color-ink);
+    box-shadow: inset 0 0 0 2px var(--color-black);
+}
+
+.classic-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem;
+    font-weight: 700;
+    background: var(--color-bus);
+}
+
+.classic-timetable table {
+    border-collapse: collapse;
+}
+
+.classic-timetable th,
+.classic-timetable td {
+    padding: 0.2rem 0.4rem;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--color-plane-dark);
+}
+
+.side-panel .classic-timetable th {
+    color: var(--color-black);
+    text-align: left;
+}
+
+.classic-empty {
+    padding: 0.5rem;
+}
+
+.timetable-book {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+    gap: 1rem;
+}
+
+.network-plan {
+    width: 100%;
+    max-height: 28rem;
+    background: var(--color-black);
+    box-shadow: inset 0 0 0 4px var(--color-line);
+}
+
+.network-plan .flight {
+    stroke-dasharray: 1 0.6;
+}
+
+.plan-station {
+    fill: var(--color-ink);
+    stroke: var(--color-black);
+    stroke-width: 0.3;
+}
+
+.plan-name {
+    font-family: var(--font-pixel);
+    font-size: 1.2px;
+    fill: var(--color-ink);
+    stroke: var(--color-black);
+    stroke-width: 0.3px;
+    paint-order: stroke;
+}
+
+.vehicle-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: 0.75rem;
+}
+
+.vehicle-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.5rem;
+    font-size: 12px;
+    background: var(--color-panel);
+}
+
+.vehicle-card .preview {
+    width: 100%;
+    image-rendering: pixelated;
+}
+
+.draft-stops {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    font-size: 12px;
+    color: var(--color-bus);
 }

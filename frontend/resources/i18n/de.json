@@ -94,7 +94,10 @@
         "mwh": "{value} MWh",
         "fuelFor": "{count} Fz. {energy}",
         "neighbours": "Nachbarn",
-        "noPower": "Strommangel: Gebäude bringen weniger ein"
+        "noPower": "Strommangel: Gebäude bringen weniger ein",
+        "now": "Jetzt",
+        "afterUpgrade": "Nach Upgrade",
+        "vehicleCount": "{count} Fz."
     },
     "conditions": {
         "level": "Spieler-Level {min}",
@@ -172,7 +175,9 @@
         "cancel": "Abbrechen",
         "buyVehicle": "Fahrzeug kaufen ({cost})",
         "sellVehicle": "Fahrzeug verkaufen",
-        "delete": "Linie löschen"
+        "delete": "Linie löschen",
+        "editStops": "Neue Halte für die Linie ({type}): klick die Stationen der Reihe nach an, ein Klick auf den letzten Halt nimmt ihn zurück.",
+        "undoStop": "Letzten Halt entfernen"
     },
     "vehicles": {
         "bus": "Bus",
@@ -680,5 +685,74 @@
         "coal_yard": "Kohle für Dampfloks. Staubig.",
         "bus_depot": "Platz für Busse.",
         "train_depot": "Platz für Züge."
+    },
+    "station": {
+        "departures": "Abfahrten",
+        "noDepartures": "Keine Abfahrten",
+        "now": "jetzt",
+        "inMinutes": "{minutes} min",
+        "waiting": "Etwa {count} Personen warten",
+        "catchment": "Im Umkreis: {buildings} Gebäude, {residents} Bewohner und Beschäftigte, {visitors} Besucher",
+        "lines": "Linien an diesem Halt",
+        "noLines": "Hier hält noch keine Linie.",
+        "every": "alle {minutes} min",
+        "newLine": "Neue Linie ab hier",
+        "nobody": "Gerade wartet kaum jemand"
+    },
+    "depot": {
+        "title": "Depot",
+        "slots": "{used} von {slots} Stellplätzen belegt",
+        "stored": "Eingelagert ({count})",
+        "empty": "Keine Fahrzeuge eingelagert.",
+        "chooseLine": "Auf Linie setzen…",
+        "sell": "Verkaufen (+{refund})",
+        "value": "Neupreis der eingelagerten Fahrzeuge: {value}"
+    },
+    "energy": {
+        "title": "Energie der Stadt",
+        "power": "Strom",
+        "powerUse": "{demand} von {usable} MW genutzt",
+        "renewable": "Wind und Sonne: {renewable} MW, nur mit Speicher immer da. Speicher: {storage} MWh",
+        "fuelUse": "{demand} von {supply} Fahrzeugen versorgt"
+    },
+    "names": {
+        "streets": "Lindenstraße|Bahnhofstraße|Marktplatz|Rosenweg|Schulstraße|Kirchplatz|Gartenstraße|Am Brunnen|Mühlenweg|Rathausplatz|Hafenstraße|Birkenallee|Sonnenhang|Lessingstraße|Goethestraße|Schillerplatz|Uferweg|Feldstraße|Am Turm|Ahornweg|Kastanienallee|Brückenstraße|Talweg|Am Hang",
+        "mainStation": "Hauptbahnhof",
+        "station": "Bahnhof {street}",
+        "airport": "Flughafen",
+        "landmarks": {
+            "airport": "Flughafen",
+            "stadium": "Stadion",
+            "museum": "Museum",
+            "cinema": "Kino",
+            "hotel": "Hotel",
+            "park": "Am Park",
+            "supermarket": "Einkaufszentrum",
+            "highrise": "Hochhaus"
+        }
+    },
+    "plan": {
+        "network": "Netzplan",
+        "networkHint": "Alle Linien mit ihren Halten, so wie sie in der Stadt liegen.",
+        "allTimetables": "Fahrpläne aller Linien",
+        "editStops": "Halte ändern",
+        "profit": "Gewinn",
+        "riders": "Fahrgäste / Tag",
+        "tourists": "Touristen / Tag",
+        "satisfaction": "Zufriedenheit",
+        "route": "Linienverlauf",
+        "normalPrice": "Normalpreis {price} Taler, schnelle Linien vertragen mehr",
+        "timetableHint": "Jeder Balken ist eine Stunde, je höher, desto öfter fährt die Linie. Klick einen Balken an, um den Abschnitt einzustellen oder dort einen neuen zu beginnen.",
+        "hourTip": "{hour} Uhr: {departures} Abfahrten",
+        "band": "{from} bis {until} Uhr",
+        "every": "alle {minutes}",
+        "split": "Neuer Abschnitt ab {hour} Uhr",
+        "merge": "Abschnitt entfernen",
+        "sheet": "Fahrplan zum Aushang",
+        "from": "ab {hour} Uhr",
+        "noVehicles": "Noch keine Fahrzeuge auf der Linie.",
+        "store": "Einlagern",
+        "inDepot": "Im Depot ({count})",
+        "takeOut": "Auf diese Linie"
     }
 }

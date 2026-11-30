@@ -94,7 +94,10 @@
         "mwh": "{value} MWh",
         "fuelFor": "{count} veh. {energy}",
         "neighbours": "Neighbours",
-        "noPower": "Power shortage: buildings bring less"
+        "noPower": "Power shortage: buildings bring less",
+        "now": "Now",
+        "afterUpgrade": "After upgrade",
+        "vehicleCount": "{count} veh."
     },
     "conditions": {
         "level": "Player level {min}",
@@ -172,7 +175,9 @@
         "cancel": "Cancel",
         "buyVehicle": "Buy vehicle ({cost})",
         "sellVehicle": "Sell vehicle",
-        "delete": "Delete line"
+        "delete": "Delete line",
+        "editStops": "New stops for the line ({type}): click the stations one after another, a click on the last stop takes it back.",
+        "undoStop": "Remove last stop"
     },
     "vehicles": {
         "bus": "Bus",
@@ -680,5 +685,74 @@
         "coal_yard": "Coal for steam trains. Dusty.",
         "bus_depot": "Room for buses.",
         "train_depot": "Room for trains."
+    },
+    "station": {
+        "departures": "Departures",
+        "noDepartures": "No departures",
+        "now": "now",
+        "inMinutes": "{minutes} min",
+        "waiting": "About {count} people waiting",
+        "catchment": "Around: {buildings} buildings, {residents} residents and workers, {visitors} visitors",
+        "lines": "Lines at this stop",
+        "noLines": "No line stops here yet.",
+        "every": "every {minutes} min",
+        "newLine": "New line from here",
+        "nobody": "Hardly anyone is waiting right now"
+    },
+    "depot": {
+        "title": "Depot",
+        "slots": "{used} of {slots} places taken",
+        "stored": "Stored ({count})",
+        "empty": "No vehicles stored.",
+        "chooseLine": "Put on line…",
+        "sell": "Sell (+{refund})",
+        "value": "New price of the stored vehicles: {value}"
+    },
+    "energy": {
+        "title": "Energy of the city",
+        "power": "Power",
+        "powerUse": "{demand} of {usable} MW used",
+        "renewable": "Wind and sun: {renewable} MW, only there all the time with storage. Storage: {storage} MWh",
+        "fuelUse": "{demand} of {supply} vehicles supplied"
+    },
+    "names": {
+        "streets": "Lime Street|Station Road|Market Square|Rose Lane|School Street|Church Square|Garden Street|Fountain Square|Mill Lane|Town Hall Square|Harbour Street|Birch Avenue|Sunny Hill|Oak Road|High Street|King's Square|River Walk|Field Street|Tower Hill|Maple Lane|Chestnut Avenue|Bridge Street|Valley Road|Hillside",
+        "mainStation": "Central Station",
+        "station": "{street} Station",
+        "airport": "Airport",
+        "landmarks": {
+            "airport": "Airport",
+            "stadium": "Stadium",
+            "museum": "Museum",
+            "cinema": "Cinema",
+            "hotel": "Hotel",
+            "park": "Park",
+            "supermarket": "Shopping Centre",
+            "highrise": "Tower"
+        }
+    },
+    "plan": {
+        "network": "Network",
+        "networkHint": "All lines with their stops, as they lie in the city.",
+        "allTimetables": "Timetables of all lines",
+        "editStops": "Change stops",
+        "profit": "Profit",
+        "riders": "Passengers / day",
+        "tourists": "Tourists / day",
+        "satisfaction": "Satisfaction",
+        "route": "Route",
+        "normalPrice": "Normal price {price} coins, fast lines can ask for more",
+        "timetableHint": "Every bar is one hour, the higher, the more often the line runs. Click a bar to set its part of the day or to start a new one there.",
+        "hourTip": "{hour}:00: {departures} departures",
+        "band": "{from}:00 to {until}:00",
+        "every": "every {minutes}",
+        "split": "New part from {hour}:00",
+        "merge": "Remove part",
+        "sheet": "Timetable for the stops",
+        "from": "from {hour}:00",
+        "noVehicles": "No vehicles on the line yet.",
+        "store": "Store",
+        "inDepot": "In the depot ({count})",
+        "takeOut": "Put on this line"
     }
 }

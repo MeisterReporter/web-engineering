@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {GAME_MINUTES_PER_SECOND} from "./balancing.js";
-import {Fleet} from "./fleet.js";
+import {Fleet, stopMinutes} from "./fleet.js";
 import {catalogDesign} from "./vehicles.js";
 
 const route = {
@@ -58,5 +58,16 @@ describe("fleet", () => {
         const fleet = new Fleet({lines: [line(4, [{from: 0, interval: 5}])], startMinute: 8 * 60});
         expect(fleet.vehicles.filter((v) => v.running).length).toBeGreaterThan(0);
         expect(fleet.time).toBe(0);
+    });
+});
+
+describe("stop times", () => {
+    it("adds the driving time and the stops", () => {
+        const route = {segments: [], lengths: [10, 20, 30]};
+        const minutes = stopMinutes(route, 1);
+        expect(minutes).toHaveLength(3);
+        expect(minutes[0]).toBe(0);
+        expect(minutes[2]).toBeGreaterThan(minutes[1]);
+        expect(stopMinutes(route, 2)[2]).toBeLessThan(minutes[2]);
     });
 });

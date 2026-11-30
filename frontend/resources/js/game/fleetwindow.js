@@ -1,15 +1,8 @@
-import {
-    DRIVES,
-    MANUFACTURERS,
-    MAX_TIMETABLE_ROWS,
-    START_YEAR,
-    TIMETABLE_INTERVAL,
-    VEHICLES,
-} from "@shared/balancing.js";
+import {DRIVES, MANUFACTURERS, START_YEAR, VEHICLES} from "@shared/balancing.js";
 import {effectFactor} from "@shared/effects.js";
 import {gameYear} from "@shared/era.js";
 import {freeDepotSlots} from "@shared/lines.js";
-import {timetableOrDefault} from "@shared/timetable.js";
+import {gameMinute} from "@shared/timetable.js";
 import {
     clampCars,
     defaultColors,
@@ -23,6 +16,8 @@ import {formatNumber, t} from "../i18n.js";
 import {SidePanel} from "../components/panels.js";
 import {drawLogo} from "./vehiclemodel.js";
 import {efficiencyItem, TenderEditor} from "./tendereditor.js";
+import {classicTimetable, networkPlan, routeStrip, timetableEditor} from "./lineplans.js";
+import {routeColorVar, stationNames} from "./network.js";
 
 function el(tag, classes = [], text = null) {
     const element = document.createElement(tag);
@@ -70,13 +65,15 @@ export class FleetWindow {
      * @param {import("./vehiclepreview.js").VehiclePreview} options.preview
      * @param {(method: string, url: string, body?: Object) => Promise} options.onAction - City actions.
      * @param {(type: string) => void} options.onNewLine
+     * @param {(line: Object) => void} options.onEditStops - The stops are chosen again on the map.
      * @param {(user: Object) => void} options.onUser - Called after company or logo changed.
      * @param {(message: string, type?: string) => void} options.toast
      */
-    constructor(element, {preview, onAction, onNewLine, onUser, toast}) {
+    constructor(element, {preview, onAction, onNewLine, onEditStops, onUser, toast}) {
         this.element = element;
         this.preview = preview;
         this.onAction = onAction;
+        this.onEditStops = onEditStops;
         this.onUser = onUser;
         this.toast = toast;
 
@@ -84,15 +81,17 @@ export class FleetWindow {
             b.addEventListener("click", () => onNewLine(b.attributes.getNamedItem("vehicle")?.value ?? "bus"));
         });
         element.addEventListener("panel-open", () => this.load());
-        this.tabs = element.querySelectorAll(".tabs .tab");
 
         this.createTenderEditor();
         this.createCompany();
     }
 
-    open(tab = 0) {
+    /**
+     * Opens the window on a tab: lines, network, market, tenders or company.
+     */
+    open(tab = "lines") {
         SidePanel.open(this.element);
-        this.tabs[tab].click();
+        this.element.querySelector(`.tabs .tab[for=fleet-${tab}]`).click();
     }
 
     year() {
@@ -136,6 +135,7 @@ export class FleetWindow {
             this.selectedLine = null;
         }
         this.renderLines();
+        this.renderNetwork();
         this.renderMarket();
         this.renderTenders();
         this.renderCompany();
@@ -154,11 +154,28 @@ export class FleetWindow {
         for (const line of this.city.lines) {
             const item = el("li", ["line-item", line.type]);
             item.classList.toggle("active", line.id === this.selectedLine);
-            const icon = el("img");
+            const badge = el("span", ["route-badge"], String(this.city.lines.indexOf(line) + 1));
+            badge.style.background = `var(${routeColorVar(this.city, line)})`;
+            const icon = el("img", ["small-icon"]);
             icon.src = `/img/icons/${line.type}.png`;
             icon.alt = "";
             const count = this.city.vehicles.filter((v) => v.line_id === line.id).length;
-            item.append(icon, el("div", ["grow"], this.lineName(line)), el("b", [], t("fleet.vehicleCount", {count})));
+            const satisfaction = this.city.rates.lines?.[line.id]?.satisfaction;
+            const text = el("div", ["grow"]);
+            text.append(
+                el("div", [], this.lineName(line)),
+                el(
+                    "small",
+                    ["text-mute"],
+                    [
+                        t("fleet.vehicleCount", {count}),
+                        satisfaction != null ? `${formatNumber(satisfaction * 100)} %` : null,
+                    ]
+                        .filter(Boolean)
+                        .join(" · "),
+                ),
+            );
+            item.append(badge, icon, text);
             item.addEventListener("click", () => {
                 this.selectedLine = line.id;
                 this.customizing = null;
@@ -177,145 +194,186 @@ export class FleetWindow {
             detail.appendChild(el("p", ["text-mute"], t("fleet.pickLine")));
             return;
         }
+        const names = stationNames(this.city.objects);
         const vehicles = this.city.vehicles.filter((v) => v.line_id === line.id);
         const rates = this.city.rates.lines?.[line.id] ?? {riders: 0, income: 0, upkeep: 0, satisfaction: null};
 
-        const header = el("div", ["flex", "items-center", "gap-4"]);
+        const header = el("div", ["line-header"]);
+        const badge = el("span", ["route-badge", "big"], String(this.city.lines.indexOf(line) + 1));
+        badge.style.background = `var(${routeColorVar(this.city, line)})`;
         header.append(
+            badge,
             el("h3", ["font-bold", "grow"], this.lineName(line)),
-            button(t("lines.delete"), ["outlined"], () => this.onAction("DELETE", `/city/lines/${line.id}`)),
+            button(t("plan.editStops"), ["outlined", "small"], () => this.onEditStops(line)),
+            button(t("lines.delete"), ["outlined", "small"], () => this.onAction("DELETE", `/city/lines/${line.id}`)),
         );
         detail.appendChild(header);
-        detail.appendChild(
-            el(
-                "p",
-                ["text-mute"],
-                t("fleet.lineStats", {
-                    riders: formatNumber(rates.riders),
-                    income: formatNumber(rates.income, 1),
-                    upkeep: formatNumber(rates.upkeep, 1),
-                }),
+
+        // the numbers of the line as cards
+        const cards = el("div", ["kpi-cards"]);
+        const card = (label, value, extra = null) => {
+            const box = el("div", ["kpi"]);
+            box.append(el("small", ["text-mute"], label), el("b", [], value));
+            if (extra != null) box.appendChild(extra);
+            return box;
+        };
+        const profit = rates.income - rates.upkeep;
+        const satisfaction = el("div", ["meter", "small"]);
+        const fill = el("div", ["meter-fill"]);
+        fill.style.width = `${Math.round((rates.satisfaction ?? 0) * 100)}%`;
+        fill.classList.toggle("warn", (rates.satisfaction ?? 1) < 0.4);
+        satisfaction.appendChild(fill);
+        const profitCard = card(t("plan.profit"), t("object.perMinute", {value: formatNumber(profit, 1)}));
+        profitCard.classList.add(profit >= 0 ? "good" : "bad");
+        cards.append(
+            card(t("plan.riders"), formatNumber(rates.riders)),
+            card(t("plan.tourists"), formatNumber(rates.tourists ?? 0)),
+            card(t("object.income"), t("object.perMinute", {value: formatNumber(rates.income, 1)})),
+            card(t("object.upkeep"), t("object.perMinute", {value: formatNumber(rates.upkeep, 1)})),
+            profitCard,
+            card(
+                t("plan.satisfaction"),
+                rates.satisfaction == null ? "–" : `${formatNumber(rates.satisfaction * 100)} %`,
+                satisfaction,
             ),
         );
-        if (rates.satisfaction != null) {
-            const satisfaction = el("p", ["flex", "items-center", "gap-2"]);
-            const icon = el("img", ["small-icon"]);
-            icon.src = "/img/icons/satisfaction.png";
-            icon.alt = "";
-            satisfaction.append(
-                icon,
-                el(
-                    "span",
-                    [],
-                    t("fleet.lineSatisfaction", {
-                        satisfaction: formatNumber(rates.satisfaction * 100),
-                        tourists: formatNumber(rates.tourists),
-                    }),
-                ),
-            );
-            detail.appendChild(satisfaction);
-        }
+        detail.appendChild(cards);
 
-        // ticket price
+        detail.appendChild(el("h4", ["font-bold"], t("plan.route")));
+        detail.appendChild(routeStrip(this.city, line, names));
+
+        // ticket price with the normal price as hint
         const range = VEHICLES[line.type].ticketPrice;
-        const price = numberInput(line.price ?? range.default, range.min, range.max, 0.1);
+        const priceRow = el("label", ["slider-row"]);
+        const priceValue = el("b", [], t("fleet.priceTag", {price: formatNumber(line.price ?? range.default, 2)}));
+        const price = el("input");
+        price.type = "range";
+        Object.assign(price, {min: range.min, max: range.max, step: 0.1, value: line.price ?? range.default});
+        price.addEventListener("input", () => {
+            priceValue.textContent = t("fleet.priceTag", {price: formatNumber(Number(price.value), 2)});
+        });
         price.addEventListener("change", () =>
             this.onAction("PATCH", `/city/lines/${line.id}`, {price: Number(price.value)}),
         );
-        const priceRow = el("label", ["form-row"], t("fleet.price"));
-        priceRow.appendChild(price);
+        const priceHead = el("div", ["flex", "justify-between", "gap-2"]);
+        priceHead.append(el("span", [], t("fleet.price")), priceValue);
+        priceRow.append(
+            priceHead,
+            price,
+            el("small", ["text-mute"], t("plan.normalPrice", {price: formatNumber(range.default, 2)})),
+        );
         detail.appendChild(priceRow);
 
-        detail.appendChild(this.renderTimetable(line));
+        detail.appendChild(el("h4", ["font-bold"], t("fleet.timetable")));
+        detail.appendChild(el("p", ["text-mute", "hint"], t("plan.timetableHint")));
+        detail.appendChild(
+            timetableEditor(line, (rows) => this.onAction("PATCH", `/city/lines/${line.id}`, {timetable: rows})),
+        );
+
+        // printed timetable from the current hour on, the arrows go through the day
+        const sheet = el("div", ["flex", "flex-col", "gap-2"]);
+        const drawSheet = () => {
+            sheet.replaceChildren();
+            const nav = el("div", ["flex", "items-center", "gap-2"]);
+            nav.append(
+                button("◀", ["outlined", "small"], () => {
+                    this.sheetHour = (this.sheetHour + 23) % 24;
+                    drawSheet();
+                }),
+                el("span", [], t("plan.from", {hour: String(this.sheetHour).padStart(2, "0")})),
+                button("▶", ["outlined", "small"], () => {
+                    this.sheetHour = (this.sheetHour + 1) % 24;
+                    drawSheet();
+                }),
+            );
+            sheet.append(nav, classicTimetable(this.city, line, names, this.sheetHour * 60));
+        };
+        this.sheetHour ??= Math.floor(gameMinute(Date.now()) / 60);
+        drawSheet();
+        detail.appendChild(el("h4", ["font-bold"], t("plan.sheet")));
+        detail.appendChild(sheet);
+
         detail.appendChild(this.renderVehicles(line, vehicles));
     }
 
-    renderTimetable(line) {
-        const box = el("div", ["timetable"]);
-        box.appendChild(el("h4", ["font-bold"], t("fleet.timetable")));
-        box.appendChild(el("p", ["text-mute", "hint"], t("fleet.timetableHint")));
-        const rows = timetableOrDefault(line.timetable).map((row) => ({...row}));
-        const table = el("div", ["timetable-rows"]);
-        const draw = () => {
-            table.replaceChildren();
-            rows.forEach((row, index) => {
-                const from = el("select", ["small"]);
-                for (let hour = 0; hour < 24; hour++) {
-                    const option = el("option", [], t("fleet.hour", {hour: String(hour).padStart(2, "0")}));
-                    option.value = hour;
-                    option.selected = hour === row.from;
-                    from.appendChild(option);
-                }
-                from.disabled = index === 0;
-                from.addEventListener("change", () => {
-                    row.from = Number(from.value);
-                });
-                const interval = numberInput(row.interval, TIMETABLE_INTERVAL[0], TIMETABLE_INTERVAL[1]);
-                interval.addEventListener("change", () => {
-                    row.interval = Number(interval.value);
-                });
-                const entry = el("div", ["timetable-row"]);
-                entry.append(el("span", [], t("fleet.from")), from, el("span", [], t("fleet.every")), interval);
-                entry.append(el("span", [], t("fleet.minutes")));
-                if (index > 0) {
-                    entry.appendChild(
-                        button(t("fleet.remove"), ["outlined", "small"], () => {
-                            rows.splice(index, 1);
-                            draw();
-                        }),
-                    );
-                }
-                table.appendChild(entry);
-            });
-        };
-        draw();
-        const actions = el("div", ["flex", "gap-2"]);
-        actions.append(
-            button(t("fleet.addRow"), ["outlined", "small"], () => {
-                if (rows.length >= MAX_TIMETABLE_ROWS) return;
-                rows.push({from: Math.min(rows.at(-1).from + 1, 23), interval: rows.at(-1).interval});
-                draw();
-            }),
-            button(t("fleet.save"), ["rounded", "train"], () => {
-                const sorted = [...rows].sort((a, b) => a.from - b.from);
-                this.onAction("PATCH", `/city/lines/${line.id}`, {timetable: sorted});
-            }),
-        );
-        box.append(table, actions);
-        return box;
-    }
-
     renderVehicles(line, vehicles) {
-        const box = el("div", ["vehicles"]);
+        const box = el("div", ["vehicles", "flex", "flex-col", "gap-2"]);
         box.appendChild(el("h4", ["font-bold"], t("fleet.vehicles")));
+        const grid = el("div", ["vehicle-cards"]);
         for (const vehicle of vehicles) {
-            const row = el("div", ["vehicle-row"]);
-            const swatches = el("div", ["color-swatches"]);
-            for (const color of vehicle.colors) {
-                const swatch = el("span", ["swatch"]);
-                swatch.style.background = color;
-                swatches.appendChild(swatch);
-            }
+            const card = el("div", ["vehicle-card"]);
+            const image = el("img", ["preview"]);
+            image.src = this.preview.image(vehicle, this.user?.logo ?? null);
+            image.alt = vehicle.design.name;
             const cars = line.type === "train" ? ` (${t("fleet.cars", {count: vehicle.cars})})` : "";
-            row.append(swatches, el("div", ["grow"], `${vehicle.design.name}${cars}`));
-            row.append(
+            const actions = el("div", ["flex", "flex-wrap", "gap-2"]);
+            actions.append(
                 button(t("fleet.customize"), ["outlined", "small"], () => {
                     this.customizing = this.customizing === vehicle.id ? null : vehicle.id;
                     this.renderLineDetail();
                 }),
+                button(t("plan.store"), ["outlined", "small"], () =>
+                    this.onAction("PATCH", `/city/vehicles/${vehicle.id}`, {line: null}),
+                ),
                 button(t("lines.sellVehicle"), ["outlined", "small"], () =>
                     this.onAction("DELETE", `/city/vehicles/${vehicle.id}`),
                 ),
             );
-            box.appendChild(row);
-            if (this.customizing === vehicle.id) box.appendChild(this.renderCustomize(line, vehicle, vehicles));
+            card.append(image, el("b", [], vehicle.design.name + cars), actions);
+            grid.appendChild(card);
+        }
+        box.appendChild(grid);
+        const editing = vehicles.find((v) => v.id === this.customizing);
+        if (editing != null) box.appendChild(this.renderCustomize(line, editing, vehicles));
+
+        // vehicles waiting in the depot can come back without buying new ones
+        const stored = this.city.vehicles.filter((v) => v.type === line.type && v.line_id == null);
+        if (stored.length > 0) {
+            box.appendChild(el("h4", ["font-bold"], t("plan.inDepot", {count: stored.length})));
+            for (const vehicle of stored) {
+                const row = el("div", ["depot-row"]);
+                const cars = line.type === "train" ? ` (${t("fleet.cars", {count: vehicle.cars})})` : "";
+                row.append(
+                    el("span", ["grow"], vehicle.design.name + cars),
+                    button(t("plan.takeOut"), ["outlined", "small"], () =>
+                        this.onAction("PATCH", `/city/vehicles/${vehicle.id}`, {line: line.id}),
+                    ),
+                );
+                box.appendChild(row);
+            }
         }
         const free = freeDepotSlots(this.city.objects, this.city.vehicles, line.type);
-        const buy = button(t("fleet.buy"), ["rounded", "bus"], () => this.open(1));
+        const buy = button(t("fleet.buy"), ["rounded", "bus"], () => this.open("market"));
         buy.disabled = free <= 0;
         box.appendChild(buy);
         if (free <= 0) box.appendChild(el("p", ["text-lose"], t("errors.no_depot_space")));
         return box;
+    }
+
+    renderNetwork() {
+        const box = this.element.querySelector(".network");
+        box.replaceChildren();
+        if (this.city.lines.length === 0) {
+            box.appendChild(el("p", ["text-mute"], t("lines.empty")));
+            return;
+        }
+        const names = stationNames(this.city.objects);
+        box.appendChild(el("p", ["text-mute", "hint"], t("plan.networkHint")));
+        box.appendChild(networkPlan(this.city, names));
+        const legend = el("div", ["flex", "flex-wrap", "gap-4"]);
+        for (const line of this.city.lines) {
+            const badge = el("span", ["route-badge"], String(this.city.lines.indexOf(line) + 1));
+            badge.style.background = `var(${routeColorVar(this.city, line)})`;
+            const entry = el("span", ["flex", "items-center", "gap-2"]);
+            entry.append(badge, el("span", [], this.lineName(line)));
+            legend.appendChild(entry);
+        }
+        box.appendChild(legend);
+        box.appendChild(el("h4", ["font-bold"], t("plan.allTimetables")));
+        const minute = gameMinute(Date.now());
+        const sheets = el("div", ["timetable-book"]);
+        for (const line of this.city.lines) sheets.appendChild(classicTimetable(this.city, line, names, minute, 6));
+        box.appendChild(sheets);
     }
 
     renderCustomize(line, vehicle, vehicles) {
@@ -459,7 +517,7 @@ export class FleetWindow {
             if (line != null) {
                 const buy = button(t("fleet.buyFor"), ["rounded", "bus"], async () => {
                     await this.onAction("POST", `/city/lines/${line.id}/vehicles`, {design: design.id});
-                    this.open(0);
+                    this.open("lines");
                 });
                 buy.disabled =
                     freeDepotSlots(this.city.objects, this.city.vehicles, line.type) <= 0 || cost > this.city.money;

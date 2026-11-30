@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {BUILDINGS} from "@shared/balancing.js";
 import {objectSize, Occupancy} from "@shared/grid.js";
+import {themeColor} from "./theme.js";
 
 const NEIGHBOURS = [
     {x: 0, y: -1},
@@ -12,6 +13,9 @@ const NEIGHBOURS = [
 // the rotor sits in front of the nacelle, height per level (see the models)
 const ROTOR = {1: 1.65, 2: 2.25};
 const ROTOR_SPEED = 1.5;
+// frame around the stations that can be picked for a line
+const FRAME = {thickness: 0.1, height: 0.08, gap: 0.08};
+const PULSE_SPEED = 4;
 
 /**
  * Model of a building at a level, every level has its own model. Some buildings have several looks.
@@ -79,6 +83,8 @@ export class CityView {
     group = new THREE.Group();
     meshes = new Map();
     rotors = [];
+    highlights = new THREE.Group();
+    pulse = 0;
 
     /**
      * @param {import("./terrain.js").Terrain} terrain
@@ -87,6 +93,7 @@ export class CityView {
     constructor(terrain, model) {
         this.terrain = terrain;
         this.model = model;
+        this.group.add(this.highlights);
     }
 
     /**
@@ -94,6 +101,7 @@ export class CityView {
      */
     update(objects) {
         for (const mesh of this.meshes.values()) this.group.remove(mesh);
+        this.highlight([], []);
         this.meshes.clear();
         this.rotors = [];
         this.occupancy = new Occupancy(objects);
@@ -156,5 +164,67 @@ export class CityView {
 
     animate(dt) {
         for (const rotor of this.rotors) rotor.rotation.z += dt * ROTOR_SPEED;
+        if (this.highlights.children.length > 0) {
+            this.pulse += dt * PULSE_SPEED;
+            this.candidateMaterial.opacity = 0.55 + 0.45 * Math.sin(this.pulse);
+        }
     }
+
+    /**
+     * Frames around the stations that can be picked for a line, the picked ones get their number.
+     *
+     * @param {Object[]} candidates
+     * @param {number[]} chosen - Ids in the order of the line.
+     */
+    highlight(candidates, chosen) {
+        for (const child of this.highlights.children) child.traverse((c) => c.material?.map?.dispose());
+        this.highlights.clear();
+        this.candidateMaterial ??= new THREE.MeshBasicMaterial({color: themeColor("--color-win"), transparent: true});
+        this.chosenMaterial ??= new THREE.MeshBasicMaterial({color: themeColor("--color-bus")});
+        for (const object of candidates) {
+            const index = chosen.indexOf(object.id);
+            const material = index >= 0 ? this.chosenMaterial : this.candidateMaterial;
+            const [w, h] = objectSize(object.type, object.rot);
+            const frame = new THREE.Group();
+            frame.position.set(object.x + w / 2, this.groundY(object) + FRAME.height / 2 + 0.02, object.y + h / 2);
+            const outer = {w: w + FRAME.gap * 2, h: h + FRAME.gap * 2};
+            for (const [sx, sz, x, z] of [
+                [outer.w, FRAME.thickness, 0, -outer.h / 2],
+                [outer.w, FRAME.thickness, 0, outer.h / 2],
+                [FRAME.thickness, outer.h, -outer.w / 2, 0],
+                [FRAME.thickness, outer.h, outer.w / 2, 0],
+            ]) {
+                const bar = new THREE.Mesh(new THREE.BoxGeometry(sx, FRAME.height, sz), material);
+                bar.position.set(x, 0, z);
+                frame.add(bar);
+            }
+            if (index >= 0) frame.add(numberSprite(index + 1));
+            this.highlights.add(frame);
+        }
+    }
+}
+
+/**
+ * Number of a picked stop, floating above it.
+ */
+function numberSprite(number) {
+    const size = 32;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = size;
+    const context = canvas.getContext("2d");
+    context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--color-black");
+    context.fillRect(0, 0, size, size);
+    context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--color-bus");
+    context.fillRect(3, 3, size - 6, size - 6);
+    context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--color-black");
+    context.font = "bold 16px Silkscreen, monospace";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(String(number), size / 2, size / 2 + 1);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.magFilter = THREE.NearestFilter;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map: texture, depthTest: false}));
+    sprite.position.y = 1.4;
+    sprite.scale.set(0.7, 0.7, 1);
+    return sprite;
 }

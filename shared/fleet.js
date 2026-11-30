@@ -14,6 +14,21 @@ export function cycleSeconds(route, speed) {
 }
 
 /**
+ * Game minutes from the departure at the first stop until a vehicle reaches every stop of the line.
+ *
+ * @returns {number[]} one value per stop, 0 for the first one
+ */
+export function stopMinutes(route, speed) {
+    const minutes = [0];
+    let seconds = 0;
+    for (let i = 1; i < route.lengths.length; i++) {
+        seconds += route.lengths[i - 1] / speed + STOP_SECONDS;
+        minutes.push(seconds * GAME_MINUTES_PER_SECOND);
+    }
+    return minutes;
+}
+
+/**
  * Drives the vehicles of all lines by their timetables. The vehicles wait at the first stop until
  * the next departure, then drive one round. If no vehicle is free, the departure waits for the next one.
  * Used by the simulation and for the vehicles in normal play.

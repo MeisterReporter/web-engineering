@@ -1,17 +1,76 @@
-import {BUILDINGS, DEMOLISH_REFUND} from "@shared/balancing.js";
-import {buildingStats, unlockConditions, unmetConditions, upgradeCost} from "@shared/buildings.js";
+import {BUILDINGS, DEMOLISH_REFUND, VEHICLE_REFUND, VEHICLES} from "@shared/balancing.js";
+import {buildingStats, incomeFactors, unlockConditions, unmetConditions, upgradeCost} from "@shared/buildings.js";
 import {isSupplied} from "@shared/supply.js";
+import {gameMinute, intervalAt} from "@shared/timetable.js";
+import {vehiclePrice} from "@shared/vehicles.js";
 import {formatNumber, t} from "../i18n.js";
 import {conditionText} from "./buildmenu.js";
+import {
+    catchmentOf,
+    departuresAt,
+    formatTime,
+    lineName,
+    lineSchedule,
+    routeColorVar,
+    stationNames,
+    waitingAt,
+} from "./network.js";
+
+const DEPARTURES = 6;
+// one figure per this many waiting people
+const PEOPLE_PER_ICON = 2;
+const MAX_ICONS = 24;
+const DEPOTS = Object.fromEntries(Object.entries(VEHICLES).map(([type, vehicle]) => [vehicle.depot, type]));
+
+function el(tag, classes = [], text = null) {
+    const element = document.createElement(tag);
+    element.classList.add(...classes);
+    if (text != null) element.textContent = text;
+    return element;
+}
+
+function button(label, classes, onClick) {
+    const b = el("button", classes, label);
+    b.type = "button";
+    b.addEventListener("click", onClick);
+    return b;
+}
 
 /**
- * Side panel with the values of the selected object and the upgrade / demolish buttons.
+ * A bar like a level meter: filled share and a text.
+ */
+function meter(share, text, warn = false) {
+    const box = el("div", ["meter"]);
+    const fill = el("div", ["meter-fill"]);
+    fill.style.width = `${Math.round(Math.min(Math.max(share, 0), 1) * 100)}%`;
+    fill.classList.toggle("warn", warn);
+    box.append(fill, el("span", [], text));
+    return box;
+}
+
+/**
+ * Side panel of the selected object: values now and after the upgrade, what it does to its neighbours,
+ * and depending on the building the departures and lines of a station, the vehicles in a depot or the
+ * power of the city.
  */
 export class ObjectPanel {
     object = null;
 
-    constructor(element, {onUpgrade, onDemolish, onClose}) {
+    /**
+     * @param {HTMLElement} element
+     * @param {Object} options
+     * @param {(object: Object) => void} options.onUpgrade
+     * @param {(object: Object) => void} options.onDemolish
+     * @param {() => void} options.onClose
+     * @param {(line: Object) => void} options.onOpenLine - Opens the line in the company window.
+     * @param {(type: string, stop: Object) => void} options.onNewLine - Starts a new line at a stop.
+     * @param {(method: string, url: string, body?: Object) => Promise} options.onAction
+     */
+    constructor(element, {onUpgrade, onDemolish, onClose, onOpenLine, onNewLine, onAction}) {
         this.element = element;
+        this.onOpenLine = onOpenLine;
+        this.onNewLine = onNewLine;
+        this.onAction = onAction;
         element.querySelector(".upgrade").addEventListener("click", () => onUpgrade(this.object));
         element.querySelector(".demolish").addEventListener("click", () => onDemolish(this.object));
         element.querySelector(".close").addEventListener("click", () => onClose());
@@ -19,6 +78,7 @@ export class ObjectPanel {
 
     show(object, city, stats) {
         this.object = object;
+        this.city = city;
         if (object == null) {
             this.element.classList.add("hidden");
             return;
@@ -26,51 +86,290 @@ export class ObjectPanel {
         this.element.classList.remove("hidden");
 
         const building = BUILDINGS[object.type];
-        const values = buildingStats(object.type, object.level);
         this.element.querySelector("img.icon").src = `/img/icons/${object.type}.png`;
-        this.element.querySelector(".name").textContent = t(`buildings.${object.type}`);
-        this.element.querySelector(".level").textContent = t("object.level", {
-            level: object.level,
-            max: building.maxLevel,
-        });
+        this.element.querySelector(".name").textContent =
+            building.station != null ? stationNames(city.objects).get(object.id) : t(`buildings.${object.type}`);
+        this.element.querySelector(".level").textContent =
+            (building.station != null ? `${t(`buildings.${object.type}`)} · ` : "") +
+            t("object.level", {level: object.level, max: building.maxLevel});
+        this.element.querySelector(".description").textContent = t(`buildingInfo.${object.type}`);
+        this.renderValues(object, building);
 
-        const rows = [];
-        if (building.capacity) rows.push(["capacity", formatNumber(values.capacity)]);
-        if (building.fun) rows.push(["fun", formatNumber(values.fun * 100) + " %"]);
-        if (building.health) rows.push(["health", formatNumber(values.health)]);
-        if (building.vehicles) rows.push(["vehicles", formatNumber(values.vehicles)]);
-        if (building.income) {
-            rows.push(["income", t("object.perMinute", {value: formatNumber(values.income, 1)})]);
-        }
-        rows.push(["upkeep", t("object.perMinute", {value: formatNumber(values.upkeep, 1)})]);
-        const list = this.element.querySelector(".values");
-        list.replaceChildren(
-            ...rows.map(([key, value]) => {
-                const row = document.createElement("li");
-                row.textContent = `${t("object." + key)}: ${value}`;
-                return row;
-            }),
-        );
+        const warnings = [];
+        if (!isSupplied(city.objects, object)) warnings.push(t("object.unsupplied"));
+        if (building.powerUse > 0 && city.rates.energy?.ratio.power < 1) warnings.push(t("object.noPower"));
+        this.element.querySelector(".warning").textContent = warnings.join(" ");
 
-        const warning = this.element.querySelector(".warning");
-        warning.textContent = isSupplied(city.objects, object) ? "" : t("object.unsupplied");
+        const sections = this.element.querySelector(".object-sections");
+        sections.replaceChildren();
+        if (building.station != null) sections.append(...this.stationSections(object));
+        if (DEPOTS[object.type] != null) sections.append(this.depotSection(object));
+        if (building.production || building.storage || building.fuel) sections.append(this.energySection());
 
-        const upgrade = this.element.querySelector(".upgrade");
-        const canLevel = object.level < building.maxLevel;
-        upgrade.classList.toggle("hidden", !canLevel);
-        if (canLevel) {
-            const cost = upgradeCost(object.type, object.level);
-            const unmet = unmetConditions(unlockConditions(object.type, object.level + 1), stats, city.money);
-            upgrade.querySelector("span:not(.tooltip-text)").textContent = t("object.upgrade", {
-                cost: formatNumber(cost),
-            });
-            upgrade.disabled = unmet.length > 0 || cost > city.money;
-            upgrade.querySelector(".tooltip-text").textContent =
-                unmet.length > 0 ? [t("object.locked"), ...unmet.map((c) => "- " + conditionText(c))].join("\n") : "";
-            upgrade.classList.toggle("tooltip", unmet.length > 0);
-        }
+        this.renderUpgrade(object, building, stats);
         this.element.querySelector(".demolish span").textContent = t("object.demolish", {
             refund: formatNumber(object.spent * DEMOLISH_REFUND),
         });
+    }
+
+    /**
+     * The values now and after the next upgrade side by side.
+     */
+    renderValues(object, building) {
+        const now = buildingStats(object.type, object.level);
+        const next = object.level < building.maxLevel ? buildingStats(object.type, object.level + 1) : null;
+        const perMinute = (value) => t("object.perMinute", {value: formatNumber(value, 1)});
+        const rows = [];
+        // costs and power use are better when they stay low
+        const add = (label, value, format, lowerIsBetter = false) => {
+            if (!value(now) && !(next && value(next))) return;
+            const better = next != null && (lowerIsBetter ? value(next) < value(now) : value(next) > value(now));
+            rows.push([label, format(value(now)), next ? format(value(next)) : null, better]);
+        };
+        add(t("object.capacity"), (s) => s.capacity, formatNumber);
+        add(
+            t("object.fun"),
+            (s) => s.fun,
+            (v) => formatNumber(v * 100) + " %",
+        );
+        add(t("object.health"), (s) => s.health, formatNumber);
+        add(t("object.vehicles"), (s) => s.vehicles, formatNumber);
+        add(t("object.income"), (s) => s.income, perMinute);
+        add(t("object.upkeep"), (s) => s.upkeep, perMinute, true);
+        add(
+            t("object.powerUse"),
+            (s) => s.powerUse,
+            (v) => t("object.mw", {value: formatNumber(v, 1)}),
+            true,
+        );
+        add(
+            t("object.production"),
+            (s) => s.production,
+            (v) => t("object.mw", {value: formatNumber(v)}),
+        );
+        add(
+            t("object.storage"),
+            (s) => s.storage,
+            (v) => t("object.mwh", {value: formatNumber(v)}),
+        );
+        for (const energy of Object.keys(now.fuel)) {
+            const label = `${t("object.fuel")} ${t(`energies.${energy}`)}`;
+            add(
+                label,
+                (s) => s.fuel[energy],
+                (v) => t("object.vehicleCount", {count: v}),
+            );
+        }
+
+        const table = this.element.querySelector(".values");
+        table.replaceChildren();
+        if (next != null) {
+            const head = el("tr");
+            head.append(el("th"), el("th", [], t("object.now")), el("th", [], t("object.afterUpgrade")));
+            table.appendChild(head);
+        }
+        for (const [label, value, upgraded, better] of rows) {
+            const row = el("tr");
+            row.append(el("td", ["text-mute"], label), el("td", [], value));
+            const color = upgraded === value ? "text-mute" : better ? "text-win" : "text-lose";
+            if (next != null) row.appendChild(el("td", [color], upgraded));
+            table.appendChild(row);
+        }
+        // what the neighbours do to it
+        const factor = incomeFactors(this.city.objects).get(object) ?? 1;
+        if (now.income > 0 && Math.abs(factor - 1) > 0.005) {
+            const row = el("tr");
+            const percent = Math.round((factor - 1) * 100);
+            row.append(
+                el("td", ["text-mute"], t("object.neighbours")),
+                el("td", [percent > 0 ? "text-win" : "text-lose"], `${percent > 0 ? "+" : ""}${percent} %`),
+            );
+            table.appendChild(row);
+        }
+    }
+
+    renderUpgrade(object, building, stats) {
+        const upgrade = this.element.querySelector(".upgrade");
+        const canLevel = object.level < building.maxLevel;
+        upgrade.classList.toggle("hidden", !canLevel);
+        if (!canLevel) return;
+        const cost = upgradeCost(object.type, object.level);
+        const unmet = unmetConditions(unlockConditions(object.type, object.level + 1), stats, this.city.money);
+        upgrade.querySelector("span:not(.tooltip-text)").textContent = t("object.upgrade", {cost: formatNumber(cost)});
+        upgrade.disabled = unmet.length > 0 || cost > this.city.money;
+        upgrade.querySelector(".tooltip-text").textContent =
+            unmet.length > 0 ? [t("object.locked"), ...unmet.map((c) => "- " + conditionText(c))].join("\n") : "";
+        upgrade.classList.toggle("tooltip", unmet.length > 0);
+    }
+
+    stationSections(stop) {
+        const city = this.city;
+        const minute = gameMinute(Date.now());
+        const names = stationNames(city.objects);
+        const lines = city.lines.filter((line) => line.stops.includes(stop.id));
+        const type = Object.keys(VEHICLES).find((key) => VEHICLES[key].station === BUILDINGS[stop.type].station);
+        const sections = [];
+
+        // departure board like at a real station
+        const board = el("div", ["section"]);
+        board.appendChild(el("h3", ["font-bold"], t("station.departures")));
+        const table = el("div", ["departure-board"]);
+        const departures = departuresAt(city, stop.id, minute, DEPARTURES);
+        if (departures.length === 0) table.appendChild(el("p", ["board-empty"], t("station.noDepartures")));
+        for (const departure of departures) {
+            const row = el("div", ["board-row"]);
+            const badge = el("span", ["route-badge"], String(city.lines.indexOf(departure.line) + 1));
+            badge.style.background = `var(${routeColorVar(city, departure.line)})`;
+            const wait = (departure.minute - minute + 24 * 60) % (24 * 60);
+            row.append(
+                el("span", ["board-time"], formatTime(departure.minute)),
+                badge,
+                el("span", ["board-to"], `→ ${names.get(departure.next) ?? ""}`),
+                el("span", ["board-wait"], wait === 0 ? t("station.now") : t("station.inMinutes", {minutes: wait})),
+            );
+            table.appendChild(row);
+        }
+        board.appendChild(table);
+        sections.push(board);
+
+        // people waiting now
+        const waiting = waitingAt(city, stop.id, minute);
+        const people = el("div", ["section"]);
+        const waitingText = waiting > 0 ? t("station.waiting", {count: formatNumber(waiting)}) : t("station.nobody");
+        people.appendChild(el("h3", ["font-bold"], waitingText));
+        const crowd = el("div", ["crowd"]);
+        const icons = Math.min(Math.ceil(waiting / PEOPLE_PER_ICON), MAX_ICONS);
+        for (let i = 0; i < icons; i++) {
+            const icon = el("img", ["small-icon"]);
+            icon.src = `/img/icons/${i % 5 === 4 ? "tourist" : "commuter"}.png`;
+            icon.alt = "";
+            crowd.appendChild(icon);
+        }
+        people.appendChild(crowd);
+        const area = catchmentOf(city, stop);
+        people.appendChild(
+            el(
+                "p",
+                ["text-mute"],
+                t("station.catchment", {
+                    buildings: area.buildings,
+                    residents: formatNumber(area.residents),
+                    visitors: formatNumber(area.visitors),
+                }),
+            ),
+        );
+        sections.push(people);
+
+        // the lines that stop here
+        const lineBox = el("div", ["section"]);
+        lineBox.appendChild(el("h3", ["font-bold"], t("station.lines")));
+        if (lines.length === 0) lineBox.appendChild(el("p", ["text-mute"], t("station.noLines")));
+        for (const line of lines) {
+            const rates = city.rates.lines?.[line.id];
+            const schedule = lineSchedule(city, line);
+            // not a button, the pixel button style would take over the spans
+            const item = el("div", ["station-line"]);
+            item.setAttribute("role", "button");
+            item.tabIndex = 0;
+            const badge = el("span", ["route-badge"], String(city.lines.indexOf(line) + 1));
+            badge.style.background = `var(${routeColorVar(city, line)})`;
+            const info = el("span", ["grow"], lineName(city, line));
+            const details = [];
+            if (schedule != null) {
+                details.push(t("station.every", {minutes: intervalAt(schedule.timetable, minute)}));
+            }
+            if (rates?.satisfaction != null) details.push(`${formatNumber(rates.satisfaction * 100)} %`);
+            item.append(badge, info, el("span", ["text-mute"], details.join(" · ")));
+            item.addEventListener("click", () => this.onOpenLine(line));
+            lineBox.appendChild(item);
+        }
+        lineBox.appendChild(
+            button(t("station.newLine"), ["outlined", "small"], () => this.onNewLine(type, this.object)),
+        );
+        sections.push(lineBox);
+        return sections;
+    }
+
+    depotSection(depot) {
+        const city = this.city;
+        const type = DEPOTS[depot.type];
+        const box = el("div", ["section"]);
+        const slots = city.objects
+            .filter((o) => o.type === depot.type)
+            .reduce((sum, o) => sum + buildingStats(o.type, o.level).vehicles, 0);
+        const all = city.vehicles.filter((v) => v.type === type);
+        box.appendChild(el("h3", ["font-bold"], t("depot.title")));
+        box.appendChild(
+            meter(all.length / Math.max(slots, 1), t("depot.slots", {used: all.length, slots}), all.length >= slots),
+        );
+        const stored = all.filter((v) => v.line_id == null);
+        box.appendChild(el("h4", ["font-bold"], t("depot.stored", {count: stored.length})));
+        if (stored.length === 0) box.appendChild(el("p", ["text-mute"], t("depot.empty")));
+        const lines = city.lines.filter((line) => line.type === type);
+        for (const vehicle of stored) {
+            const row = el("div", ["depot-row"]);
+            const cars = type === "train" ? ` (${t("fleet.cars", {count: vehicle.cars})})` : "";
+            row.appendChild(el("span", ["grow"], vehicle.design.name + cars));
+            const select = el("select", ["small"]);
+            select.appendChild(el("option", [], t("depot.chooseLine")));
+            for (const line of lines) {
+                const option = el("option", [], lineName(city, line));
+                option.value = line.id;
+                select.appendChild(option);
+            }
+            select.disabled = lines.length === 0;
+            select.addEventListener("change", () => {
+                if (select.value !== "")
+                    this.onAction("PATCH", `/city/vehicles/${vehicle.id}`, {line: Number(select.value)});
+            });
+            const refund = formatNumber(vehicle.cost * VEHICLE_REFUND);
+            row.append(
+                select,
+                button(t("depot.sell", {refund}), ["outlined", "small"], () =>
+                    this.onAction("DELETE", `/city/vehicles/${vehicle.id}`),
+                ),
+            );
+            box.appendChild(row);
+        }
+        if (stored.length > 0) {
+            const value = stored.reduce((sum, v) => sum + vehiclePrice(v.design, v.cars), 0);
+            box.appendChild(el("p", ["text-mute"], t("depot.value", {value: formatNumber(value)})));
+        }
+        return box;
+    }
+
+    energySection() {
+        const energy = this.city.rates.energy;
+        const box = el("div", ["section"]);
+        box.appendChild(el("h3", ["font-bold"], t("energy.title")));
+        if (energy == null) return box;
+        const {power, fuel} = energy;
+        box.appendChild(el("p", [], t("energy.power")));
+        box.appendChild(
+            meter(
+                power.demand / Math.max(power.usable, 1),
+                t("energy.powerUse", {demand: formatNumber(power.demand), usable: formatNumber(power.usable)}),
+                power.demand > power.usable,
+            ),
+        );
+        box.appendChild(
+            el(
+                "p",
+                ["text-mute"],
+                t("energy.renewable", {renewable: formatNumber(power.renewable), storage: formatNumber(power.storage)}),
+            ),
+        );
+        for (const [key, value] of Object.entries(fuel)) {
+            if (value.supply === 0 && value.demand === 0) continue;
+            box.appendChild(el("p", [], t(`energies.${key}`)));
+            box.appendChild(
+                meter(
+                    value.demand / Math.max(value.supply, 1),
+                    t("energy.fuelUse", {demand: value.demand, supply: value.supply}),
+                    value.demand > value.supply,
+                ),
+            );
+        }
+        return box;
     }
 }

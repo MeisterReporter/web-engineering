@@ -168,13 +168,17 @@
                     <p class="level text-mute"></p>
                 </div>
             </div>
-            <ul class="values"></ul>
+            <p class="description text-mute"></p>
+            <table class="values"></table>
             <p class="warning text-lose"></p>
-            <button class="rounded train upgrade tooltip left">
-                <span></span>
-                <span class="tooltip-text text-left"></span>
-            </button>
-            <button class="rounded bus demolish"><span></span></button>
+            <div class="object-sections"></div>
+            <div class="object-actions">
+                <button class="rounded train upgrade tooltip left">
+                    <span></span>
+                    <span class="tooltip-text text-left"></span>
+                </button>
+                <button class="rounded bus demolish"><span></span></button>
+            </div>
         </div>
 
         <div id="fleet-window" class="side-panel window hidden" group="left">
@@ -183,6 +187,7 @@
             <div class="tab-pane" id="fleet-tabs">
                 <div class="tabs">
                     <button class="tab" for="fleet-lines" data-i18n="fleet.lines"></button>
+                    <button class="tab" for="fleet-network" data-i18n="plan.network"></button>
                     <button class="tab" for="fleet-market" data-i18n="fleet.market"></button>
                     <button class="tab" for="fleet-tenders" data-i18n="fleet.tenders"></button>
                     <button class="tab" for="fleet-company" data-i18n="fleet.company"></button>
@@ -225,6 +230,7 @@
                             <div class="line-detail flex flex-col gap-4"></div>
                         </div>
                     </div>
+                    <div id="fleet-network"><div class="network flex flex-col gap-4"></div></div>
                     <div id="fleet-market"><div class="market flex flex-col gap-4"></div></div>
                     <div id="fleet-tenders">
                         <form name="tender" class="tender-form" novalidate>
@@ -303,8 +309,10 @@
 
         <div id="line-draft" class="hidden">
             <p class="hint"></p>
+            <ol class="draft-stops"></ol>
             <div class="flex gap-4">
                 <button class="outlined cancel" data-i18n="lines.cancel"></button>
+                <button class="outlined undo-stop" data-i18n="lines.undoStop"></button>
                 <button class="rounded bus finish"><span data-i18n="lines.finish"></span></button>
             </div>
         </div>
