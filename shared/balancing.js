@@ -1394,7 +1394,11 @@ export const SATISFACTION = {
     price: 0.15,
     crowding: 0.3,
     pollution: 0.25,
+    // friendliness and punctuality of the staff, each 0.5 above normal
+    crew: 0.15,
 };
+/** Conductors and cabin crews check the tickets, more people pay. */
+export const FARE_CHECK = 0.1;
 /** Riders depend on the satisfaction: demand * (min + range * satisfaction). */
 export const SATISFACTION_DEMAND = {min: 0.6, range: 0.8};
 /** Exhaust of buses and trains (departures per game day * cells * emissions) that means the worst air. */

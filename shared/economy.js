@@ -3,6 +3,7 @@ import {
     CATCHMENT_RADIUS,
     DRIVES,
     ENERGY_KM_PER_CELL,
+    FARE_CHECK,
     FREQUENCY_REFERENCE,
     GAME_MINUTES_PER_SECOND,
     HOURLY_DEMAND,
@@ -28,7 +29,8 @@ import {cycleSeconds} from "./fleet.js";
 import {planLine, stationCenter} from "./lines.js";
 import {PowerGrid} from "./powergrid.js";
 import {intervalAt, timetableOrDefault} from "./timetable.js";
-import {vehicleStats} from "./vehicles.js";
+import {staffing} from "./staff.js";
+import {vehicleCapacity, vehicleStats} from "./vehicles.js";
 
 // planes don't need stops nearby, a share of the whole city flies
 const PLANE_CITY_SHARE = 0.15;
@@ -98,7 +100,12 @@ function cityPollution(objects, lines, services) {
     return Math.min(exhaust / POLLUTION_SCALE, 1);
 }
 
-function rateLine(line, service, objects, {year, effects, pollution = 0, supply = {}, access = null} = {}) {
+function rateLine(
+    line,
+    service,
+    objects,
+    {year, effects, pollution = 0, supply = {}, access = null, crew = null} = {},
+) {
     const empty = {income: 0, upkeep: 0, riders: 0, tourists: 0, satisfaction: null};
     if (service == null) return empty;
     const {stats, route, length, departures} = service;
@@ -128,7 +135,9 @@ function rateLine(line, service, objects, {year, effects, pollution = 0, supply 
         SATISFACTION.price * priceScore -
         SATISFACTION.pollution * pollution +
         auras.satisfaction +
-        average(targets.map((target) => effectBonus(effects, "satisfaction", target)));
+        average(targets.map((target) => effectBonus(effects, "satisfaction", target))) +
+        // friendly people who are on time
+        (crew == null ? 0 : SATISFACTION.crew * (crew.friendliness - 0.5 + crew.punctuality - 0.5));
 
     const reachable = access ?? accessibleBuildings(objects);
     // people can't get to a stop without a way to it
@@ -166,7 +175,8 @@ function rateLine(line, service, objects, {year, effects, pollution = 0, supply 
     const energyCosts = sum(departures) * length * ENERGY_KM_PER_CELL * energy * running;
     // overhead line, guideway or tube along the route
     upkeep += energyCosts / 24 + Math.max(...stats.map((s) => s.trackUpkeep)) * length;
-    const income = ((riders * price) / 24) * effectFactor(effects, "income");
+    const checked = 1 + FARE_CHECK * (crew?.checked ?? 0);
+    const income = ((riders * price) / 24) * effectFactor(effects, "income") * checked;
     const touristShare = residents + tourists > 0 ? tourists / (residents + tourists) : 0;
     return {
         income,
@@ -209,8 +219,15 @@ export function lineRates(line, vehicles, objects, context = {}) {
  */
 export function cityRates(objects, vehicles = [], lines = [], context = {}) {
     const grid = new PowerGrid(objects);
-    // electric vehicles without power stand at the stop, they still cost but carry nobody
+    // electric vehicles without power and vehicles without a driver stand at the stop, they still cost but
+    // carry nobody. Without a list of the staff (tests of other parts) nobody is missing.
     const standing = grid.standing(objects, lines, vehicles);
+    const staff =
+        context.staff == null
+            ? null
+            : staffing(context.staff, objects, vehicles, (v) => vehicleCapacity(v.design, v.cars));
+    for (const vehicle of staff?.standing ?? []) standing.add(vehicle);
+    const service = staff?.service ?? context.service;
     const running = vehicles.filter((v) => !standing.has(v));
     const services = lines.map((line) =>
         lineService(
@@ -234,7 +251,7 @@ export function cityRates(objects, vehicles = [], lines = [], context = {}) {
             const air = 1 - POLLUTION_INCOME_MALUS * pollution * (BUILDINGS[object.type].sensitive ?? 1);
             const power = stats.powerUse > 0 ? energy.ratio.power : 1;
             // hotels earn with their rooms, the prices and the stars decide how many are taken
-            const base = isHotel(object.type) ? hotelRates(object, context.service?.[object.id]).income : stats.income;
+            const base = isHotel(object.type) ? hotelRates(object, service?.[object.id]).income : stats.income;
             income += base * neighbours.get(object) * Math.max(air, 0) * power * eventFactor;
         }
     }
@@ -247,7 +264,14 @@ export function cityRates(objects, vehicles = [], lines = [], context = {}) {
     let riders = 0;
     let satisfied = 0;
     lines.forEach((line, index) => {
-        const rate = rateLine(line, services[index], objects, {...context, pollution, supply: energy.ratio, access});
+        const crew = staff?.crews[line.type];
+        const rate = rateLine(line, services[index], objects, {
+            ...context,
+            pollution,
+            supply: energy.ratio,
+            access,
+            crew,
+        });
         rate.standing = vehicles.filter((v) => v.line_id === line.id && standing.has(v)).length;
         rates[line.id] = rate;
         income += rate.income;
@@ -257,14 +281,31 @@ export function cityRates(objects, vehicles = [], lines = [], context = {}) {
             satisfied += rate.riders * rate.satisfaction;
         }
     });
+    upkeep += staff?.wages ?? 0;
     return {
         income,
         upkeep,
         pollution,
+        staff: staff == null ? null : summarizeStaff(staff),
         satisfaction: riders > 0 ? satisfied / riders : null,
         riders,
         energy,
         lines: rates,
+    };
+}
+
+/**
+ * What the client needs to know of the staff: plain objects instead of sets and maps.
+ */
+function summarizeStaff(staff) {
+    return {
+        standing: staff.standing.size,
+        crews: staff.crews,
+        service: staff.service,
+        wages: staff.wages,
+        need: staff.needs.vehicles,
+        hotels: Object.fromEntries([...staff.needs.hotels].map(([hotel, need]) => [hotel.id, need])),
+        have: staff.have,
     };
 }
 

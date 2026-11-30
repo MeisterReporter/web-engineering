@@ -1141,5 +1141,38 @@
         "hydrogen_tank": "Wasserstofftank",
         "plane_battery": "Akkupaket",
         "plane_seats": "Sitzreihe"
+    },
+    "staff": {
+        "title": "Personal",
+        "hint": "Ohne Fahrer bleiben Fahrzeuge stehen, ohne Rezeption und Reinigung werden Hotels unfreundlich und schmutzig. Gute Leute wollen mehr Lohn.",
+        "needs": "Bedarf",
+        "needLine": "{role}: {have} von {need}",
+        "standing": "{count} Fahrzeuge stehen, weil Fahrer fehlen.",
+        "wages": "Löhne: {wages} / min",
+        "team": "Belegschaft ({count})",
+        "board": "Bewerber",
+        "allRoles": "Alle",
+        "renew": "Neue Bewerber ({cost})",
+        "hire": "Einstellen",
+        "fire": "Entlassen",
+        "wage": "{wage} / min",
+        "role": {
+            "bus_driver": "Busfahrer",
+            "train_driver": "Lokführer",
+            "conductor": "Zugbegleiter",
+            "pilot": "Pilot",
+            "cabin": "Flugbegleiter",
+            "reception": "Rezeption",
+            "cleaning": "Reinigung"
+        },
+        "skill": {
+            "punctuality": "Pünktlichkeit",
+            "safety": "Unfallfrei",
+            "friendliness": "Freundlichkeit",
+            "thoroughness": "Gründlichkeit",
+            "calm": "Ruhe",
+            "languages": "Sprachen",
+            "speed": "Tempo"
+        }
     }
 }

@@ -112,6 +112,15 @@
                 </button>
                 <button
                     class="icon-button panel-toggle"
+                    for="staff-window"
+                    id="staff-button"
+                    data-i18n="staff.title"
+                    data-i18n-attr="title"
+                >
+                    <img src="/img/icons/staff.png" alt="" />
+                </button>
+                <button
+                    class="icon-button panel-toggle"
                     for="fleet-window"
                     id="fleet-button"
                     data-i18n="fleet.title"
@@ -215,6 +224,13 @@
                 </button>
                 <button class="rounded bus demolish danger"><span></span></button>
             </div>
+        </div>
+
+        <div id="staff-window" class="side-panel window hidden" group="left">
+            <button class="icon-button close"><img src="/img/icons/close.png" alt="" /></button>
+            <h2 class="font-bold" data-i18n="staff.title"></h2>
+            <p class="text-mute hint" data-i18n="staff.hint"></p>
+            <div class="staff-content flex flex-col gap-4"></div>
         </div>
 
         <div id="fleet-window" class="side-panel window hidden" group="left">

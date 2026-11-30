@@ -43,7 +43,8 @@ function addMoney(db, cityId, amount) {
 function facts(db, city, content, now) {
     const year = gameYear(city.created_at, now);
     const effects = currentEffects(db, city.id, now);
-    return cityFacts(content, cityRates(content.objects, content.vehicles, content.lines, {year, effects}));
+    const rates = cityRates(content.objects, content.vehicles, content.lines, {year, effects, staff: content.staff});
+    return cityFacts(content, rates);
 }
 
 /**

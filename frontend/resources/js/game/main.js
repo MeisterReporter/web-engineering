@@ -25,6 +25,7 @@ import {showAttackLog, showLeaderboard} from "./panels.js";
 import {SettingsPanel} from "./settingspanel.js";
 import {FleetWindow} from "./fleetwindow.js";
 import {Workshop} from "./workshop.js";
+import {StaffView} from "./staffview.js";
 import {VehiclePreview} from "./vehiclepreview.js";
 import {drawLogo} from "./vehiclemodel.js";
 import {SidePanel} from "../components/panels.js";
@@ -135,6 +136,10 @@ class Game {
             },
             onDesign: (design, type) => this.workshop.open(design, type),
             toast: (message, type) => this.toast(message, type),
+        });
+        this.staffView = new StaffView(document.getElementById("staff-window"), {
+            getCity: () => this.city,
+            onAction: (method, url, body) => this.action(method, url, null, body),
         });
         this.workshop = new Workshop(document.getElementById("workshop"), {
             getCity: () => this.city,

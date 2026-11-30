@@ -4,7 +4,8 @@ import {Fleet} from "@shared/fleet.js";
 import {planLine, routePoint} from "@shared/lines.js";
 import {PowerGrid} from "@shared/powergrid.js";
 import {gameMinute} from "@shared/timetable.js";
-import {designDrive} from "@shared/vehicles.js";
+import {staffing} from "@shared/staff.js";
+import {designDrive, vehicleCapacity} from "@shared/vehicles.js";
 import {smokeLook} from "./effects.js";
 import {themeColor} from "./theme.js";
 import {buildVehicle} from "./vehiclemodel.js";
@@ -99,6 +100,12 @@ export class LineView {
         const lines = [];
         // electric vehicles without power stay in the depot
         const standing = new PowerGrid(city.objects).standing(city.objects, city.lines, city.vehicles);
+        // and the ones without a driver
+        if (city.staff != null) {
+            const capacity = (v) => vehicleCapacity(v.design, v.cars);
+            for (const vehicle of staffing(city.staff, city.objects, city.vehicles, capacity).standing)
+                standing.add(vehicle);
+        }
         for (const line of city.lines) {
             const {route} = planLine(city.objects, line.type, line.stops);
             // can happen when a road on the way was demolished

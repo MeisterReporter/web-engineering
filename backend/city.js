@@ -10,6 +10,7 @@ import {lineRoutes} from "./lines.js";
 import {vehicleWithDesign} from "./designs.js";
 import {checkQuests, currentEffects, eventRoutes, eventsSince, recentEvents, rollEvents} from "./events.js";
 import {labRoutes} from "./lab.js";
+import {cityStaff, ensureStaff, staffRoutes} from "./staff.js";
 import {cityOrders, deliverOrders} from "./orders.js";
 
 function parseLocation(body) {
@@ -39,6 +40,7 @@ export function cityContent(db, cityId) {
             .prepare("SELECT * FROM vehicles WHERE city_id = ? ORDER BY id")
             .all(cityId)
             .map((row) => vehicleWithDesign(db, row)),
+        staff: cityStaff(db, cityId),
     };
 }
 
@@ -50,6 +52,7 @@ export function cityContent(db, cityId) {
 export function settleMoney(db, cityId) {
     const now = Date.now();
     const city = db.prepare("SELECT * FROM cities WHERE id = ?").get(cityId);
+    ensureStaff(db, city);
     const content = cityContent(db, cityId);
     rollEvents(db, city, content, now);
 
@@ -67,7 +70,7 @@ export function settleMoney(db, cityId) {
             money,
             times[i],
             times[i + 1],
-            cityRates(content.objects, content.vehicles, content.lines, context),
+            cityRates(content.objects, content.vehicles, content.lines, {...context, staff: content.staff}),
         );
     }
     db.prepare("UPDATE cities SET money = ?, last_tick = ? WHERE id = ?").run(money, now, cityId);
@@ -93,7 +96,7 @@ export function cityAnswer(db, cityId) {
         effects,
         events: recentEvents(db, cityId),
         ...cityOrders(db, cityId),
-        rates: cityRates(content.objects, content.vehicles, content.lines, {year, effects}),
+        rates: cityRates(content.objects, content.vehicles, content.lines, {year, effects, staff: content.staff}),
         ...content,
     };
 }
@@ -144,6 +147,7 @@ export function cityRoutes({db, tiles}) {
     router.use(lineRoutes({db, prepareCity}));
     router.use(eventRoutes({db, prepareCity}));
     router.use(labRoutes({db, prepareCity}));
+    router.use(staffRoutes({db, prepareCity}));
 
     router.get("/", (request, response) => {
         const city = loadCity(db, request.user.id);

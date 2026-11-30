@@ -1141,5 +1141,38 @@
         "hydrogen_tank": "Hydrogen tank",
         "plane_battery": "Battery pack",
         "plane_seats": "Seat row"
+    },
+    "staff": {
+        "title": "Staff",
+        "hint": "Without drivers vehicles stand, without reception and cleaning hotels get unfriendly and dirty. Good people want more money.",
+        "needs": "Needed",
+        "needLine": "{role}: {have} of {need}",
+        "standing": "{count} vehicles stand because drivers are missing.",
+        "wages": "Wages: {wages} / min",
+        "team": "Team ({count})",
+        "board": "Applicants",
+        "allRoles": "All",
+        "renew": "New applicants ({cost})",
+        "hire": "Hire",
+        "fire": "Fire",
+        "wage": "{wage} / min",
+        "role": {
+            "bus_driver": "Bus driver",
+            "train_driver": "Train driver",
+            "conductor": "Conductor",
+            "pilot": "Pilot",
+            "cabin": "Cabin crew",
+            "reception": "Reception",
+            "cleaning": "Cleaning"
+        },
+        "skill": {
+            "punctuality": "Punctuality",
+            "safety": "No accidents",
+            "friendliness": "Friendliness",
+            "thoroughness": "Thoroughness",
+            "calm": "Calm",
+            "languages": "Languages",
+            "speed": "Speed"
+        }
     }
 }
