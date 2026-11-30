@@ -8,6 +8,8 @@ import {GameScene} from "./scene.js";
 import {Terrain} from "./terrain.js";
 import {CityView, MODEL_NAMES} from "./cityview.js";
 import {model, preloadModels, setGlow} from "./models.js";
+import {Particles} from "./particles.js";
+import {CityEffects} from "./effects.js";
 import {daylight, dayMinute} from "./daylight.js";
 import {pickLocation} from "./worldmap.js";
 import {BuildMenu} from "./buildmenu.js";
@@ -78,6 +80,8 @@ class Game {
                 event.pointerType === "mouse" && this.tool.mode === "build" && isStraightTrack(this.tool.type),
             onPaint: (phase, cell, event) => this.paintTrack(phase, cell, event),
         });
+        this.particles = new Particles();
+        this.scene.scene.add(this.particles.points);
         this.scene.onUpdate((dt, time) => {
             this.terrain?.update(time);
             if (this.testMode?.active) {
@@ -86,8 +90,11 @@ class Game {
             } else {
                 this.lineView?.animate(dt);
             }
-            this.cityView?.animate(dt);
-            this.updateDaylight();
+            this.effects?.animate(dt, time);
+            this.lineView?.smoke(dt);
+            this.cityView?.animate(dt, this.effects?.windStrength, this.effects?.windAngle);
+            this.particles.update(dt, this.scene.camera, this.scene.renderer.domElement.height);
+            this.updateDaylight(time);
             this.tickMoney(dt);
             this.updateUndo();
             this.updateClock();
@@ -253,15 +260,17 @@ class Game {
      */
     showWorld(world, seed) {
         if (this.terrain != null) {
-            this.scene.scene.remove(this.terrain.group, this.cityView.group, this.lineView.group);
+            this.scene.scene.remove(this.terrain.group, this.cityView.group, this.lineView.group, this.effects.group);
         }
         this.terrain = new Terrain(world, seed);
         this.cityView = new CityView(this.terrain, model);
-        this.lineView = new LineView(this.terrain);
-        this.scene.scene.add(this.terrain.group, this.cityView.group, this.lineView.group);
+        this.lineView = new LineView(this.terrain, this.particles);
+        this.effects = new CityEffects(this.terrain, this.particles);
+        this.scene.scene.add(this.terrain.group, this.cityView.group, this.lineView.group, this.effects.group);
         this.scene.pickables = [this.terrain.mesh];
         this.cityView.update(world.objects);
         this.lineView.update(world, world.logo ?? null);
+        this.effects.update(world);
     }
 
     setCity(city) {
@@ -279,6 +288,7 @@ class Game {
         this.stats = cityStats(this.city.objects, this.city.vehicles, gameYear(this.city.founded, Date.now()));
         this.cityView.update(this.city.objects);
         this.lineView.update(this.city, this.user.logo);
+        this.effects.update(this.city);
         this.fleetWindow.update(this.city, this.user);
         this.events.update(this.city, this.testMode?.active);
         this.buildMenu.update(this.stats, this.city.money);
@@ -332,13 +342,20 @@ class Game {
     }
 
     /**
-     * Day and night with the game clock: the light of the sun, the ground and the shining windows.
+     * Day and night with the game clock: the light of the sun, the ground, the shining windows, street
+     * lamps and head lights.
+     *
+     * @param {number} time - Seconds since the start, for blinking lights.
      */
-    updateDaylight() {
+    updateDaylight(time) {
         const day = daylight(dayMinute(Date.now()));
+        const night = 1 - day.light;
         this.scene.setDaylight(day);
         this.terrain?.setLight(day.color);
-        setGlow(1 - day.light);
+        this.particles.setLight(day.color);
+        this.effects?.setNight(night, day.color);
+        this.lineView?.setNight(night, time);
+        setGlow(night);
     }
 
     updateHealth(health) {

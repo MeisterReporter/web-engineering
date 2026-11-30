@@ -20,6 +20,9 @@ const STONE_HEIGHT = 0.45;
 const SNOW_HEIGHT = 1500;
 // Riverbeds are lowered a bit, so the terrain doesn't poke through the water
 const RIVERBED_DEPTH = 0.12;
+// pixels of the water per cell and how far from the shore the water gets dark
+const WATER_PIXELS = 8;
+const SHORE_CELLS = 4;
 
 const vertexShader = /* glsl */ `
     attribute float height;
@@ -99,15 +102,44 @@ const waterVertexShader = /* glsl */ `
 const waterFragmentShader = /* glsl */ `
     uniform vec3 uWater;
     uniform vec3 uWaterHi;
+    uniform vec3 uFoam;
+    uniform sampler2D uShore;
     uniform float uTime;
     uniform vec3 uLight;
     varying vec2 vCell;
 
+    float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+    }
+
     void main() {
-        float wave = sin(vCell.x * 1.7 + uTime * 1.3) + sin(vCell.y * 2.3 - uTime * 0.9);
-        // hard steps instead of a smooth gradient
-        float band = step(1.55, wave);
-        gl_FragColor = vec4(mix(uWater, uWaterHi, band * 0.6) * uLight, 0.85);
+        // ${WATER_PIXELS} pixels per cell like the ground, everything is computed for the middle of a pixel
+        vec2 pixel = floor(vCell * ${WATER_PIXELS}.0);
+        vec2 p = (pixel + 0.5) / ${WATER_PIXELS}.0;
+        // cells to the shore, smooth between the cells
+        float shore = texture2D(uShore, p / ${GRID_SIZE}.0).r * ${SHORE_CELLS}.0;
+
+        // shallow water near the shore is lighter, in three bands like a pixel palette
+        float depth = floor(smoothstep(0.7, 3.2, shore) * 3.0 + 0.5) / 3.0;
+        vec3 color = mix(mix(uWater, uWaterHi, 0.45), uWater * 0.85, depth);
+
+        // short wave crests that wander with the time
+        float wave = sin(p.x * 2.6 + sin(p.y * 1.3 + uTime * 0.7) * 1.4 + uTime * 1.5) * sin(p.y * 5.1 - uTime * 1.1 + p.x * 0.5);
+        float crest = step(0.86, wave) * step(0.35, hash(pixel));
+        color = mix(color, uWaterHi, crest * 0.7);
+
+        // spray at the shore, its edge comes and goes like breaking waves
+        float surf = 0.62 + 0.18 * sin(uTime * 1.8 + p.x * 1.7 + p.y * 1.3) + 0.12 * hash(pixel + floor(uTime * 3.0));
+        float foam = step(shore, surf);
+        float spray = step(shore, surf + 0.25) * step(0.72, hash(pixel + floor(uTime * 4.0)));
+        color = mix(color, uFoam, max(foam, spray * 0.8));
+
+        // the sun glitters on single pixels, only by day
+        float day = clamp((uLight.r + uLight.g + uLight.b) / 3.0 - 0.4, 0.0, 1.0);
+        float glitter = step(0.996, hash(pixel + floor(uTime * 2.0))) * day;
+        color = mix(color, vec3(1.0), glitter);
+
+        gl_FragColor = vec4(color * uLight, 0.88 + 0.1 * foam);
         #include <colorspace_fragment>
     }
 `;
@@ -293,6 +325,56 @@ export class Terrain {
     }
 
     /**
+     * Distance of every water cell to the next land in cells (up to SHORE_CELLS), 0 on land. Filtered
+     * linearly, so the shader gets a smooth line along the shore.
+     */
+    computeShore() {
+        const distance = new Float32Array(GRID_SIZE * GRID_SIZE).fill(SHORE_CELLS);
+        let queue = [];
+        for (let y = 0; y < GRID_SIZE; y++) {
+            for (let x = 0; x < GRID_SIZE; x++) {
+                if (this.waterLevels[y * GRID_SIZE + x] == null) {
+                    distance[y * GRID_SIZE + x] = 0;
+                    queue.push([x, y]);
+                }
+            }
+        }
+        for (let step = 1; step < SHORE_CELLS && queue.length > 0; step++) {
+            const next = [];
+            for (const [x, y] of queue) {
+                for (const [dx, dy] of [
+                    [1, 0],
+                    [-1, 0],
+                    [0, 1],
+                    [0, -1],
+                    [1, 1],
+                    [-1, 1],
+                    [1, -1],
+                    [-1, -1],
+                ]) {
+                    const nx = x + dx;
+                    const ny = y + dy;
+                    if (nx < 0 || ny < 0 || nx >= GRID_SIZE || ny >= GRID_SIZE) continue;
+                    if (distance[ny * GRID_SIZE + nx] <= step) continue;
+                    distance[ny * GRID_SIZE + nx] = step;
+                    next.push([nx, ny]);
+                }
+            }
+            queue = next;
+        }
+        const data = new Uint8Array(GRID_SIZE * GRID_SIZE * 4);
+        distance.forEach((d, i) => {
+            data[i * 4] = Math.round((d / SHORE_CELLS) * 255);
+            data[i * 4 + 3] = 255;
+        });
+        const texture = new THREE.DataTexture(data, GRID_SIZE, GRID_SIZE);
+        texture.magFilter = THREE.LinearFilter;
+        texture.minFilter = THREE.LinearFilter;
+        texture.needsUpdate = true;
+        return texture;
+    }
+
+    /**
      * One flat quad per water cell, at sea level or at the level of the river.
      */
     createWater() {
@@ -315,6 +397,8 @@ export class Terrain {
             uniforms: {
                 uWater: {value: themeColor("--color-terrain-water")},
                 uWaterHi: {value: themeColor("--color-terrain-water-hi")},
+                uFoam: {value: themeColor("--color-ink")},
+                uShore: {value: this.computeShore()},
                 uTime: {value: 0},
                 uLight: {value: new THREE.Color(1, 1, 1)},
             },

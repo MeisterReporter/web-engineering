@@ -14,6 +14,7 @@ const NEIGHBOURS = [
 // the rotor sits in front of the nacelle, height per level (see the models)
 const ROTOR = {1: 1.65, 2: 2.25};
 const ROTOR_SPEED = 1.5;
+const YAW_SPEED = 0.5;
 // frame around the stations that can be picked for a line
 const FRAME = {thickness: 0.1, height: 0.08, gap: 0.08};
 const PULSE_SPEED = 4;
@@ -179,18 +180,36 @@ export class CityView {
         mesh.rotation.y = -object.rot * (Math.PI / 2);
         group.add(mesh);
         if (object.type === "wind_turbine") {
+            // the head turns into the wind, the rotor turns in it
+            const head = new THREE.Group();
+            head.position.y = ROTOR[object.level];
+            head.userData.yaw = object.rot * (Math.PI / 2);
             const rotor = this.model(modelName("wind_turbine_rotor", object.level));
-            rotor.position.set(0, ROTOR[object.level], 0.15);
+            rotor.position.z = 0.15;
             // every rotor starts somewhere else
             rotor.rotation.z = object.x + object.y;
-            mesh.add(rotor);
+            head.add(rotor);
+            mesh.add(head);
             this.rotors.push(rotor);
         }
         return group;
     }
 
-    animate(dt) {
-        for (const rotor of this.rotors) rotor.rotation.z += dt * ROTOR_SPEED;
+    /**
+     * @param {number} dt
+     * @param {number} [wind] - Strength of the wind 0 .. 1, the rotors turn faster in gusts.
+     * @param {number} [windAngle] - Where the wind blows to, 0 is +x (east).
+     */
+    animate(dt, wind = 0.6, windAngle = 0) {
+        // the rotor looks along +z, it has to look against the wind
+        const facing = Math.atan2(-Math.cos(windAngle), -Math.sin(windAngle));
+        for (const rotor of this.rotors) {
+            rotor.rotation.z += dt * ROTOR_SPEED * (0.3 + wind * 1.4);
+            const head = rotor.parent;
+            const target = facing + head.userData.yaw;
+            const turn = Math.atan2(Math.sin(target - head.rotation.y), Math.cos(target - head.rotation.y));
+            head.rotation.y += turn * Math.min(dt * YAW_SPEED, 1);
+        }
         if (this.highlights.children.length > 0) {
             this.pulse += dt * PULSE_SPEED;
             this.candidateMaterial.opacity = 0.55 + 0.45 * Math.sin(this.pulse);
