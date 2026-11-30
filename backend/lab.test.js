@@ -2,9 +2,9 @@ import {beforeEach, describe, expect, it} from "vitest";
 import {createTestApp, loginAs} from "./testapp.js";
 import {RESEARCH} from "../shared/balancing.js";
 import {unitCost} from "../shared/research.js";
-import {defaultLayout} from "../shared/vehicles.js";
+import {starterParts} from "../shared/parts.js";
 
-const draft = {name: "Stadtflitzer", type: "bus", drive: "diesel", layout: {...defaultLayout("bus"), front: 1}};
+const draft = {name: "Stadtflitzer", type: "bus", parts: starterParts("bus")};
 
 describe("lab api", () => {
     let agent, db;
@@ -43,7 +43,7 @@ describe("lab api", () => {
         const id = saved.body.lab.designs[0].id.slice(7);
         await agent
             .post("/api/city/lab/designs")
-            .send({...draft, layout: {segments: "x"}})
+            .send({...draft, parts: [{part: "bogie", x: 0, y: 0, z: 0, rot: 0}]})
             .expect(400);
         await agent
             .put(`/api/city/lab/designs/${id}`)
@@ -54,6 +54,14 @@ describe("lab api", () => {
         const locked = await agent.post(`/api/city/lab/designs/${id}/release`);
         expect(locked.body.error).toBe("requires_research");
         db.prepare("INSERT INTO research (user_id, tech, started_at, ready_at) VALUES (1, 'bus_body', 0, 1)").run();
+        // a bus without wheels can be saved, but it doesn't drive and can't be released
+        const wheelless = await agent
+            .post("/api/city/lab/designs")
+            .send({...draft, parts: draft.parts.filter((p) => p.part !== "bus_wheel")})
+            .expect(201);
+        const broken = wheelless.body.lab.designs.at(-1).id.slice(7);
+        const incomplete = await agent.post(`/api/city/lab/designs/${broken}/release`);
+        expect(incomplete.body.error).toBe("incomplete");
         const released = await agent.post(`/api/city/lab/designs/${id}/release`).expect(200);
         const design = released.body.lab.designs[0];
         expect(design.kind).toBe("lab");

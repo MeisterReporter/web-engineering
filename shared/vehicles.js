@@ -17,6 +17,7 @@ import {
     VEHICLES,
 } from "./balancing.js";
 import {driveAvailable, energyPrice, maxFuselage, techFactor} from "./era.js";
+import {PARTS, partModel, partsUnit} from "./parts.js";
 import {createRandom, pick, randomInt} from "./random.js";
 
 // Sizes of the model parts (see the blender models), in cells. Vehicles look along +y.
@@ -116,6 +117,14 @@ export function clampCars(design, cars) {
  * Seats of one vehicle with the given number of cars.
  */
 export function vehicleCapacity(design, cars = 1) {
+    // built in the lab: the places of the parts, a train has them in every car
+    if (design.parts != null) {
+        const places = design.parts.reduce(
+            (sum, p) => sum + (PARTS[p.part].seats ?? 0) + (PARTS[p.part].standing ?? 0),
+            0,
+        );
+        return places * (design.type === "train" ? clampCars(design, cars) : 1);
+    }
     const layout = design.layout;
     if (design.type === "bus") {
         let seats = 0;
@@ -154,6 +163,7 @@ export function vehiclePrice(design, cars = 1) {
  * Whether the passengers have air condition.
  */
 export function hasAirCondition(design) {
+    if (design.parts != null) return design.parts.some((p) => PARTS[p.part].ac);
     const roof = design.layout.roof;
     if (design.type === "bus") return Object.values(roof ?? {}).includes("ac");
     return design.type === "train" ? roof === "ac" : true;
@@ -406,6 +416,10 @@ function planeParts(design) {
  * @returns {{parts: PartPlacement[], length: number, logos: Object[]}[]}
  */
 export function assembleVehicle(design, cars = 1) {
+    if (design.parts != null) {
+        const unit = partsUnit(design.parts);
+        return design.type === "train" ? Array.from({length: clampCars(design, cars)}, () => unit) : [unit];
+    }
     if (design.type === "bus") return busParts(design);
     if (design.type === "train") return trainCars(design, cars);
     return planeParts(design);
@@ -415,7 +429,7 @@ export function assembleVehicle(design, cars = 1) {
  * Names of all part models, to load them before the vehicles are shown.
  */
 export function partNames() {
-    const names = new Set();
+    const names = new Set(Object.keys(PARTS).map(partModel));
     for (const deck of ["bus", "bus_dd"]) {
         for (const part of Object.values(SEGMENT_PARTS)) names.add(`${deck}_seg_${part}`);
         for (const style of [1, 2, 3]) names.add(`${deck}_front_${style}`);

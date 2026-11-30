@@ -1,8 +1,8 @@
 import {beforeEach, describe, expect, it} from "vitest";
 import {buildDepot, createTestApp, deliver, loginAs, setupBusLine} from "./testapp.js";
-import {defaultLayout} from "../shared/vehicles.js";
+import {starterParts} from "../shared/parts.js";
 
-const draft = {name: "Kiezbus", type: "bus", drive: "diesel", layout: {...defaultLayout("bus"), front: 1}};
+const draft = {name: "Kiezbus", type: "bus", parts: starterParts("bus")};
 
 describe("orders", () => {
     let test, anna, ben, annaCity, benCity;

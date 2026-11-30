@@ -1,13 +1,12 @@
 import express from "express";
 import {RESEARCH} from "../shared/balancing.js";
 import {gameYear} from "../shared/era.js";
+import {checkParts} from "../shared/parts.js";
 import {labDesign, labProblem, researchDuration, researchProblem, researchState} from "../shared/research.js";
 import {cityAnswer} from "./city.js";
 
 const NAME = /^.{1,40}$/u;
 const MAX_MARKET_PRICE = 10000000;
-// to check only the shape of a draft: as if everything was researched
-const ALL_TECHS = new Set(Object.keys(RESEARCH));
 
 /**
  * Research of a company and the designs of its lab (drafts and released ones).
@@ -27,16 +26,14 @@ export function labState(db, userId) {
     return {research, designs};
 }
 
+/**
+ * A draft of the builder: a name and the parts of a vehicle type. Only the shape is checked here, research
+ * and the requirements count when it is released.
+ */
 function validDraft(body) {
-    const {name, type, drive, layout} = body ?? {};
-    return typeof name === "string" &&
-        NAME.test(name.trim()) &&
-        typeof type === "string" &&
-        typeof drive === "string" &&
-        layout != null &&
-        typeof layout === "object"
-        ? {name: name.trim(), type, drive, layout}
-        : null;
+    const {name, type, parts} = body ?? {};
+    if (typeof name !== "string" || !NAME.test(name.trim()) || !checkParts(type, parts)) return null;
+    return {name: name.trim(), type, parts: parts.map(({part, x, y, z, rot}) => ({part, x, y, z, rot}))};
 }
 
 /**
@@ -105,10 +102,6 @@ export function labRoutes({db, prepareCity}) {
         if (city == null) return;
         const draft = validDraft(request.body);
         if (draft == null) {
-            response.status(400).json({error: "invalid_request"});
-            return;
-        }
-        if (labProblem(draft, ALL_TECHS, Infinity) === "invalid_layout") {
             response.status(400).json({error: "invalid_layout"});
             return;
         }
@@ -126,7 +119,7 @@ export function labRoutes({db, prepareCity}) {
         const row = findDraft(request, response, city);
         if (row == null) return;
         const draft = validDraft(request.body);
-        if (draft == null || labProblem(draft, ALL_TECHS, Infinity) === "invalid_layout") {
+        if (draft == null) {
             response.status(400).json({error: "invalid_layout"});
             return;
         }

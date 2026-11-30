@@ -98,6 +98,7 @@ export function buildVehicle(vehicle, logo) {
             const mesh = model(part.name);
             mesh.position.set(part.x, part.z, -part.y);
             mesh.rotation.y = part.rot;
+            if (part.mirror) mesh.scale.x = -1;
             group.add(mesh);
         }
         tint(group, vehicle.colors);

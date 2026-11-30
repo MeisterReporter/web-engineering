@@ -1687,3 +1687,30 @@ canvas.blueprint {
 #object-panel .warning {
     white-space: pre-line;
 }
+
+/* Parts of the vehicle builder */
+.part-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+}
+
+.part-button {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+    padding: 0.35rem 0.5rem;
+    text-align: left;
+}
+
+.part-button small {
+    font-size: 10px;
+}
+
+.checklist {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}

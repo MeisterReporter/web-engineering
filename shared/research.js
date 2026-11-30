@@ -1,14 +1,5 @@
-import {DRIVES, LAB_SPEED_PER_LEVEL, OWN_DESIGN, RESEARCH, VEHICLES} from "./balancing.js";
-import {driveAvailable, techFactor} from "./era.js";
-import {checkLayout, designPrice, vehicleCapacity} from "./vehicles.js";
-
-// the parts of a layout, and what is used when a layout leaves one out
-const SLOTS = {
-    bus: ["front", "rear", "segments", "roof", "doubleDecker"],
-    train: ["front", "roof", "doubleDecker"],
-    plane: ["fuselage", "nose", "wing", "engine", "fin"],
-};
-const ALWAYS = {doubleDecker: [false], roof: [null]};
+import {LAB_SPEED_PER_LEVEL, OWN_DESIGN, RESEARCH} from "./balancing.js";
+import {buildMinutes, buildPrice, buildProblem, buildStats} from "./parts.js";
 
 /**
  * What a company has researched and what is still running.
@@ -52,19 +43,19 @@ export function researchDuration(tech, labLevel = 1) {
 }
 
 /**
- * The parts and drives the lab can use for a vehicle type.
+ * The parts the lab can use for a vehicle type, and whether a second floor can be built.
  *
  * @param {string} type
  * @param {Set<string>} done
- * @returns {Object<string, Array>} One list per slot of the layout and `drives`.
+ * @returns {{parts: Set<string>, stacking: boolean}}
  */
 export function labOptions(type, done) {
-    const options = {drives: []};
-    for (const slot of SLOTS[type]) options[slot] = [...(ALWAYS[slot] ?? [])];
+    const options = {parts: new Set(), stacking: false};
     for (const tech of done) {
-        for (const [key, values] of Object.entries(RESEARCH[tech]?.unlocks?.[type] ?? {})) {
-            for (const value of values) if (!options[key].includes(value)) options[key].push(value);
-        }
+        const unlocks = RESEARCH[tech]?.unlocks?.[type];
+        if (unlocks == null) continue;
+        for (const part of unlocks.parts ?? []) options.parts.add(part);
+        options.stacking ||= unlocks.stacking === true;
     }
     return options;
 }
@@ -81,75 +72,41 @@ export function labBonus(done) {
 }
 
 /**
- * Why a draft can't be built with the research so far, null when it can.
- *
- * @returns {string|null} "invalid_layout", "drive_unavailable" or "requires_research".
+ * Why a built vehicle can't be released with the research so far, null when it can. See buildProblem.
  */
-export function labProblem({type, drive, layout}, done, year) {
-    if (VEHICLES[type] == null || DRIVES[type][drive] == null || !checkLayout(type, layout, drive)) {
-        return "invalid_layout";
-    }
-    if (!driveAvailable(type, drive, year)) return "drive_unavailable";
-    const options = labOptions(type, done);
-    if (!options.drives.includes(drive)) return "requires_research";
-    for (const slot of SLOTS[type]) {
-        const value = layout[slot];
-        if (slot === "segments") {
-            if (![...value].every((segment) => options.segments.includes(segment))) return "requires_research";
-        } else if (slot === "roof" && type === "bus") {
-            if (!Object.values(value ?? {}).every((part) => options.roof.includes(part))) return "requires_research";
-        } else if (!options[slot].includes(value ?? null)) {
-            return "requires_research";
-        }
-    }
-    return null;
+export function labProblem(draft, done, year) {
+    return buildProblem(draft, labOptions(draft.type, done), year);
 }
 
 /**
- * Values of an own design: speed and consumption from the drive, the shape and the research, the price
- * like a bought vehicle with these values. Material, the first vehicle and the development cost depend on it.
+ * Values of an own design from its parts, the price like a bought vehicle with these values. Material, the
+ * first vehicle and the development cost depend on it.
  *
- * @param {{name: string, type: string, drive: string, layout: Object}} draft
+ * @param {{name: string, type: string, parts: Object[]}} draft
  * @param {Set<string>} done
  * @param {number} year
  * @returns {Object} A design (see vehicles.js) with material, firstCost, designFee and buildMinutes.
  */
-export function labDesign({name, type, drive, layout}, done, year) {
-    const reference = VEHICLES[type];
-    const entry = DRIVES[type][drive];
+export function labDesign({name, type, parts}, done, year) {
     const bonus = labBonus(done);
-    const capacity = vehicleCapacity({type, drive, layout}, reference.cars?.min ?? 1);
-    let shape = 1;
-    if (layout.doubleDecker) shape *= 0.95;
-    if (type === "bus" && layout.front === 3) shape *= 1.03;
-    if (type === "plane") {
-        if (layout.nose === 2) shape *= 1.05;
-        if (layout.engine === "prop") shape *= 0.7;
-        if (layout.engine === "eprop") shape *= 0.6;
-    }
-    const maxSpeed = Math.round((entry.refSpeed ?? reference.refSpeed) * (1 + bonus.speed) * shape);
-    const size = (capacity / reference.refCapacity) ** 0.5;
-    const consumption =
-        Math.round(
-            entry.ref * techFactor(year) * (1 + bonus.consumption) * size * (layout.doubleDecker ? 1.1 : 1) * 100,
-        ) / 100;
-    const price = designPrice(type, {capacity, maxSpeed, consumption}, null, drive, year);
+    const stats = buildStats(type, parts, bonus, year);
+    const price = buildPrice(type, stats, year);
     const production = 1 + bonus.buildCost;
     return {
         type,
-        drive,
-        layout,
+        drive: stats.drive,
+        parts,
         name,
         manufacturer: null,
         own: true,
         // no year: other companies in other times can buy it, only the drive has to exist there
-        maxSpeed,
-        consumption,
+        maxSpeed: stats.maxSpeed,
+        consumption: stats.consumption,
         price,
         material: Math.round(price * OWN_DESIGN.material * production),
         firstCost: Math.round(price * OWN_DESIGN.first * production),
         designFee: Math.round(price * OWN_DESIGN.designFee),
-        buildMinutes: Math.max(OWN_DESIGN.buildMinutes[type] * size * (1 + bonus.buildTime), 0.5),
+        buildMinutes: buildMinutes(type, parts, bonus),
     };
 }
 
@@ -166,15 +123,15 @@ export function unitCost(design, produced) {
 }
 
 /**
- * The tech that unlocks a part or drive of a vehicle type, for the hints in the lab.
+ * The tech that unlocks a part of the builder (or "stacking", the second floor), for the hints in the lab.
  *
- * @param {string} type
- * @param {string} slot - A slot of the layout or "drives".
- * @param {*} value
  * @returns {string|null}
  */
-export function unlockingTech(type, slot, value) {
-    const entry = Object.entries(RESEARCH).find(([, tech]) => tech.unlocks?.[type]?.[slot]?.includes(value));
+export function unlockingTech(type, part) {
+    const entry = Object.entries(RESEARCH).find(([, tech]) => {
+        const unlocks = tech.unlocks?.[type];
+        return part === "stacking" ? unlocks?.stacking === true : unlocks?.parts?.includes(part);
+    });
     return entry?.[0] ?? null;
 }
 

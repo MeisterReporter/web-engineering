@@ -1602,62 +1602,129 @@ export const CITYGEN_SMALL_CHANCE = 0.15;
 export const CITYGEN_PLANT_DISTANCE = 8;
 
 // Research and the own vehicles of the lab
-// cost: money, minutes: real minutes, requires: techs before. unlocks: per vehicle type the parts of the layout
-// and the drives that can be used in the lab. bonus: for every own design, speed and consumption as share
-// (+0.1 = 10 % more), buildCost and buildTime for the production.
+// cost: money, minutes: real minutes, requires: techs before. unlocks: per vehicle type the parts of the
+// builder (see shared/parts.js), stacking allows a second floor. bonus: for every own design, speed and
+// consumption as share (+0.1 = 10 % more), buildCost and buildTime for the production.
 export const RESEARCH = {
     bus_body: {
         cost: 2500,
         minutes: 3,
         requires: [],
-        unlocks: {bus: {front: [1], rear: [1], segments: ["w", "d", "r"], drives: ["diesel"]}},
+        unlocks: {
+            bus: {
+                parts: [
+                    "bus_cab_1",
+                    "bus_body",
+                    "bus_window",
+                    "bus_door",
+                    "bus_rear_1",
+                    "bus_wheel",
+                    "diesel_engine",
+                    "bus_seats",
+                    "bus_standing",
+                ],
+            },
+        },
     },
-    bus_styling: {cost: 3000, minutes: 5, requires: ["bus_body"], unlocks: {bus: {front: [2, 3], rear: [2]}}},
-    double_deck: {cost: 5000, minutes: 8, requires: ["bus_styling"], unlocks: {bus: {doubleDecker: [true]}}},
+    bus_styling: {
+        cost: 3000,
+        minutes: 5,
+        requires: ["bus_body"],
+        unlocks: {bus: {parts: ["bus_cab_2", "bus_cab_3", "bus_rear_2"]}},
+    },
+    double_deck: {cost: 5000, minutes: 8, requires: ["bus_styling"], unlocks: {bus: {stacking: true}}},
     air_condition: {
         cost: 3000,
         minutes: 5,
         requires: ["bus_body"],
-        unlocks: {bus: {roof: ["ac"]}, train: {roof: ["ac"]}},
+        unlocks: {bus: {parts: ["bus_ac"]}, train: {parts: ["train_ac"]}},
     },
     battery_pack: {
         cost: 6000,
         minutes: 8,
         requires: ["bus_body"],
-        unlocks: {bus: {roof: ["battery"], drives: ["electric"]}},
+        unlocks: {bus: {parts: ["electric_motor", "bus_battery"]}},
     },
-    rail_body: {cost: 5000, minutes: 6, requires: [], unlocks: {train: {front: [1], drives: ["diesel"]}}},
-    rail_styling: {cost: 4000, minutes: 6, requires: ["rail_body"], unlocks: {train: {front: [2, 3]}}},
-    bilevel_car: {cost: 6000, minutes: 8, requires: ["rail_styling"], unlocks: {train: {doubleDecker: [true]}}},
-    steam_heritage: {cost: 3500, minutes: 5, requires: ["rail_body"], unlocks: {train: {drives: ["steam"]}}},
-    pantograph: {cost: 7000, minutes: 10, requires: ["rail_body"], unlocks: {train: {drives: ["electric"]}}},
+    rail_body: {
+        cost: 5000,
+        minutes: 6,
+        requires: [],
+        unlocks: {
+            train: {
+                parts: [
+                    "train_cab_1",
+                    "train_body",
+                    "train_window",
+                    "train_door",
+                    "bogie",
+                    "diesel_pack",
+                    "train_seats",
+                    "train_standing",
+                ],
+            },
+        },
+    },
+    rail_styling: {
+        cost: 4000,
+        minutes: 6,
+        requires: ["rail_body"],
+        unlocks: {train: {parts: ["train_cab_2", "train_cab_3"]}},
+    },
+    bilevel_car: {cost: 6000, minutes: 8, requires: ["rail_styling"], unlocks: {train: {stacking: true}}},
+    steam_heritage: {cost: 3500, minutes: 5, requires: ["rail_body"], unlocks: {train: {parts: ["steam_boiler"]}}},
+    pantograph: {
+        cost: 7000,
+        minutes: 10,
+        requires: ["rail_body"],
+        unlocks: {train: {parts: ["traction_motor", "pantograph"]}},
+    },
     traction_battery: {
         cost: 8000,
         minutes: 10,
         requires: ["pantograph", "battery_pack"],
-        unlocks: {train: {drives: ["battery"]}},
+        unlocks: {train: {parts: ["train_battery"]}},
     },
-    maglev: {cost: 15000, minutes: 18, requires: ["pantograph"], unlocks: {train: {drives: ["maglev"]}}},
-    hyperloop: {cost: 25000, minutes: 25, requires: ["maglev"], unlocks: {train: {drives: ["hyperloop"]}}},
+    maglev: {cost: 15000, minutes: 18, requires: ["pantograph"], unlocks: {train: {parts: ["maglev_skid"]}}},
     airframe: {
         cost: 10000,
         minutes: 12,
         requires: [],
-        unlocks: {plane: {fuselage: [1], nose: [1], wing: [1], fin: [1], engine: ["prop"], drives: ["kerosene"]}},
+        unlocks: {
+            plane: {
+                parts: [
+                    "plane_nose_1",
+                    "plane_body",
+                    "plane_window",
+                    "plane_door",
+                    "plane_tail_1",
+                    "wing_straight_r",
+                    "wing_straight_l",
+                    "prop_engine",
+                    "landing_gear",
+                    "fuel_tank",
+                    "plane_seats",
+                ],
+            },
+        },
     },
-    turbofan: {cost: 9000, minutes: 12, requires: ["airframe"], unlocks: {plane: {engine: ["jet"], nose: [2]}}},
+    turbofan: {
+        cost: 9000,
+        minutes: 12,
+        requires: ["airframe"],
+        unlocks: {plane: {parts: ["jet_engine", "plane_nose_2"]}},
+    },
     wide_body: {
         cost: 14000,
         minutes: 16,
         requires: ["turbofan"],
-        unlocks: {plane: {fuselage: [2, 3], wing: [2], fin: [2]}},
+        unlocks: {plane: {parts: ["wing_swept_r", "wing_swept_l", "plane_tail_2"]}},
     },
-    hydrogen_tank: {cost: 12000, minutes: 14, requires: ["turbofan"], unlocks: {plane: {drives: ["hydrogen"]}}},
+    hydrogen_tank: {cost: 12000, minutes: 14, requires: ["turbofan"], unlocks: {plane: {parts: ["hydrogen_tank"]}}},
     electric_flight: {
         cost: 12000,
         minutes: 14,
         requires: ["airframe", "battery_pack"],
-        unlocks: {plane: {engine: ["eprop"], wing: [2], drives: ["electric"]}},
+        unlocks: {plane: {parts: ["eprop_engine", "plane_battery"]}},
     },
     efficient_engine: {cost: 5000, minutes: 8, requires: [], bonus: {consumption: -0.1}},
     light_frame: {cost: 6000, minutes: 10, requires: ["efficient_engine"], bonus: {consumption: -0.08, speed: 0.05}},

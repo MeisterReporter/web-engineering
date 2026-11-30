@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {RESEARCH, START_YEAR} from "./balancing.js";
+import {starterParts} from "./parts.js";
 import {
     labBonus,
     labDesign,
@@ -9,8 +10,9 @@ import {
     researchProblem,
     researchState,
     unitCost,
+    unlockingTech,
 } from "./research.js";
-import {defaultLayout, vehicleStats} from "./vehicles.js";
+import {vehicleStats} from "./vehicles.js";
 
 const YEAR = START_YEAR + 10;
 
@@ -37,30 +39,31 @@ describe("research", () => {
             for (const required of entry.requires) expect(RESEARCH[required]).toBeDefined();
         }
         expect(researchDuration("bus_body", 3)).toBeLessThan(researchDuration("bus_body", 1));
+        expect(unlockingTech("bus", "bus_cab_3")).toBe("bus_styling");
+        expect(unlockingTech("bus", "stacking")).toBe("double_deck");
     });
 
-    it("lets the lab use only researched parts and drives", () => {
-        const none = new Set();
-        expect(labOptions("bus", none).front).toEqual([]);
-        const done = new Set(["bus_body"]);
-        expect(labOptions("bus", done).front).toEqual([1]);
-        const draft = {type: "bus", drive: "diesel", layout: {...defaultLayout("bus"), front: 1}};
-        expect(labProblem(draft, done, YEAR)).toBe(null);
-        expect(labProblem({...draft, layout: {...draft.layout, front: 2}}, done, YEAR)).toBe("requires_research");
-        expect(labProblem({...draft, drive: "electric"}, done, YEAR)).toBe("requires_research");
-        expect(labProblem(draft, none, YEAR)).toBe("requires_research");
-        expect(labProblem({...draft, layout: {segments: ""}}, done, YEAR)).toBe("invalid_layout");
+    it("lets the lab use only researched parts", () => {
+        const draft = {type: "bus", parts: starterParts("bus")};
+        expect(labOptions("bus", new Set()).parts.size).toBe(0);
+        expect(labProblem(draft, new Set(["bus_body"]), YEAR)).toBe(null);
+        expect(labProblem(draft, new Set(), YEAR)).toBe("requires_research");
+        const styled = {
+            ...draft,
+            parts: draft.parts.map((p) => (p.part === "bus_cab_1" ? {...p, part: "bus_cab_3"} : p)),
+        };
+        expect(labProblem(styled, new Set(["bus_body"]), YEAR)).toBe("requires_research");
+        expect(labProblem({type: "bus", parts: []}, new Set(["bus_body"]), YEAR)).toBe("invalid_layout");
     });
 
     it("makes own vehicles cheaper with every one that is built, down to the material", () => {
-        const done = new Set(["bus_body"]);
-        const draft = {name: "Test", type: "bus", drive: "diesel", layout: {...defaultLayout("bus"), front: 1}};
-        const design = labDesign(draft, done, YEAR);
+        const draft = {name: "Test", type: "bus", parts: starterParts("bus")};
+        const design = labDesign(draft, new Set(["bus_body"]), YEAR);
         expect(design.own).toBe(true);
+        expect(design.drive).toBe("diesel");
         expect(unitCost(design, 0)).toBe(design.firstCost);
         expect(unitCost(design, 10)).toBeLessThan(unitCost(design, 1));
         expect(unitCost(design, 100000)).toBeGreaterThanOrEqual(design.material);
-        // the stats of the game work with it like with every other design
         expect(vehicleStats(design).capacity).toBeGreaterThan(0);
 
         const better = labDesign(draft, new Set(["bus_body", "efficient_engine", "lean_production"]), YEAR);
