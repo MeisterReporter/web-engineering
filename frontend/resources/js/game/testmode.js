@@ -191,7 +191,7 @@ export class TestMode {
             const x = passenger.x + jx;
             const y = passenger.y + jy;
             dummy.position.set(x, this.terrain.heightAt(x, y), y);
-            dummy.scale.setScalar(1.6);
+            dummy.scale.setScalar(3);
             dummy.updateMatrix();
             this.instances.setMatrixAt(count, dummy.matrix);
             this.instances.setColorAt(count, this.colors[passenger.type]);

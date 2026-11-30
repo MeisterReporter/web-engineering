@@ -25,6 +25,7 @@ export function conditionText(condition) {
  */
 export class BuildMenu {
     buttons = new Map();
+    texts = new Map();
     selected = null;
 
     /**
@@ -33,6 +34,10 @@ export class BuildMenu {
      */
     constructor(pane, onSelect) {
         this.onSelect = onSelect;
+        // one tooltip for all buttons, the menu scrolls and would cut off normal tooltips
+        this.tooltip = document.createElement("div");
+        this.tooltip.classList.add("floating-tooltip", "hidden");
+        document.body.appendChild(this.tooltip);
         const tabs = pane.querySelector(".tabs");
         const content = pane.querySelector(".content");
 
@@ -55,7 +60,7 @@ export class BuildMenu {
 
     createButton(type) {
         const button = document.createElement("button");
-        button.classList.add("build-item", "tooltip", "top");
+        button.classList.add("build-item");
         button.type = "button";
 
         const icon = document.createElement("img");
@@ -64,16 +69,28 @@ export class BuildMenu {
         const label = document.createElement("div");
         label.classList.add("label");
         label.textContent = t(`buildings.${type}`);
-        const tooltip = document.createElement("span");
-        tooltip.classList.add("tooltip-text");
-        button.append(icon, label, tooltip);
+        button.append(icon, label);
 
+        button.addEventListener("pointerenter", () => this.showTooltip(type));
+        button.addEventListener("pointerleave", () => this.tooltip.classList.add("hidden"));
         button.addEventListener("click", () => {
-            if (button.classList.contains("locked")) return;
+            if (button.classList.contains("locked")) {
+                this.showTooltip(type);
+                return;
+            }
             this.select(this.selected === type ? null : type);
         });
         this.buttons.set(type, button);
         return button;
+    }
+
+    showTooltip(type) {
+        const rect = this.buttons.get(type).getBoundingClientRect();
+        this.tooltip.textContent = this.texts.get(type) ?? "";
+        this.tooltip.classList.remove("hidden");
+        const left = Math.min(Math.max(rect.left, 8), innerWidth - this.tooltip.offsetWidth - 8);
+        this.tooltip.style.left = `${left}px`;
+        this.tooltip.style.top = `${rect.top - this.tooltip.offsetHeight - 12}px`;
     }
 
     select(type) {
@@ -98,7 +115,7 @@ export class BuildMenu {
             if (unmet.length > 0) {
                 lines.push(t("object.locked"), ...unmet.map((condition) => "- " + conditionText(condition)));
             }
-            button.querySelector(".tooltip-text").textContent = lines.join("\n");
+            this.texts.set(type, lines.join("\n"));
             button.classList.toggle("locked", unmet.length > 0);
             button.classList.toggle("expensive", unmet.length === 0 && buildCost(type) > money);
             if (unmet.length > 0 && this.selected === type) {

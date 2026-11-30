@@ -54,7 +54,7 @@ export function showResult(element, {won, result, mode}) {
     title.classList.toggle("text-lose", !won);
     element.querySelector(".subtitle").textContent = t(`result.${mode}`);
     element.querySelector(".health").textContent = t("result.health", {
-        health: formatNumber(result.health * 100),
+        health: formatNumber(result.health * 100, 1),
         seconds: formatNumber(result.history.length),
     });
 

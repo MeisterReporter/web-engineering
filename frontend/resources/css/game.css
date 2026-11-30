@@ -37,6 +37,8 @@ body.game {
 
 .hud-value {
     display: flex;
+    flex-shrink: 0;
+    white-space: nowrap;
     align-items: center;
     gap: 0.5rem;
     font-weight: 700;
@@ -57,8 +59,20 @@ body.game {
     flex-direction: column;
 }
 
-.fullscreen-overlay.hidden {
-    display: none;
+.fullscreen-overlay/* the pixel buttons set display with a more specific selector, so hidden needs to win against it */
+.hidden {
+    display: none !important;
+}
+
+@media (max-width: 1024px) {
+    #hud-top {
+        gap: 0.75rem;
+    }
+
+    .hud-value .rate,
+    #hud-value {
+        display: none;
+    }
 }
 
 #world-map {
@@ -160,12 +174,20 @@ button:disabled {
     color: var(--color-lose);
 }
 
-.build-item .tooltip-text {
+.floating-tooltip {
+    position: fixed;
+    z-index: 300;
+    padding: 0.5rem;
     white-space: pre;
-    text-align: left;
     font-size: 12px;
     line-height: 16px;
-    z-index: 30;
+    background: var(--color-black);
+    box-shadow:
+        -4px 0 0 var(--color-bus),
+        4px 0 0 var(--color-bus),
+        0 -4px 0 var(--color-bus),
+        0 4px 0 var(--color-bus);
+    pointer-events: none;
 }
 
 .side-panel {
@@ -194,8 +216,20 @@ button:disabled {
     left: 1rem;
 }
 
-.side-panel.hidden {
-    display: none;
+.side-panel/* the pixel buttons set display with a more specific selector, so hidden needs to win against it */
+.hidden {
+    display: none !important;
+}
+
+@media (max-width: 1024px) {
+    #hud-top {
+        gap: 0.75rem;
+    }
+
+    .hud-value .rate,
+    #hud-value {
+        display: none;
+    }
 }
 
 .side-panel .close {
@@ -227,12 +261,36 @@ button:disabled {
     color: var(--color-win);
 }
 
-#toast.hidden {
-    display: none;
+#toast/* the pixel buttons set display with a more specific selector, so hidden needs to win against it */
+.hidden {
+    display: none !important;
 }
 
+@media (max-width: 1024px) {
+    #hud-top {
+        gap: 0.75rem;
+    }
+
+    .hud-value .rate,
+    #hud-value {
+        display: none;
+    }
+}
+
+/* the pixel buttons set display with a more specific selector, so hidden needs to win against it */
 .hidden {
-    display: none;
+    display: none !important;
+}
+
+@media (max-width: 1024px) {
+    #hud-top {
+        gap: 0.75rem;
+    }
+
+    .hud-value .rate,
+    #hud-value {
+        display: none;
+    }
 }
 
 .hud-value .rate {
@@ -290,6 +348,19 @@ body.testing #object-panel {
 #test-panel {
     gap: 0.75rem;
     font-size: 12px;
+    max-height: calc(100dvh - 6rem);
+}
+
+#test-panel .passenger-types {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+#test-panel .passenger-type {
+    flex-direction: column;
+    text-align: center;
+    font-size: 10px;
+    line-height: 12px;
 }
 
 #test-panel .group-size,
@@ -317,6 +388,7 @@ body.testing #object-panel {
 
 .side-panel th {
     text-align: left;
+    padding-right: 0.75rem;
     color: var(--color-mute);
     padding-bottom: 0.5rem;
 }
@@ -351,6 +423,15 @@ body.testing #object-panel {
         gap: 0.5rem;
         padding: 0.5rem;
         font-size: 12px;
+    }
+
+    #hud-top {
+        flex-wrap: wrap;
+        justify-content: space-between;
+    }
+
+    #hud-top .grow {
+        display: none;
     }
 
     .hud-value img,
@@ -388,7 +469,7 @@ body.testing #object-panel {
     .side-panel.right {
         left: 0.5rem;
         right: 0.5rem;
-        top: 3.5rem;
+        top: 6.5rem;
         width: auto;
         max-height: calc(100dvh - 12rem);
     }
