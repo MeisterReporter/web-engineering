@@ -1,5 +1,6 @@
 import express from "express";
-import {EVENT_CATCH_UP} from "../shared/balancing.js";
+import {EVENT_CATCH_UP, EVENTS, RESPONSE_MINUTES} from "../shared/balancing.js";
+import {changePolicy, checkPolicy, companyPolicy} from "../shared/policy.js";
 import {cityRates} from "../shared/economy.js";
 import {gameYear, newTechnology, yearStart} from "../shared/era.js";
 import {activeEffects, cityFacts, createEvent, eventSlot, questState, rollEvent} from "../shared/events.js";
@@ -27,7 +28,7 @@ export function eventsSince(db, cityId, since) {
  */
 export function recentEvents(db, cityId) {
     return db
-        .prepare("SELECT * FROM events WHERE city_id = ? ORDER BY id DESC LIMIT ?")
+        .prepare("SELECT * FROM events WHERE city_id = ? AND kind != 'response' ORDER BY id DESC LIMIT ?")
         .all(cityId, RECENT_EVENTS)
         .map(parseEvent);
 }
@@ -43,7 +44,12 @@ function addMoney(db, cityId, amount) {
 function facts(db, city, content, now) {
     const year = gameYear(city.created_at, now);
     const effects = currentEffects(db, city.id, now);
-    const rates = cityRates(content.objects, content.vehicles, content.lines, {year, effects, staff: content.staff});
+    const rates = cityRates(content.objects, content.vehicles, content.lines, {
+        year,
+        effects,
+        staff: content.staff,
+        policy: content.policy,
+    });
     return cityFacts(content, rates);
 }
 
@@ -120,6 +126,64 @@ export function eventRoutes({db, prepareCity}) {
     router.get("/status", (request, response) => {
         const city = prepareCity(request, response);
         if (city == null) return;
+        response.json(cityAnswer(db, city.id));
+    });
+
+    // an answer to a newspaper report: it can cost money, change the company policy, end the event or
+    // bring effects of its own for a while
+    router.post("/events/:id/respond", (request, response) => {
+        const city = prepareCity(request, response);
+        if (city == null) return;
+        const event = db
+            .prepare("SELECT * FROM events WHERE id = ? AND city_id = ?")
+            .get(Number(request.params.id), city.id);
+        const option = EVENTS[event?.kind]?.responses?.[request.body?.response];
+        if (event == null || option == null || event.response != null) {
+            response.status(event == null ? 404 : 400).json({error: event == null ? "not_found" : "invalid_request"});
+            return;
+        }
+        const cost = option.cost ?? 0;
+        if (city.money < cost) {
+            response.status(402).json({error: "not_enough_money"});
+            return;
+        }
+        const now = Date.now();
+        db.transaction(() => {
+            addMoney(db, city.id, -cost);
+            if (option.policy != null) {
+                const policy = changePolicy(JSON.parse(city.policy), option.policy);
+                db.prepare("UPDATE cities SET policy = ? WHERE id = ?").run(JSON.stringify(policy), city.id);
+            }
+            const endsAt = option.endsEvent ? Math.min(event.ends_at, now) : event.ends_at;
+            db.prepare("UPDATE events SET response = ?, ends_at = ?, seen = 1 WHERE id = ?").run(
+                request.body.response,
+                endsAt,
+                event.id,
+            );
+            if (option.effects != null) {
+                db.prepare(
+                    "INSERT INTO events (city_id, kind, params, starts_at, ends_at, seen) VALUES (?, 'response', ?, ?, ?, 1)",
+                ).run(
+                    city.id,
+                    JSON.stringify({effects: option.effects, of: event.kind}),
+                    now,
+                    now + RESPONSE_MINUTES * 60000,
+                );
+            }
+        })();
+        response.json(cityAnswer(db, city.id));
+    });
+
+    // the company policy: wages, bans and security
+    router.patch("/policy", (request, response) => {
+        const city = prepareCity(request, response);
+        if (city == null) return;
+        const policy = request.body?.policy;
+        if (!checkPolicy(policy)) {
+            response.status(400).json({error: "invalid_request"});
+            return;
+        }
+        db.prepare("UPDATE cities SET policy = ? WHERE id = ?").run(JSON.stringify(companyPolicy(policy)), city.id);
         response.json(cityAnswer(db, city.id));
     });
 

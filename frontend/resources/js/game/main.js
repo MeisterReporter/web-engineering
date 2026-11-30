@@ -172,6 +172,7 @@ class Game {
             popup: document.getElementById("event-popup"),
             panel: document.getElementById("events-panel"),
             badge: document.querySelector("#events-button .badge"),
+            onAction: (method, url, body) => this.action(method, url, null, body),
         });
         this.settingsPanel = new SettingsPanel(document.getElementById("settings-panel"), {
             onChangeLand: () => this.changeLand(),

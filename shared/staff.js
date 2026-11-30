@@ -1,5 +1,6 @@
 import {VEHICLES} from "./balancing.js";
 import {hotelRooms, isHotel} from "./hotels.js";
+import {securityNeed, wageFactor} from "./policy.js";
 import {createRandom, pick} from "./random.js";
 
 /**
@@ -21,6 +22,8 @@ export const ROLES = {
     cabin: {skills: ["friendliness", "calm", "thoroughness"], wage: 0.28, vehicle: "plane", perSeats: 50},
     reception: {skills: ["friendliness", "languages", "calm"], wage: 0.22, hotel: true, perLevel: 1},
     cleaning: {skills: ["thoroughness", "speed", "friendliness"], wage: 0.16, hotel: true, perRooms: 12},
+    // as many as the security level of the company policy asks for
+    security: {skills: ["calm", "thoroughness", "friendliness"], wage: 0.24, policy: true},
 };
 
 export const APPLICANTS_PER_ROLE = 4;
@@ -199,15 +202,17 @@ const average = (people, skill, fallback = 0.5) =>
  * @param {Object[]} objects
  * @param {Object[]} vehicles - With line_id and design.
  * @param {(vehicle: Object) => number} capacityOf
+ * @param {{policy?: Object, lines?: number}} [company] - The policy asks for security people per line.
  * @returns {{standing: Set<Object>, crews: Object<string, Object>, service: Object<number, Object>,
- *            wages: number, needs: Object, have: Object<string, number>}}
+ *            wages: number, needs: Object, have: Object<string, number>, securityShare: number}}
  *          crews: per vehicle type the average skills of the people driving, service: per hotel id.
  */
-export function staffing(staff, objects, vehicles, capacityOf) {
+export function staffing(staff, objects, vehicles, capacityOf, {policy = null, lines = 0} = {}) {
     const needs = staffNeeds(objects, vehicles, capacityOf);
+    if (policy != null) needs.vehicles.security = securityNeed(policy, lines);
     const free = {};
     for (const person of staff) {
-        if (ROLES[person.role].hotel) continue;
+        if (ROLES[person.role].hotel || ROLES[person.role].policy) continue;
         (free[person.role] ??= []).push(person);
     }
     const have = Object.fromEntries(
@@ -265,6 +270,8 @@ export function staffing(staff, objects, vehicles, capacityOf) {
             cleanliness: average(cleaning, "thoroughness", 0.2) * (0.4 + 0.6 * share(cleaning, need.cleaning)),
         };
     }
-    const wages = staff.reduce((sum, p) => sum + p.wage, 0);
-    return {standing, crews, service, wages, needs, have};
+    const wages = staff.reduce((sum, p) => sum + p.wage, 0) * (policy == null ? 1 : wageFactor(policy));
+    const securityNeeded = needs.vehicles.security ?? 0;
+    const securityShare = securityNeeded === 0 ? 1 : Math.min(have.security / securityNeeded, 1);
+    return {standing, crews, service, wages, needs, have, securityShare};
 }

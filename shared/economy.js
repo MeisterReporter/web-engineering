@@ -29,6 +29,7 @@ import {cycleSeconds} from "./fleet.js";
 import {planLine, stationCenter} from "./lines.js";
 import {PowerGrid} from "./powergrid.js";
 import {intervalAt, timetableOrDefault} from "./timetable.js";
+import {companyPolicy, publicOpinion, staffMorale} from "./policy.js";
 import {staffing} from "./staff.js";
 import {vehicleCapacity, vehicleStats} from "./vehicles.js";
 
@@ -104,7 +105,7 @@ function rateLine(
     line,
     service,
     objects,
-    {year, effects, pollution = 0, supply = {}, access = null, crew = null} = {},
+    {year, effects, pollution = 0, supply = {}, access = null, crew = null, opinion = 0.5} = {},
 ) {
     const empty = {income: 0, upkeep: 0, riders: 0, tourists: 0, satisfaction: null};
     if (service == null) return empty;
@@ -136,8 +137,9 @@ function rateLine(
         SATISFACTION.pollution * pollution +
         auras.satisfaction +
         average(targets.map((target) => effectBonus(effects, "satisfaction", target))) +
-        // friendly people who are on time
-        (crew == null ? 0 : SATISFACTION.crew * (crew.friendliness - 0.5 + crew.punctuality - 0.5));
+        // friendly people who are on time, and what the public thinks of the company
+        (crew == null ? 0 : SATISFACTION.crew * (crew.friendliness - 0.5 + crew.punctuality - 0.5)) +
+        SATISFACTION.opinion * (opinion - 0.5);
 
     const reachable = access ?? accessibleBuildings(objects);
     // people can't get to a stop without a way to it
@@ -222,10 +224,15 @@ export function cityRates(objects, vehicles = [], lines = [], context = {}) {
     // electric vehicles without power and vehicles without a driver stand at the stop, they still cost but
     // carry nobody. Without a list of the staff (tests of other parts) nobody is missing.
     const standing = grid.standing(objects, lines, vehicles);
+    const policy = companyPolicy(context.policy);
     const staff =
         context.staff == null
             ? null
-            : staffing(context.staff, objects, vehicles, (v) => vehicleCapacity(v.design, v.cars));
+            : staffing(context.staff, objects, vehicles, (v) => vehicleCapacity(v.design, v.cars), {
+                  policy,
+                  lines: lines.length,
+              });
+    const opinion = publicOpinion(policy, context.effects, staff?.securityShare ?? 1);
     for (const vehicle of staff?.standing ?? []) standing.add(vehicle);
     const service = staff?.service ?? context.service;
     const running = vehicles.filter((v) => !standing.has(v));
@@ -271,6 +278,7 @@ export function cityRates(objects, vehicles = [], lines = [], context = {}) {
             supply: energy.ratio,
             access,
             crew,
+            opinion,
         });
         rate.standing = vehicles.filter((v) => v.line_id === line.id && standing.has(v)).length;
         rates[line.id] = rate;
@@ -287,6 +295,7 @@ export function cityRates(objects, vehicles = [], lines = [], context = {}) {
         upkeep,
         pollution,
         staff: staff == null ? null : summarizeStaff(staff),
+        public: {opinion, morale: staffMorale(policy, context.effects)},
         satisfaction: riders > 0 ? satisfied / riders : null,
         riders,
         energy,
@@ -306,6 +315,7 @@ function summarizeStaff(staff) {
         need: staff.needs.vehicles,
         hotels: Object.fromEntries([...staff.needs.hotels].map(([hotel, need]) => [hotel.id, need])),
         have: staff.have,
+        securityShare: staff.securityShare,
     };
 }
 

@@ -1,4 +1,5 @@
-import {BUILDINGS} from "@shared/balancing.js";
+import {BUILDINGS, POLICY} from "@shared/balancing.js";
+import {companyPolicy} from "@shared/policy.js";
 import {ROLES} from "@shared/staff.js";
 import {api} from "../api.js";
 import {formatNumber, t} from "../i18n.js";
@@ -53,7 +54,68 @@ export class StaffView {
         if (this.state == null || this.element.classList.contains("hidden")) return;
         const city = this.getCity();
         const content = this.element.querySelector(".staff-content");
-        content.replaceChildren(this.needs(city), this.team(city), this.board(city));
+        content.replaceChildren(this.policy(city), this.needs(city), this.team(city), this.board(city));
+    }
+
+    /**
+     * The company policy: wages, bans and security, with the mood of the staff and the public opinion.
+     */
+    policy(city) {
+        const box = el("form", ["section", "policy"]);
+        box.appendChild(el("h3", ["font-bold"], t("policy.title")));
+        const mood = city.rates.public ?? {opinion: 0.5, morale: 0.6};
+        for (const key of ["morale", "opinion"]) {
+            const bar = el("div", ["meter"]);
+            const fill = el("div", ["meter-fill"]);
+            fill.style.width = `${Math.round(mood[key] * 100)}%`;
+            fill.classList.toggle("warn", mood[key] < 0.4);
+            bar.append(fill, el("span", [], t(`policy.${key}`, {value: formatNumber(mood[key] * 100)})));
+            box.appendChild(bar);
+        }
+        const policy = companyPolicy(city.policy);
+        const wage = el("input");
+        wage.type = "range";
+        wage.min = String(POLICY.wage.min);
+        wage.max = String(POLICY.wage.max);
+        wage.step = "5";
+        wage.value = String(policy.wage);
+        const wageLabel = el("span", [], t("policy.wage", {value: policy.wage}));
+        wage.addEventListener("input", () => (wageLabel.textContent = t("policy.wage", {value: wage.value})));
+        box.append(wageLabel, wage);
+        const bans = el("div", ["flex", "flex-wrap", "gap-2"]);
+        const chosen = {...policy.bans};
+        for (const ban of POLICY.bans) {
+            const chip = button(t(`policy.ban.${ban}`), ["outlined", "small"], () => {
+                chosen[ban] = !chosen[ban];
+                chip.classList.toggle("active", chosen[ban]);
+            });
+            chip.classList.toggle("active", chosen[ban]);
+            bans.appendChild(chip);
+        }
+        box.append(el("span", ["text-mute"], t("policy.bans")), bans);
+        let security = policy.security;
+        const levels = el("div", ["flex", "flex-wrap", "gap-2"]);
+        for (let level = POLICY.security.min; level <= POLICY.security.max; level++) {
+            const chip = button(t(`policy.security.${level}`), ["outlined", "small"], () => {
+                security = level;
+                levels.querySelectorAll("button").forEach((b, i) => b.classList.toggle("active", i === level));
+            });
+            chip.classList.toggle("active", level === security);
+            levels.appendChild(chip);
+        }
+        box.append(
+            el("span", ["text-mute"], t("policy.securityLabel")),
+            levels,
+            el("p", ["text-mute", "hint"], t("policy.hint")),
+        );
+        const save = button(t("policy.save"), ["outlined", "small"]);
+        save.type = "submit";
+        box.appendChild(save);
+        box.addEventListener("submit", (e) => {
+            e.preventDefault();
+            this.act("PATCH", "/city/policy", {policy: {wage: Number(wage.value), bans: chosen, security}});
+        });
+        return box;
     }
 
     /** Needed and hired people per job, and how many vehicles stand without a crew. */

@@ -5,9 +5,12 @@ import {
     EVENT_GRACE_SLOTS,
     EVENT_SLOT_MINUTES,
     EVENTS,
+    MANY_BANS,
+    MORALE,
     VEHICLES,
     VISITORS,
 } from "./balancing.js";
+import {banCount, companyPolicy} from "./policy.js";
 import {createRandom, pick} from "./random.js";
 import {vehicleStats} from "./vehicles.js";
 
@@ -26,7 +29,10 @@ export function eventSlot(founded, now) {
  * @param {{objects: Object[], vehicles: Object[], lines: Object[]}} content
  * @param {{riders: number, satisfaction: number|null}} rates - See cityRates.
  */
-export function cityFacts({objects, vehicles, lines}, rates) {
+export function cityFacts({objects, vehicles, lines, policy: raw}, rates) {
+    const policy = companyPolicy(raw);
+    const crews = Object.values(rates.staff?.crews ?? {});
+    const crewAverage = (key) => (crews.length === 0 ? 0.5 : crews.reduce((sum, c) => sum + c[key], 0) / crews.length);
     const stats = vehicles.map((v) => ({type: v.design.type, ...vehicleStats(v.design, v.cars)}));
     const buses = stats.filter((s) => s.type === "bus");
     const relativePrice = (line) =>
@@ -44,6 +50,13 @@ export function cityFacts({objects, vehicles, lines}, rates) {
         riders: rates.riders,
         satisfaction: rates.satisfaction ?? 0,
         trainStation: objects.some((o) => BUILDINGS[o.type].station === "train"),
+        morale: rates.public?.morale ?? MORALE.base,
+        opinion: rates.public?.opinion ?? 0.5,
+        safety: crewAverage("safety"),
+        friendliness: crewAverage("friendliness"),
+        // the security that is there, as many people as needed or less
+        security: Math.round(policy.security * (rates.staff?.securityShare ?? 1)),
+        bans: banCount(policy),
     };
 }
 
@@ -56,6 +69,13 @@ const REQUIREMENTS = {
     cleanTech: (facts, year) => year >= DRIVES.bus.electric.year,
     riders: (facts) => facts.riders > 0,
     trainStation: (facts) => facts.trainStation,
+    unhappyStaff: (facts) => facts.vehicles > 0 && facts.morale < MORALE.strike,
+    unsafeDrivers: (facts) => facts.vehicles > 0 && facts.safety < 0.5,
+    friendlyStaff: (facts) => facts.vehicles > 0 && facts.friendliness > 0.65,
+    rudeStaff: (facts) => facts.vehicles > 0 && facts.friendliness < 0.4,
+    noSecurity: (facts) => facts.lines >= 2 && facts.security === 0,
+    tooMuchSecurity: (facts) => facts.security >= 3,
+    manyBans: (facts) => facts.bans >= MANY_BANS,
 };
 
 // quest goals: the fact that is looked at, and whether it has to go down instead of up
@@ -137,7 +157,8 @@ export function questState(quest, facts, now) {
  * @returns {Object[]}
  */
 export function activeEffects(events, time) {
+    // answers to the newspaper carry their own effects
     return events
         .filter((event) => event.starts_at <= time && time < event.ends_at)
-        .flatMap((event) => EVENTS[event.kind]?.effects ?? []);
+        .flatMap((event) => EVENTS[event.kind]?.effects ?? event.params?.effects ?? []);
 }

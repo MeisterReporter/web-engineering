@@ -41,6 +41,7 @@ export function cityContent(db, cityId) {
             .all(cityId)
             .map((row) => vehicleWithDesign(db, row)),
         staff: cityStaff(db, cityId),
+        policy: JSON.parse(db.prepare("SELECT policy FROM cities WHERE id = ?").pluck().get(cityId)),
     };
 }
 
@@ -70,7 +71,11 @@ export function settleMoney(db, cityId) {
             money,
             times[i],
             times[i + 1],
-            cityRates(content.objects, content.vehicles, content.lines, {...context, staff: content.staff}),
+            cityRates(content.objects, content.vehicles, content.lines, {
+                ...context,
+                staff: content.staff,
+                policy: content.policy,
+            }),
         );
     }
     db.prepare("UPDATE cities SET money = ?, last_tick = ? WHERE id = ?").run(money, now, cityId);
@@ -84,7 +89,7 @@ export function settleMoney(db, cityId) {
  * Everything that changes while playing: money, rates, year, running effects, events and the content.
  */
 export function cityAnswer(db, cityId) {
-    const city = db.prepare("SELECT money, created_at FROM cities WHERE id = ?").get(cityId);
+    const city = db.prepare("SELECT money, created_at, policy FROM cities WHERE id = ?").get(cityId);
     const content = cityContent(db, cityId);
     const now = Date.now();
     const year = gameYear(city.created_at, now);
@@ -95,8 +100,14 @@ export function cityAnswer(db, cityId) {
         year,
         effects,
         events: recentEvents(db, cityId),
+        policy: JSON.parse(city.policy),
         ...cityOrders(db, cityId),
-        rates: cityRates(content.objects, content.vehicles, content.lines, {year, effects, staff: content.staff}),
+        rates: cityRates(content.objects, content.vehicles, content.lines, {
+            year,
+            effects,
+            staff: content.staff,
+            policy: content.policy,
+        }),
         ...content,
     };
 }

@@ -1,7 +1,7 @@
 import {DRIVES, EVENTS} from "@shared/balancing.js";
 import {cityFacts} from "@shared/events.js";
 import {api} from "../api.js";
-import {formatNumber, t} from "../i18n.js";
+import {formatNumber, language, t} from "../i18n.js";
 import {portraitSrc} from "./dialog.js";
 
 const MINUTE = 60 * 1000;
@@ -39,7 +39,16 @@ const SPEAKERS = {
     heatwave: "rita",
     competitor_strike: "kalle",
     tech: "ada",
+    strike: "kalle",
+    accident: "rita",
+    praise: "rita",
+    complaint: "rita",
+    crime_wave: "mayor",
+    security_protest: "rita",
+    ban_debate: "rita",
 };
+// effects that change by points instead of a factor
+const POINTS = ["satisfaction", "opinion", "morale"];
 // a higher value of these is bad for the player
 const COSTS = ["upkeep", "energy", "vehiclePrice"];
 // quest values that are shares and shown as percent
@@ -96,7 +105,7 @@ export function describeEffect(effect) {
     if (effect.drives != null) limits.push(effect.drives.map(driveName).join(", "));
     if (effect.ac === false) limits.push(t("events.withoutAc"));
     if (limits.length > 0) label += ` (${limits.join(", ")})`;
-    if (effect.key === "satisfaction") {
+    if (POINTS.includes(effect.key)) {
         const sign = effect.value > 0 ? "+" : "−";
         const amount = t("events.points", {sign, value: formatNumber(Math.abs(effect.value) * 100)});
         return {text: `${label}: ${amount}`, good: effect.value > 0};
@@ -125,7 +134,16 @@ export class EventsView {
      * @param {HTMLElement} elements.panel
      * @param {HTMLElement} elements.badge - Number of running events and open tasks.
      */
-    constructor({popup, panel, badge}) {
+    /**
+     * @param {Object} elements
+     * @param {HTMLElement} elements.popup
+     * @param {HTMLElement} elements.panel
+     * @param {HTMLElement} elements.badge
+     * @param {(method: string, url: string, body?: Object) => Promise} elements.onAction - For the answers to
+     *        the newspaper.
+     */
+    constructor({popup, panel, badge, onAction}) {
+        this.onAction = onAction;
         this.popup = popup;
         this.panel = panel;
         this.badge = badge;
@@ -172,7 +190,41 @@ export class EventsView {
         effects.replaceChildren(...this.effectItems(event, Date.now()));
         const quest = this.popup.querySelector(".event-quest");
         quest.replaceChildren(...this.questItems(event, Date.now()));
+        this.showPaper(event);
         this.popup.classList.remove("hidden");
+    }
+
+    /**
+     * Some events are reports of the newspaper: they look like a page of it, and the player can answer.
+     */
+    showPaper(event) {
+        const entry = EVENTS[event.kind] ?? {};
+        const paper = entry.newspaper === true;
+        this.popup.querySelector(".event-card").classList.toggle("newspaper", paper);
+        const masthead = this.popup.querySelector(".masthead");
+        masthead.classList.toggle("hidden", !paper);
+        masthead.querySelector(".paper-date").textContent = new Date(event.starts_at).toLocaleDateString(language());
+        const answers = this.popup.querySelector(".event-answers");
+        answers.replaceChildren();
+        const open = paper && event.response == null && entry.responses != null;
+        answers.classList.toggle("hidden", !open);
+        this.popup.querySelector(".event-ok").classList.toggle("hidden", open);
+        if (!open) return;
+        answers.appendChild(el("p", ["font-bold"], t("events.answer")));
+        for (const [key, option] of Object.entries(entry.responses)) {
+            const button = el("button", ["outlined", "small"]);
+            button.type = "button";
+            const cost = option.cost ? ` (${formatNumber(option.cost)})` : "";
+            button.textContent = t(`events.responses.${key}`) + cost;
+            button.disabled = (option.cost ?? 0) > (this.city?.money ?? 0);
+            button.addEventListener("click", async () => {
+                await this.onAction("POST", `/city/events/${event.id}/respond`, {response: key});
+                this.closed.add(popupKey(event));
+                this.popup.classList.add("hidden");
+                this.shown = null;
+            });
+            answers.appendChild(button);
+        }
     }
 
     async close() {

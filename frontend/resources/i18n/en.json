@@ -594,7 +594,9 @@
             "income": "Income",
             "energy": "Price of {energy}",
             "vehiclePrice": "Vehicle prices",
-            "satisfaction": "Satisfaction"
+            "satisfaction": "Satisfaction",
+            "opinion": "Public opinion",
+            "morale": "Mood of the staff"
         },
         "withoutAc": "without air condition",
         "goals": {
@@ -676,6 +678,34 @@
             "techFuselage": {
                 "title": "Bigger electric planes",
                 "text": "The batteries got better: electric planes are now also available with the {fuselage} fuselage."
+            },
+            "strike": {
+                "title": "Strike! Drivers stop working",
+                "text": "The staff feels badly paid and goes on strike. Most trips are cancelled, passengers wait in the rain."
+            },
+            "accident": {
+                "title": "Accident with a vehicle of the company",
+                "text": "A vehicle crashed. Luckily nobody got badly hurt, but people wonder how safe the drivers are."
+            },
+            "praise": {
+                "title": "Passengers praise the friendly staff",
+                "text": "In letters to the editor passengers rave about helpful drivers."
+            },
+            "complaint": {
+                "title": "Complaints about rude staff",
+                "text": "Passengers report grumbling and doors that close right in front of them."
+            },
+            "crime_wave": {
+                "title": "Thefts at the stops",
+                "text": "Without security staff pickpocketing is on the rise. Many avoid trains and buses in the evening."
+            },
+            "security_protest": {
+                "title": "Passengers feel watched",
+                "text": "Checks at every door, guards in every car: critics speak of a police state in public transport."
+            },
+            "ban_debate": {
+                "title": "Argument about all the bans",
+                "text": "No smoking, no eating, no dogs: many think the company overdoes it."
             }
         },
         "countries": {
@@ -687,6 +717,23 @@
             "norway": "Norway",
             "kenya": "Kenya",
             "mexico": "Mexico"
+        },
+        "paper": "The City Herald",
+        "answer": "What does the company say?",
+        "responses": {
+            "raise": "Raise wages by 10 %",
+            "negotiate": "Negotiate",
+            "ignore": "Say nothing",
+            "compensate": "Compensate",
+            "blameDriver": "Blame the driver",
+            "thankStaff": "Thank the staff",
+            "advertise": "Advertise with it",
+            "training": "Training for everybody",
+            "statement": "Make a statement",
+            "moreSecurity": "More security",
+            "lessSecurity": "Fewer checks",
+            "counterStory": "Buy a counter story",
+            "defend": "Defend the bans"
         }
     },
     "buildingInfo": {
@@ -1163,7 +1210,8 @@
             "pilot": "Pilot",
             "cabin": "Cabin crew",
             "reception": "Reception",
-            "cleaning": "Cleaning"
+            "cleaning": "Cleaning",
+            "security": "Security"
         },
         "skill": {
             "punctuality": "Punctuality",
@@ -1174,5 +1222,28 @@
             "languages": "Languages",
             "speed": "Speed"
         }
+    },
+    "policy": {
+        "title": "Company policy",
+        "morale": "Mood of the staff: {value} %",
+        "opinion": "Public opinion: {value} %",
+        "wage": "Wages: {value} % to the usual",
+        "bans": "Bans in vehicles and hotels",
+        "ban": {
+            "smoking": "Smoking",
+            "alcohol": "Alcohol",
+            "drugs": "Drugs",
+            "food": "Food",
+            "pets": "Pets"
+        },
+        "securityLabel": "Security staff",
+        "security": {
+            "0": "None",
+            "1": "Normal",
+            "2": "Much",
+            "3": "Everywhere"
+        },
+        "hint": "Low wages lower the mood until there is a strike. People like some bans, too many annoy them. Without security there are thefts, too much feels like being watched. Every level needs security people.",
+        "save": "Apply"
     }
 }

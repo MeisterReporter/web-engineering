@@ -1396,6 +1396,8 @@ export const SATISFACTION = {
     pollution: 0.25,
     // friendliness and punctuality of the staff, each 0.5 above normal
     crew: 0.15,
+    // what the public thinks of the company, 0.5 is normal
+    opinion: 0.3,
 };
 /** Conductors and cabin crews check the tickets, more people pay. */
 export const FARE_CHECK = 0.1;
@@ -1519,7 +1521,143 @@ export const EVENTS = {
         requires: "lines",
         effects: [{key: "demand", value: 1.25}],
     },
+    // the newspaper reports these, the player can answer: cost, a change of the company policy, effects that
+    // last RESPONSE_MINUTES, or ending the event
+    strike: {
+        weight: 5,
+        minutes: 20,
+        requires: "unhappyStaff",
+        newspaper: true,
+        effects: [
+            {key: "demand", value: 0.3},
+            {key: "satisfaction", value: -0.15},
+            {key: "opinion", value: -0.05},
+        ],
+        responses: {
+            raise: {policy: {wage: 10}, endsEvent: true},
+            negotiate: {cost: 2000, endsEvent: true, effects: [{key: "morale", value: 0.1}]},
+            ignore: {
+                effects: [
+                    {key: "opinion", value: -0.05},
+                    {key: "morale", value: -0.1},
+                ],
+            },
+        },
+    },
+    accident: {
+        weight: 3,
+        minutes: 20,
+        requires: "unsafeDrivers",
+        newspaper: true,
+        effects: [
+            {key: "satisfaction", value: -0.1},
+            {key: "opinion", value: -0.06},
+        ],
+        money: -1500,
+        responses: {
+            compensate: {cost: 3000, effects: [{key: "opinion", value: 0.06}]},
+            blameDriver: {
+                effects: [
+                    {key: "opinion", value: 0.02},
+                    {key: "morale", value: -0.12},
+                ],
+            },
+            ignore: {effects: [{key: "opinion", value: -0.04}]},
+        },
+    },
+    praise: {
+        weight: 2,
+        minutes: 30,
+        requires: "friendlyStaff",
+        newspaper: true,
+        effects: [
+            {key: "satisfaction", value: 0.05},
+            {key: "opinion", value: 0.04},
+        ],
+        responses: {
+            thankStaff: {cost: 500, effects: [{key: "morale", value: 0.1}]},
+            advertise: {cost: 1500, effects: [{key: "demand", value: 1.1}]},
+        },
+    },
+    complaint: {
+        weight: 2,
+        minutes: 30,
+        requires: "rudeStaff",
+        newspaper: true,
+        effects: [
+            {key: "satisfaction", value: -0.05},
+            {key: "opinion", value: -0.03},
+        ],
+        responses: {
+            training: {cost: 1500, endsEvent: true},
+            statement: {effects: [{key: "opinion", value: 0.02}]},
+            ignore: {effects: [{key: "opinion", value: -0.02}]},
+        },
+    },
+    crime_wave: {
+        weight: 2,
+        minutes: 30,
+        requires: "noSecurity",
+        newspaper: true,
+        effects: [
+            {key: "demand", value: 0.9},
+            {key: "opinion", value: -0.05},
+        ],
+        responses: {
+            moreSecurity: {policy: {security: 1}, endsEvent: true},
+            statement: {effects: [{key: "opinion", value: 0.02}]},
+        },
+    },
+    security_protest: {
+        weight: 2,
+        minutes: 30,
+        requires: "tooMuchSecurity",
+        newspaper: true,
+        effects: [
+            {key: "opinion", value: -0.05},
+            {key: "satisfaction", value: -0.05},
+        ],
+        responses: {
+            lessSecurity: {policy: {security: -1}, endsEvent: true},
+            counterStory: {cost: 2500, endsEvent: true, effects: [{key: "opinion", value: 0.03}]},
+            ignore: {effects: [{key: "opinion", value: -0.03}]},
+        },
+    },
+    ban_debate: {
+        weight: 1,
+        minutes: 30,
+        requires: "manyBans",
+        newspaper: true,
+        effects: [{key: "opinion", value: -0.04}],
+        responses: {
+            defend: {
+                effects: [
+                    {key: "opinion", value: 0.02},
+                    {key: "morale", value: -0.05},
+                ],
+            },
+            counterStory: {cost: 2500, endsEvent: true, effects: [{key: "opinion", value: 0.03}]},
+            ignore: {},
+        },
+    },
 };
+/** How long the effects of an answer to the newspaper last. */
+export const RESPONSE_MINUTES = 60;
+
+// Company policy: what applies in the whole company
+export const POLICY = {
+    // wages in percent above or below the normal wage
+    wage: {min: -30, max: 30},
+    bans: ["smoking", "alcohol", "drugs", "food", "pets"],
+    security: {min: 0, max: 3},
+};
+// what the public thinks of a ban (some are liked, too many are not) and of the security level 0..3:
+// none brings fear and crime, too much feels like a police state
+export const BAN_OPINION = {smoking: 0.03, alcohol: 0.01, drugs: 0.06, food: -0.03, pets: -0.04};
+export const MANY_BANS = 3;
+export const SECURITY_OPINION = [-0.06, 0, 0.03, -0.08];
+/** Mood of the staff: normal, per percent of wage, per ban (they have to watch it). Below strike it strikes. */
+export const MORALE = {base: 0.6, perWage: 0.015, perBan: 0.02, strike: 0.35};
 
 // Company logo
 export const LOGO_SIZE = 16;

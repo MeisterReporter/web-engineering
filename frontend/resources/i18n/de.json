@@ -594,7 +594,9 @@
             "income": "Einnahmen",
             "energy": "Preis für {energy}",
             "vehiclePrice": "Fahrzeugpreise",
-            "satisfaction": "Zufriedenheit"
+            "satisfaction": "Zufriedenheit",
+            "opinion": "Öffentliche Meinung",
+            "morale": "Stimmung der Belegschaft"
         },
         "withoutAc": "ohne Klimaanlage",
         "goals": {
@@ -676,6 +678,34 @@
             "techFuselage": {
                 "title": "Größere Elektroflugzeuge",
                 "text": "Die Akkus sind besser geworden: Elektroflugzeuge gibt es jetzt auch mit dem Rumpf „{fuselage}“."
+            },
+            "strike": {
+                "title": "Streik! Fahrer legen die Arbeit nieder",
+                "text": "Die Belegschaft fühlt sich schlecht bezahlt und streikt. Die meisten Fahrten fallen aus, Fahrgäste stehen im Regen."
+            },
+            "accident": {
+                "title": "Unfall mit einem Fahrzeug der Firma",
+                "text": "Ein Fahrzeug ist verunglückt. Verletzt wurde zum Glück niemand schwer, aber die Leute fragen sich, wie sicher die Fahrer sind."
+            },
+            "praise": {
+                "title": "Fahrgäste loben das freundliche Personal",
+                "text": "In Leserbriefen schwärmen Fahrgäste von hilfsbereiten Fahrerinnen und Fahrern."
+            },
+            "complaint": {
+                "title": "Beschwerden über unfreundliches Personal",
+                "text": "Fahrgäste berichten von Gemecker und Türen, die vor der Nase zugehen."
+            },
+            "crime_wave": {
+                "title": "Diebstähle an Haltestellen",
+                "text": "Ohne Sicherheitspersonal häufen sich Taschendiebstähle. Viele meiden abends die Bahnen und Busse."
+            },
+            "security_protest": {
+                "title": "Fahrgäste fühlen sich überwacht",
+                "text": "Kontrollen an jeder Tür, Wachleute in jedem Wagen: Kritiker sprechen von einem Polizeistaat im Nahverkehr."
+            },
+            "ban_debate": {
+                "title": "Streit um die vielen Verbote",
+                "text": "Nicht rauchen, nicht essen, keine Hunde: Viele finden, die Firma übertreibt es."
             }
         },
         "countries": {
@@ -687,6 +717,23 @@
             "norway": "Norwegen",
             "kenya": "Kenia",
             "mexico": "Mexiko"
+        },
+        "paper": "Der Stadtbote",
+        "answer": "Was sagt die Firma dazu?",
+        "responses": {
+            "raise": "Löhne um 10 % erhöhen",
+            "negotiate": "Verhandeln",
+            "ignore": "Nichts sagen",
+            "compensate": "Entschädigen",
+            "blameDriver": "Dem Fahrer die Schuld geben",
+            "thankStaff": "Dem Personal danken",
+            "advertise": "Werbung damit machen",
+            "training": "Schulung für alle",
+            "statement": "Stellungnahme abgeben",
+            "moreSecurity": "Mehr Sicherheit",
+            "lessSecurity": "Weniger Kontrollen",
+            "counterStory": "Gegendarstellung kaufen",
+            "defend": "Verbote verteidigen"
         }
     },
     "buildingInfo": {
@@ -1163,7 +1210,8 @@
             "pilot": "Pilot",
             "cabin": "Flugbegleiter",
             "reception": "Rezeption",
-            "cleaning": "Reinigung"
+            "cleaning": "Reinigung",
+            "security": "Sicherheit"
         },
         "skill": {
             "punctuality": "Pünktlichkeit",
@@ -1174,5 +1222,28 @@
             "languages": "Sprachen",
             "speed": "Tempo"
         }
+    },
+    "policy": {
+        "title": "Firmenpolitik",
+        "morale": "Stimmung der Belegschaft: {value} %",
+        "opinion": "Öffentliche Meinung: {value} %",
+        "wage": "Löhne: {value} % zum Üblichen",
+        "bans": "Verbote in Fahrzeugen und Hotels",
+        "ban": {
+            "smoking": "Rauchen",
+            "alcohol": "Alkohol",
+            "drugs": "Drogen",
+            "food": "Essen",
+            "pets": "Haustiere"
+        },
+        "securityLabel": "Sicherheitspersonal",
+        "security": {
+            "0": "Keins",
+            "1": "Normal",
+            "2": "Viel",
+            "3": "Überall"
+        },
+        "hint": "Wenig Lohn senkt die Stimmung bis zum Streik. Manche Verbote gefallen den Leuten, zu viele nerven. Ohne Sicherheit gibt es Diebstähle, zu viel wirkt wie Überwachung. Für jede Stufe braucht es Sicherheitsleute.",
+        "save": "Übernehmen"
     }
 }
