@@ -726,15 +726,18 @@ img.preview {
     gap: 1rem;
 }
 
+/* the canvas fills the box, the box grows with the inspector next to it */
 .blueprint-box {
     position: relative;
+    min-height: 22rem;
     @apply pixel-border;
 }
 
 canvas.blueprint {
-    display: block;
+    position: absolute;
+    inset: 0;
     width: 100%;
-    height: 22rem;
+    height: 100%;
     touch-action: none;
     cursor: grab;
 }

@@ -16,7 +16,9 @@ const DRAG_THRESHOLD = 5;
 export class Blueprint {
     yaw = -0.7;
     pitch = 0.45;
-    distance = 2;
+    // 1 = the whole vehicle fits into the view
+    zoom = 1;
+    radius = 1;
     selected = null;
     hovered = null;
     pickables = [];
@@ -78,7 +80,7 @@ export class Blueprint {
         });
         canvas.addEventListener("wheel", (e) => {
             e.preventDefault();
-            this.distance = THREE.MathUtils.clamp(this.distance * (e.deltaY > 0 ? 1.1 : 0.9), 0.5, 8);
+            this.zoom = THREE.MathUtils.clamp(this.zoom * (e.deltaY > 0 ? 1.1 : 0.9), 0.3, 3);
             this.render();
         });
         new ResizeObserver(() => this.render()).observe(canvas);
@@ -110,7 +112,7 @@ export class Blueprint {
         this.vehicle.position.x -= center.x;
         this.vehicle.position.z -= center.z;
         this.target = new THREE.Vector3(0, center.y - box.min.y, 0);
-        this.distance = box.getSize(new THREE.Vector3()).length() * 1.25;
+        this.radius = box.getSize(new THREE.Vector3()).length() / 2;
         if (this.selected != null) this.select(this.selected);
         this.render();
     }
@@ -163,8 +165,9 @@ export class Blueprint {
     paint() {
         for (const group of this.vehicle.children) {
             let color = group.userData.role === "signature" ? this.colors.signature : this.colors.line;
-            if (this.matches(group, this.hovered)) color = this.colors.hover;
-            if (this.matches(group, this.selected)) color = this.colors.active;
+            // offers can't be changed, so nothing is marked there
+            if (!this.readOnly && this.matches(group, this.hovered)) color = this.colors.hover;
+            if (!this.readOnly && this.matches(group, this.selected)) color = this.colors.active;
             group.traverse((child) => {
                 if (child.isLineSegments) child.material.color = color;
             });
@@ -192,10 +195,14 @@ export class Blueprint {
         this.renderer.setSize(width, height, false);
         this.camera.aspect = width / height;
         this.camera.updateProjectionMatrix();
-        const horizontal = Math.cos(this.pitch) * this.distance;
+        // the smaller of both angles decides, so long vehicles also fit into a narrow view
+        const half = THREE.MathUtils.degToRad(this.camera.fov / 2);
+        const fit = Math.min(half, Math.atan(Math.tan(half) * this.camera.aspect));
+        const distance = (this.radius / Math.sin(fit)) * this.zoom;
+        const horizontal = Math.cos(this.pitch) * distance;
         this.camera.position.set(
             this.target.x + Math.sin(this.yaw) * horizontal,
-            this.target.y + Math.sin(this.pitch) * this.distance,
+            this.target.y + Math.sin(this.pitch) * distance,
             this.target.z + Math.cos(this.yaw) * horizontal,
         );
         this.camera.lookAt(this.target);
