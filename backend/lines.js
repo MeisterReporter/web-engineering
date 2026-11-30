@@ -3,6 +3,7 @@ import {VEHICLE_REFUND, VEHICLES} from "../shared/balancing.js";
 import {freeDepotSlots, planLine} from "../shared/lines.js";
 import {checkTimetable} from "../shared/timetable.js";
 import {effectFactor} from "../shared/effects.js";
+import {checkEnergy} from "../shared/energy.js";
 import {gameYear} from "../shared/era.js";
 import {clampCars, defaultColors, designAvailable, designDrive, vehiclePrice} from "../shared/vehicles.js";
 import {cityAnswer, cityContent} from "./city.js";
@@ -65,7 +66,16 @@ export function lineRoutes({db, prepareCity}) {
         if (city == null) return;
         const line = findLine(request, response, city);
         if (line == null) return;
-        const {timetable, price} = request.body ?? {};
+        const {timetable, price, stops} = request.body ?? {};
+        if (stops !== undefined) {
+            const {objects} = cityContent(db, city.id);
+            const {error} = planLine(objects, line.type, stops);
+            if (error != null) {
+                response.status(error === "invalid_request" ? 400 : 409).json({error});
+                return;
+            }
+            db.prepare("UPDATE lines SET stops = ? WHERE id = ?").run(JSON.stringify(stops), line.id);
+        }
         if (timetable !== undefined) {
             const error = checkTimetable(timetable);
             if (error != null) {
@@ -90,9 +100,8 @@ export function lineRoutes({db, prepareCity}) {
         if (city == null) return;
         const line = findLine(request, response, city);
         if (line == null) return;
-        const refund = db.prepare("SELECT SUM(cost) FROM vehicles WHERE line_id = ?").pluck().get(line.id) ?? 0;
+        // the vehicles wait in the depot for another line
         db.prepare("DELETE FROM lines WHERE id = ?").run(line.id);
-        pay(city.id, -refund * VEHICLE_REFUND);
         answer(response, city.id);
     });
 
@@ -121,6 +130,11 @@ export function lineRoutes({db, prepareCity}) {
             return;
         }
         const cars = clampCars(design, body.cars);
+        const energyError = checkEnergy(objects, vehicles, {design, cars});
+        if (energyError != null) {
+            response.status(409).json({error: energyError});
+            return;
+        }
         const cost = Math.round(vehiclePrice(design, cars) * priceFactor(city, design));
         if (city.money < cost) {
             response.status(402).json({error: "not_enough_money"});
@@ -150,13 +164,29 @@ export function lineRoutes({db, prepareCity}) {
         return vehicle;
     };
 
-    // colors, logo and the number of cars (more cars cost money, fewer are sold like vehicles)
+    // colors, logo, the number of cars (more cars cost money, fewer are sold like vehicles) and the line,
+    // line null puts the vehicle into the depot
     router.patch("/vehicles/:id", (request, response) => {
         const city = prepareCity(request, response);
         if (city == null) return;
         const vehicle = findVehicle(request, response, city);
         if (vehicle == null) return;
-        const {colors, showLogo, cars} = request.body ?? {};
+        const {colors, showLogo, cars, line: lineId} = request.body ?? {};
+        if (lineId !== undefined && lineId !== null) {
+            const line = db.prepare("SELECT * FROM lines WHERE id = ? AND city_id = ?").get(Number(lineId), city.id);
+            if (line == null || line.type !== vehicle.type) {
+                response.status(400).json({error: "invalid_request"});
+                return;
+            }
+            const {objects, vehicles} = cityContent(db, city.id);
+            const design = findDesign(db, vehicle.design);
+            const others = vehicles.filter((v) => v.id !== vehicle.id);
+            const energyError = checkEnergy(objects, others, {design, cars: vehicle.cars});
+            if (energyError != null) {
+                response.status(409).json({error: energyError});
+                return;
+            }
+        }
         if (colors !== undefined && !checkColors(colors)) {
             response.status(400).json({error: "invalid_colors"});
             return;
@@ -164,6 +194,17 @@ export function lineRoutes({db, prepareCity}) {
         if (cars !== undefined) {
             const design = findDesign(db, vehicle.design);
             const wanted = clampCars(design, cars);
+            // more cars of an electric train need more power
+            const {objects, vehicles} = cityContent(db, city.id);
+            const others = vehicles.filter((v) => v.id !== vehicle.id);
+            const energyError =
+                wanted > vehicle.cars && vehicle.line_id != null
+                    ? checkEnergy(objects, others, {design, cars: wanted})
+                    : null;
+            if (energyError != null) {
+                response.status(409).json({error: energyError});
+                return;
+            }
             const difference = Math.round(
                 (vehiclePrice(design, wanted) - vehiclePrice(design, vehicle.cars)) * priceFactor(city, design),
             );
@@ -184,6 +225,12 @@ export function lineRoutes({db, prepareCity}) {
         }
         if (showLogo !== undefined) {
             db.prepare("UPDATE vehicles SET show_logo = ? WHERE id = ?").run(showLogo ? 1 : 0, vehicle.id);
+        }
+        if (lineId !== undefined) {
+            db.prepare("UPDATE vehicles SET line_id = ? WHERE id = ?").run(
+                lineId == null ? null : Number(lineId),
+                vehicle.id,
+            );
         }
         answer(response, city.id);
     });

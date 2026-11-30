@@ -96,7 +96,7 @@ describe("lines api", () => {
         expect(sold.body.money).toBeCloseTo(before + BUS_PRICE * VEHICLE_REFUND, 0);
     });
 
-    it("deletes a line and sells its vehicles", async () => {
+    it("deletes a line and keeps its vehicles in the depot", async () => {
         const {stops, objects} = await setupBusLine(agent, city);
         const line = (await agent.post("/api/city/lines").send({type: "bus", stops})).body.lines[0];
         expect(await buildDepot(agent, objects)).toBe(true);
@@ -105,12 +105,43 @@ describe("lines api", () => {
 
         const res = await agent.delete(`/api/city/lines/${line.id}`).expect(200);
         expect(res.body.lines).toHaveLength(0);
-        expect(res.body.vehicles).toHaveLength(0);
-        expect(res.body.money).toBeCloseTo(bought.money + 2 * BUS_PRICE * VEHICLE_REFUND, 0);
+        expect(res.body.vehicles).toHaveLength(2);
+        expect(res.body.vehicles.every((v) => v.line_id === null)).toBe(true);
+        expect(res.body.money).toBeCloseTo(bought.money, -1);
         await agent.delete(`/api/city/lines/${line.id}`).expect(404);
 
         // the stops can be demolished again
         await agent.delete(`/api/city/objects/${stops[0]}`).expect(200);
+    });
+
+    it("puts vehicles into the depot and onto another line", async () => {
+        const {stops, objects} = await setupBusLine(agent, city);
+        const first = (await agent.post("/api/city/lines").send({type: "bus", stops})).body.lines[0];
+        const second = (await agent.post("/api/city/lines").send({type: "bus", stops: [...stops].reverse()})).body
+            .lines[1];
+        expect(await buildDepot(agent, objects)).toBe(true);
+        const bought = (await agent.post(`/api/city/lines/${first.id}/vehicles`).expect(201)).body;
+        const vehicle = bought.vehicles[0];
+
+        const stored = await agent.patch(`/api/city/vehicles/${vehicle.id}`).send({line: null}).expect(200);
+        expect(stored.body.vehicles[0].line_id).toBe(null);
+        // in the depot it costs less upkeep
+        expect(stored.body.rates.upkeep).toBeLessThan(bought.rates.upkeep);
+        const moved = await agent.patch(`/api/city/vehicles/${vehicle.id}`).send({line: second.id}).expect(200);
+        expect(moved.body.vehicles[0].line_id).toBe(second.id);
+        await agent.patch(`/api/city/vehicles/${vehicle.id}`).send({line: 9999}).expect(400);
+    });
+
+    it("changes the stops of a line", async () => {
+        const {stops} = await setupBusLine(agent, city);
+        const line = (await agent.post("/api/city/lines").send({type: "bus", stops})).body.lines[0];
+        const res = await agent
+            .patch(`/api/city/lines/${line.id}`)
+            .send({stops: [...stops].reverse()})
+            .expect(200);
+        expect(res.body.lines[0].stops).toEqual([...stops].reverse());
+        const wrong = await agent.patch(`/api/city/lines/${line.id}`).send({stops: [stops[0]]});
+        expect(wrong.body.error).toBe("too_few_stops");
     });
 
     it("changes timetable and ticket price of a line", async () => {
