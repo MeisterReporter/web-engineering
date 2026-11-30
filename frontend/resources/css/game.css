@@ -1360,3 +1360,13 @@ canvas.blueprint {
 .market-target select {
     min-width: 16rem;
 }
+
+/* the language buttons fit next to each other in the settings */
+#settings-panel .languages {
+    flex-wrap: wrap;
+}
+
+#settings-panel .languages button {
+    padding-left: 1rem;
+    padding-right: 1rem;
+}
