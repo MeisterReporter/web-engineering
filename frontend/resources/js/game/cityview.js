@@ -9,17 +9,18 @@ const NEIGHBOURS = [
     {x: -1, y: 0},
 ];
 
-export const MODEL_NAMES = [
-    "bus",
-    "train",
-    "plane",
-    "road_node",
-    "road_arm",
-    "rail_node",
-    "rail_arm",
-    "bridge",
-    ...Object.keys(BUILDINGS).filter((type) => BUILDINGS[type].track == null),
-];
+/**
+ * Model of a building at a level, every level has its own model.
+ */
+function modelName(type, level = 1) {
+    return level > 1 ? `${type}_${level}` : type;
+}
+
+export const MODEL_NAMES = ["road_node", "road_arm", "rail_node", "rail_arm", "bridge"];
+for (const [type, building] of Object.entries(BUILDINGS)) {
+    if (building.track != null) continue;
+    for (let level = 1; level <= building.maxLevel; level++) MODEL_NAMES.push(modelName(type, level));
+}
 
 /**
  * Track type ("road" or "rail") an object connects to, or null.
@@ -119,10 +120,8 @@ export class CityView {
             return group;
         }
 
-        const mesh = this.model(object.type);
+        const mesh = this.model(modelName(object.type, object.level));
         mesh.rotation.y = -object.rot * (Math.PI / 2);
-        // higher levels are a bit taller
-        mesh.scale.y = 1 + 0.2 * ((object.level ?? 1) - 1);
         group.add(mesh);
         return group;
     }
