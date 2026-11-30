@@ -2,7 +2,12 @@ import {beforeEach, describe, expect, it, vi} from "vitest";
 import {createTestApp, loginAs} from "./testapp.js";
 import {TENDER_FEE, TENDER_SECONDS, VEHICLE_CATALOG} from "../shared/balancing.js";
 
-const wishes = {capacity: 120, doubleDecker: true, maxSpeed: 90, consumption: 0.4, price: 3000};
+const wishes = {
+    layout: {front: 2, rear: 1, segments: "rwdwwwrwd", roof: {}, doubleDecker: true},
+    maxSpeed: 90,
+    consumption: 0.4,
+    price: 3000,
+};
 
 describe("fleet api", () => {
     let agent, db, city;
@@ -43,7 +48,7 @@ describe("fleet api", () => {
     });
 
     it("rejects wishes outside of the limits", async () => {
-        const res = await agent.post("/api/fleet/tenders").send({type: "bus", wishes: {...wishes, capacity: 999}});
+        const res = await agent.post("/api/fleet/tenders").send({type: "bus", wishes: {...wishes, maxSpeed: 999}});
         expect(res.status).toBe(400);
         expect(res.body.error).toBe("invalid_wishes");
     });

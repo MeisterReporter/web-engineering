@@ -1,10 +1,12 @@
 import {
     BUS_SEGMENT_CAPACITY,
+    BUS_SEGMENTS,
     DOUBLE_DECK_FACTOR,
     MANUFACTURERS,
     PLANE_CAPACITY,
     TENDER_LIMITS,
     TENDER_OFFERS,
+    TENDER_VARIATION,
     TRAIN_CAR_CAPACITY,
     VEHICLE_CATALOG,
     VEHICLE_UPKEEP_SHARE,
@@ -22,7 +24,10 @@ const TRAIN_GAP = 0.03;
 const TRAIN_ROOF = {single: 0.31, double: 0.44};
 const PLANE_FUSELAGE = {1: 1.0, 2: 1.3, 3: 1.6};
 const PLANE_Z = 0.12;
+// where the winglets sit, relative to the wing center
+const PLANE_WING_TIPS = {1: {x: 0.85, y: -0.24, z: PLANE_Z - 0.035}, 2: {x: 0.95, y: 0, z: PLANE_Z + 0.105}};
 const SEGMENT_PARTS = {w: "window", d: "door", r: "wheel"};
+const SIGNATURE_PARTS = {bus: ["front", "roof", "back"], train: ["front"], plane: ["nose", "tip"]};
 
 /**
  * @typedef {Object} Design
@@ -39,6 +44,9 @@ const SEGMENT_PARTS = {w: "window", d: "door", r: "wheel"};
 /**
  * @typedef {Object} PartPlacement
  * @property {string} name - Model name.
+ * @property {string} role - What the part is (front, rear, segment, roof, cab, car, fuselage, nose, tail, wing,
+ *           engine, fin, signature), used by the tender editor.
+ * @property {number} [index] - Segment index for segments and roof parts.
  * @property {number} x
  * @property {number} y - Along the vehicle, + is the front.
  * @property {number} z - Height.
@@ -86,6 +94,14 @@ export function vehicleCapacity(design, cars = 1) {
         return clampCars(design, cars) * TRAIN_CAR_CAPACITY[layout.doubleDecker ? "double" : "single"];
     }
     return PLANE_CAPACITY[layout.fuselage];
+}
+
+/**
+ * Seats of one car of a train, for buses and planes the seats of the vehicle. Used for prices.
+ */
+export function seatsPerCar(design) {
+    const cars = VEHICLES[design.type].cars.min;
+    return vehicleCapacity(design, cars) / cars;
 }
 
 /**
@@ -137,14 +153,20 @@ function busParts(design) {
     const roofZ = layout.doubleDecker ? BUS_ROOF.double : BUS_ROOF.single;
     const length = BUS_REAR + layout.segments.length * BUS_SEGMENT + BUS_FRONT;
     const start = -length / 2;
-    const parts = [{name: `${deck}_rear_${layout.rear}`, x: 0, y: start, z: 0, rot: 0}];
-    [...layout.segments].forEach((segment, i) => {
-        const y = start + BUS_REAR + i * BUS_SEGMENT;
-        parts.push({name: `${deck}_seg_${SEGMENT_PARTS[segment]}`, x: 0, y, z: 0, rot: 0});
-        const roof = layout.roof?.[i];
-        if (roof != null) parts.push({name: `bus_roof_${roof}`, x: 0, y, z: roofZ, rot: 0});
+    const parts = [{name: `${deck}_rear_${layout.rear}`, role: "rear", x: 0, y: start, z: 0, rot: 0}];
+    [...layout.segments].forEach((segment, index) => {
+        const y = start + BUS_REAR + index * BUS_SEGMENT;
+        parts.push({name: `${deck}_seg_${SEGMENT_PARTS[segment]}`, role: "segment", index, x: 0, y, z: 0, rot: 0});
+        const roof = layout.roof?.[index];
+        if (roof != null) parts.push({name: `bus_roof_${roof}`, role: "roof", index, x: 0, y, z: roofZ, rot: 0});
     });
-    parts.push({name: `${deck}_front_${layout.front}`, x: 0, y: -start - BUS_FRONT, z: 0, rot: 0});
+    parts.push({name: `${deck}_front_${layout.front}`, role: "front", x: 0, y: -start - BUS_FRONT, z: 0, rot: 0});
+    const maker = design.manufacturer;
+    if (maker != null) {
+        parts.push({name: `bus_sig_${maker}_front`, role: "signature", x: 0, y: -start, z: 0, rot: 0});
+        parts.push({name: `bus_sig_${maker}_roof`, role: "signature", x: 0, y: -start, z: roofZ, rot: 0});
+        parts.push({name: `bus_sig_${maker}_back`, role: "signature", x: 0, y: start, z: roofZ, rot: 0});
+    }
     const logos = [
         {x: 0, y: -0.02, z: roofZ + 0.002, size: 0.14, face: "up"},
         {x: 0.131, y: 0, z: 0.07, size: 0.055, face: "right"},
@@ -158,19 +180,24 @@ function trainCars(design, cars) {
     const suffix = layout.doubleDecker ? "_dd" : "";
     const roofZ = layout.doubleDecker ? TRAIN_ROOF.double : TRAIN_ROOF.single;
     const count = clampCars(design, cars);
+    const maker = design.manufacturer;
     const units = [];
     for (let i = 0; i < count; i++) {
         const parts = [];
         // the first car has the front cab, the last one a cab looking backwards
-        if (i === 0) {
-            parts.push({name: `train_cab${suffix}_${layout.front}`, x: 0, y: -TRAIN_CAR / 2, z: 0, rot: 0});
-        } else if (i === count - 1) {
-            parts.push({name: `train_cab${suffix}_${layout.front}`, x: 0, y: TRAIN_CAR / 2, z: 0, rot: Math.PI});
+        if (i === 0 || i === count - 1) {
+            const rot = i === 0 ? 0 : Math.PI;
+            const y = i === 0 ? -TRAIN_CAR / 2 : TRAIN_CAR / 2;
+            parts.push({name: `train_cab${suffix}_${layout.front}`, role: "cab", x: 0, y, z: 0, rot});
+            if (maker != null) {
+                const tip = i === 0 ? TRAIN_CAR / 2 : -TRAIN_CAR / 2;
+                parts.push({name: `train_sig_${maker}_front`, role: "signature", x: 0, y: tip, z: 0, rot});
+            }
         } else {
-            parts.push({name: `train_car${suffix}`, x: 0, y: -TRAIN_CAR / 2, z: 0, rot: 0});
+            parts.push({name: `train_car${suffix}`, role: "car", x: 0, y: -TRAIN_CAR / 2, z: 0, rot: 0});
         }
         if (i % 2 === 0 && layout.roof != null) {
-            parts.push({name: `train_roof_${layout.roof}`, x: 0, y: -0.12, z: roofZ, rot: 0});
+            parts.push({name: `train_roof_${layout.roof}`, role: "roof", x: 0, y: -0.12, z: roofZ, rot: 0});
         }
         const logos = [
             {x: 0.151, y: 0, z: 0.105, size: 0.05, face: "right"},
@@ -190,16 +217,44 @@ function planeParts(design) {
     const start = -length / 2;
     const wingY = start + length * 0.5;
     const parts = [
-        {name: `plane_fuselage_${layout.fuselage}`, x: 0, y: start, z: 0, rot: 0},
-        {name: `plane_nose_${layout.nose}`, x: 0, y: start + length, z: 0, rot: 0},
-        {name: "plane_tail", x: 0, y: start, z: 0, rot: 0},
-        {name: `plane_wing_${layout.wing}`, x: 0, y: wingY, z: 0, rot: 0},
-        {name: `plane_fin_${layout.fin}`, x: 0, y: start - 0.3, z: 0, rot: 0},
+        {name: `plane_fuselage_${layout.fuselage}`, role: "fuselage", x: 0, y: start, z: 0, rot: 0},
+        {name: `plane_nose_${layout.nose}`, role: "nose", x: 0, y: start + length, z: 0, rot: 0},
+        {name: "plane_tail", role: "tail", x: 0, y: start, z: 0, rot: 0},
+        {name: `plane_wing_${layout.wing}`, role: "wing", x: 0, y: wingY, z: 0, rot: 0},
+        {name: `plane_fin_${layout.fin}`, role: "fin", x: 0, y: start - 0.3, z: 0, rot: 0},
     ];
     const engineZ = layout.wing === 1 ? PLANE_Z - 0.1 : PLANE_Z + 0.08;
     const engineX = layout.wing === 1 ? 0.38 : 0.45;
+    const tip = PLANE_WING_TIPS[layout.wing];
     for (const side of [-1, 1]) {
-        parts.push({name: `plane_engine_${layout.engine}`, x: side * engineX, y: wingY, z: engineZ, rot: 0});
+        parts.push({
+            name: `plane_engine_${layout.engine}`,
+            role: "engine",
+            x: side * engineX,
+            y: wingY,
+            z: engineZ,
+            rot: 0,
+        });
+        if (design.manufacturer != null) {
+            parts.push({
+                name: `plane_sig_${design.manufacturer}_tip`,
+                role: "signature",
+                x: side * tip.x,
+                y: wingY + tip.y,
+                z: tip.z,
+                rot: 0,
+            });
+        }
+    }
+    if (design.manufacturer != null) {
+        parts.push({
+            name: `plane_sig_${design.manufacturer}_nose`,
+            role: "signature",
+            x: 0,
+            y: start + length,
+            z: 0,
+            rot: 0,
+        });
     }
     const logos = [
         {x: 0.017, y: start - 0.12, z: PLANE_Z + 0.22, size: 0.16, face: "right"},
@@ -246,23 +301,103 @@ export function partNames() {
         names.add(name);
     }
     for (const name of ["plane_engine_jet", "plane_engine_prop", "plane_fin_1", "plane_fin_2"]) names.add(name);
+    for (const [key, maker] of Object.entries(MANUFACTURERS)) {
+        for (const type of maker.types) {
+            for (const part of SIGNATURE_PARTS[type]) names.add(`${type}_sig_${key}_${part}`);
+        }
+    }
     return [...names];
 }
 
 /**
- * Checks the wishes of a tender against the limits of the vehicle type.
+ * Default layout for the tender editor.
+ */
+export function defaultLayout(type) {
+    if (type === "bus") return {front: 1, rear: 1, segments: "rwdwwrwd", roof: {}, doubleDecker: false};
+    if (type === "train") return {front: 1, roof: "pantograph", doubleDecker: false};
+    return {fuselage: 2, nose: 1, wing: 1, engine: "jet", fin: 1};
+}
+
+const ONE_OF = (value, list) => list.includes(value);
+
+/**
+ * Checks a layout that the player put together in the tender editor.
+ *
+ * @returns {boolean}
+ */
+export function checkLayout(type, layout) {
+    if (layout == null || typeof layout !== "object") return false;
+    if (type === "bus") {
+        const segments = layout.segments;
+        if (typeof segments !== "string" || !/^[wdr]+$/.test(segments)) return false;
+        if (segments.length < BUS_SEGMENTS[0] || segments.length > BUS_SEGMENTS[1]) return false;
+        if (!segments.includes("d") || !segments.includes("r")) return false;
+        const roof = layout.roof ?? {};
+        const roofOk = Object.entries(roof).every(
+            ([index, part]) => Number(index) < segments.length && ONE_OF(part, ["ac", "battery"]),
+        );
+        return (
+            roofOk &&
+            ONE_OF(layout.front, [1, 2, 3]) &&
+            ONE_OF(layout.rear, [1, 2]) &&
+            typeof layout.doubleDecker === "boolean"
+        );
+    }
+    if (type === "train") {
+        return (
+            ONE_OF(layout.front, [1, 2, 3]) &&
+            ONE_OF(layout.roof, ["pantograph", "ac", null]) &&
+            typeof layout.doubleDecker === "boolean"
+        );
+    }
+    if (type === "plane") {
+        return (
+            ONE_OF(layout.fuselage, [1, 2, 3]) &&
+            ONE_OF(layout.nose, [1, 2]) &&
+            ONE_OF(layout.wing, [1, 2]) &&
+            ONE_OF(layout.engine, ["jet", "prop"]) &&
+            ONE_OF(layout.fin, [1, 2])
+        );
+    }
+    return false;
+}
+
+/**
+ * Checks the wishes of a tender: the layout and the values within the limits of the vehicle type.
  *
  * @returns {string|null} Error code.
  */
 export function checkWishes(type, wishes) {
     const limits = TENDER_LIMITS[type];
     if (limits == null || wishes == null) return "invalid_request";
+    if (!checkLayout(type, wishes.layout)) return "invalid_wishes";
     for (const [key, [min, max]] of Object.entries(limits)) {
         const value = Number(wishes[key]);
         if (!Number.isFinite(value) || value < min || value > max) return "invalid_wishes";
     }
-    if (type === "plane" && wishes.doubleDecker) return "invalid_wishes";
     return null;
+}
+
+/**
+ * A manufacturer takes the wished layout and changes some details its own way.
+ */
+function varyLayout(type, layout, random) {
+    const varied = structuredClone(layout);
+    if (type === "bus") {
+        if (random() < TENDER_VARIATION) varied.rear = randomInt(random, 1, 2);
+        if (random() < TENDER_VARIATION && !varied.doubleDecker) {
+            // one roof unit more or less
+            const index = randomInt(random, 1, varied.segments.length - 2);
+            varied.roof = {...varied.roof};
+            if (varied.roof[index] != null) delete varied.roof[index];
+            else varied.roof[index] = random() < 0.5 ? "ac" : "battery";
+        }
+    } else if (type === "train" && random() < TENDER_VARIATION) {
+        varied.roof = varied.roof === "ac" ? "pantograph" : "ac";
+    } else if (type === "plane" && random() < TENDER_VARIATION) {
+        varied.fin = varied.fin === 1 ? 2 : 1;
+    }
+    return varied;
 }
 
 function busLayout(capacity, doubleDecker, random, manufacturer) {
@@ -332,7 +467,11 @@ export function generateOffers({type, wishes, seed}) {
     const clamp = (value, [min, max]) => Math.min(Math.max(value, min), max);
     return chosen.map((key) => {
         const manufacturer = MANUFACTURERS[key];
-        const layout = layoutFor(type, wishes, random, manufacturer);
+        // older tenders only had numbers, the manufacturers designed the whole layout then
+        const layout =
+            wishes.layout != null
+                ? varyLayout(type, wishes.layout, random)
+                : layoutFor(type, wishes, random, manufacturer);
         const maxSpeed = Math.round(
             clamp(wishes.maxSpeed * (0.92 + random() * 0.12) * Math.sqrt(manufacturer.quality), limits.maxSpeed),
         );
@@ -341,7 +480,7 @@ export function generateOffers({type, wishes, seed}) {
                 clamp((wishes.consumption * (0.9 + random() * 0.25)) / manufacturer.quality, limits.consumption) * 100,
             ) / 100;
         const design = {type, manufacturer: key, maxSpeed, consumption, layout};
-        const capacity = vehicleCapacity(design, VEHICLES[type].cars.min);
+        const capacity = seatsPerCar(design);
         // a manufacturer comes closer to the wished price, but never below 85 % of its own price
         const own = designPrice(type, {capacity, maxSpeed, consumption}, key);
         const price = Math.round(Math.max(own * 0.85, Math.min(own, wishes.price * 1.1)) / 50) * 50;

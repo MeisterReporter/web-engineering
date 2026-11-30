@@ -592,12 +592,16 @@ export const TENDER_FEE = 500;
 export const TENDER_SECONDS = 60;
 /** Number of offers per tender (at most one per manufacturer of the type). */
 export const TENDER_OFFERS = 3;
-/** Allowed wishes per vehicle type. */
+/** Allowed wishes per vehicle type, the seats come from the parts the player puts together. */
 export const TENDER_LIMITS = {
-    bus: {capacity: [40, 160], maxSpeed: [50, 120], consumption: [0.2, 0.6], price: [800, 8000]},
-    train: {capacity: [60, 180], maxSpeed: [80, 320], consumption: [5, 25], price: [2000, 25000]},
-    plane: {capacity: [50, 220], maxSpeed: [400, 900], consumption: [1.5, 7], price: [8000, 60000]},
+    bus: {maxSpeed: [50, 120], consumption: [0.2, 0.6], price: [800, 8000]},
+    train: {maxSpeed: [80, 320], consumption: [5, 25], price: [2000, 25000]},
+    plane: {maxSpeed: [400, 900], consumption: [1.5, 7], price: [8000, 60000]},
 };
+/** Number of body segments of a bus. */
+export const BUS_SEGMENTS = [4, 11];
+/** Chance that a manufacturer changes a detail of the wished vehicle (roof equipment, rear). */
+export const TENDER_VARIATION = 0.5;
 
 // Timetables and passengers in normal play
 

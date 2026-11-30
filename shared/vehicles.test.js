@@ -1,10 +1,13 @@
+import fs from "fs";
 import {describe, expect, it} from "vitest";
 import {MANUFACTURERS, TENDER_OFFERS, VEHICLE_CATALOG, VEHICLES} from "./balancing.js";
 import {
     assembleVehicle,
     catalogDesign,
     catalogDesigns,
+    checkLayout,
     checkWishes,
+    defaultLayout,
     clampCars,
     generateOffers,
     partNames,
@@ -13,7 +16,8 @@ import {
     vehicleStats,
 } from "./vehicles.js";
 
-const wishes = {capacity: 120, doubleDecker: true, maxSpeed: 90, consumption: 0.4, price: 3000};
+const layout = {front: 2, rear: 1, segments: "rwdwwwrwd", roof: {3: "ac"}, doubleDecker: true};
+const wishes = {layout, maxSpeed: 90, consumption: 0.4, price: 3000};
 
 describe("vehicles", () => {
     it("has a catalog with known manufacturers and parts", () => {
@@ -48,29 +52,46 @@ describe("vehicles", () => {
     it("checks the wishes of a tender", () => {
         expect(checkWishes("bus", wishes)).toBe(null);
         expect(checkWishes("bus", {...wishes, maxSpeed: 500})).toBe("invalid_wishes");
-        expect(checkWishes("plane", {capacity: 100, maxSpeed: 700, consumption: 4, price: 20000})).toBe(null);
-        expect(
-            checkWishes("plane", {capacity: 100, doubleDecker: true, maxSpeed: 700, consumption: 4, price: 2e4}),
-        ).toBe("invalid_wishes");
+        expect(checkWishes("bus", {...wishes, layout: {...layout, segments: "www"}})).toBe("invalid_wishes");
+        expect(checkWishes("bus", {...wishes, layout: {...layout, segments: "wwwwwww"}})).toBe("invalid_wishes");
+        expect(checkWishes("bus", {...wishes, layout: {...layout, roof: {40: "ac"}}})).toBe("invalid_wishes");
+        const plane = {layout: defaultLayout("plane"), maxSpeed: 700, consumption: 4, price: 20000};
+        expect(checkWishes("plane", plane)).toBe(null);
+        expect(checkWishes("plane", {...plane, layout: {...plane.layout, engine: "rocket"}})).toBe("invalid_wishes");
         expect(checkWishes("boat", wishes)).toBe("invalid_request");
+        for (const type of ["bus", "train", "plane"]) expect(checkLayout(type, defaultLayout(type))).toBe(true);
     });
 
-    it("makes different offers that follow the wishes, the same for the same seed", () => {
+    it("makes offers with the wished layout, the manufacturer adds its own shape", () => {
         const offers = generateOffers({type: "bus", wishes, seed: 42});
         expect(offers).toEqual(generateOffers({type: "bus", wishes, seed: 42}));
         expect(offers).toHaveLength(TENDER_OFFERS);
         expect(new Set(offers.map((o) => o.manufacturer)).size).toBe(TENDER_OFFERS);
         for (const offer of offers) {
+            expect(offer.layout.segments).toBe(layout.segments);
             expect(offer.layout.doubleDecker).toBe(true);
-            expect(Math.abs(vehicleCapacity(offer) - wishes.capacity)).toBeLessThan(40);
+            expect(vehicleCapacity(offer)).toBe(vehicleCapacity({type: "bus", layout}));
             expect(Math.abs(offer.maxSpeed - wishes.maxSpeed)).toBeLessThan(20);
-            expect(offer.name.length).toBeGreaterThan(0);
+            const parts = assembleVehicle(offer)[0].parts.map((p) => p.name);
+            expect(parts).toContain(`bus_sig_${offer.manufacturer}_front`);
         }
-        const other = generateOffers({type: "bus", wishes, seed: 43});
-        expect(other).not.toEqual(offers);
+        expect(generateOffers({type: "bus", wishes, seed: 43})).not.toEqual(offers);
     });
 
-    it("designs propeller planes for slow wishes", () => {
+    it("has a model file for every part", () => {
+        for (const name of partNames()) {
+            expect(fs.existsSync(new URL(`../frontend/public/models/${name}.glb`, import.meta.url)), name).toBe(true);
+        }
+    });
+
+    it("gives the parts roles for the tender editor", () => {
+        const parts = assembleVehicle({type: "bus", layout})[0].parts;
+        expect(parts.filter((p) => p.role === "segment")).toHaveLength(layout.segments.length);
+        expect(parts.find((p) => p.role === "roof").index).toBe(3);
+        expect(parts.some((p) => p.role === "signature")).toBe(false);
+    });
+
+    it("still answers old tenders without a layout", () => {
         const offers = generateOffers({
             type: "plane",
             wishes: {capacity: 70, maxSpeed: 480, consumption: 2.5, price: 15000},

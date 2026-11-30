@@ -58,8 +58,7 @@ export function fleetRoutes({db}) {
             return;
         }
         const clean = {
-            capacity: Number(wishes.capacity),
-            doubleDecker: Boolean(wishes.doubleDecker),
+            layout: wishes.layout,
             maxSpeed: Number(wishes.maxSpeed),
             consumption: Number(wishes.consumption),
             price: Number(wishes.price),
