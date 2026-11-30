@@ -32,6 +32,7 @@ import {PoliticsView} from "./politicsview.js";
 import {VehiclePreview} from "./vehiclepreview.js";
 import {drawLogo} from "./vehiclemodel.js";
 import {SidePanel} from "../components/panels.js";
+import "../components/slider.js";
 import {EventsView} from "./events.js";
 import {Dialog} from "./dialog.js";
 import {Tutorials} from "./tutorial.js";

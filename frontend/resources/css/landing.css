@@ -1,0 +1,224 @@
+/* The features of the game on the homepage: one band per feature with a clip from the game, the bands change
+   between the two backgrounds of the page, the clip changes sides. */
+
+.features {
+    display: flex;
+    flex-direction: column;
+}
+
+.feature-band {
+    border-top: 4px solid var(--color-line);
+}
+
+.feature-band:nth-child(even) {
+    background: var(--color-bg-raised);
+}
+
+.feature {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 3rem;
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 5rem max(1.5rem, env(safe-area-inset-right)) 5rem max(1.5rem, env(safe-area-inset-left));
+}
+
+.feature-band:nth-child(even) .feature-media {
+    order: 2;
+}
+
+.feature-media {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    max-width: 100%;
+    background: var(--color-black);
+    box-shadow:
+        -4px 0 0 var(--color-line-hi),
+        4px 0 0 var(--color-line-hi),
+        0 -4px 0 var(--color-line-hi),
+        0 4px 0 var(--color-line-hi),
+        10px 10px 0 4px var(--color-black);
+}
+
+.feature-media video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* a small sign on the clip: these are real scenes of the game */
+.feature-media .scene-label {
+    position: absolute;
+    left: 0.6rem;
+    top: 0.6rem;
+    padding: 0.15rem 0.45rem;
+    font-size: 0.65rem;
+    color: var(--color-black);
+    background: var(--color-bus);
+}
+
+.feature-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.feature-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--color-bus);
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
+}
+
+.feature-eyebrow img {
+    width: 32px;
+    height: 32px;
+    image-rendering: pixelated;
+}
+
+.feature-text h2 {
+    font-size: clamp(1.6rem, 3.4vw, 2.4rem);
+    font-weight: 700;
+    line-height: 1.15;
+    text-wrap: balance;
+}
+
+.feature-text p {
+    color: var(--color-mute);
+    line-height: 1.8;
+    max-width: 34rem;
+}
+
+.feature-closing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+    padding: 5rem 1.5rem 6rem;
+    text-align: center;
+    border-top: 4px solid var(--color-line);
+}
+
+.feature-closing h2 {
+    font-size: clamp(1.6rem, 4vw, 2.6rem);
+    font-weight: 700;
+}
+
+/* The compact navigation at the right edge: an icon per feature, the one on screen is marked. It is gone while
+   the page is at the very top. */
+.feature-nav {
+    position: fixed;
+    right: max(0.75rem, env(safe-area-inset-right));
+    top: 50%;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.4rem;
+    background: var(--color-bg-raised);
+    box-shadow:
+        -4px 0 0 var(--color-line),
+        4px 0 0 var(--color-line),
+        0 -4px 0 var(--color-line),
+        0 4px 0 var(--color-line);
+    transform: translate(calc(100% + 2rem), -50%);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        transform 0.3s steps(6),
+        opacity 0.3s;
+}
+
+.feature-nav.visible {
+    transform: translate(0, -50%);
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.feature-nav a {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border: 3px solid transparent;
+    background: var(--color-panel);
+}
+
+.feature-nav a img {
+    width: 24px;
+    height: 24px;
+    image-rendering: pixelated;
+}
+
+.feature-nav a:hover,
+.feature-nav a:focus-visible {
+    border-color: var(--color-line-hi);
+    outline: none;
+}
+
+.feature-nav a.active {
+    border-color: var(--color-bus);
+    background: var(--color-bus-dark);
+}
+
+/* the name of the feature next to the icon, on a mouse when it is pointed at */
+.feature-nav a span {
+    position: absolute;
+    right: calc(100% + 0.8rem);
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 0.3rem 0.55rem;
+    font-size: 0.7rem;
+    white-space: nowrap;
+    color: var(--color-ink);
+    background: var(--color-bg-raised);
+    box-shadow: 0 0 0 3px var(--color-line);
+    visibility: hidden;
+}
+
+.feature-nav a:hover span,
+.feature-nav a:focus-visible span {
+    visibility: visible;
+}
+
+@media (max-width: 900px) {
+    .feature {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2rem;
+        padding-block: 3.5rem;
+        /* room for the navigation at the edge */
+        padding-right: max(4rem, env(safe-area-inset-right));
+    }
+
+    .feature-band:nth-child(even) .feature-media {
+        order: 0;
+    }
+
+    .feature-nav {
+        right: max(0.4rem, env(safe-area-inset-right));
+        gap: 0.25rem;
+        padding: 0.25rem;
+    }
+
+    .feature-nav a {
+        width: 2.1rem;
+        height: 2.1rem;
+    }
+
+    .feature-nav a img {
+        width: 20px;
+        height: 20px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .feature-nav {
+        transition: none;
+    }
+}

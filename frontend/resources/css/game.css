@@ -851,9 +851,6 @@ canvas.blueprint {
 
 .slider-row input[type="range"] {
     margin: 0;
-    padding: 0;
-    accent-color: var(--color-bus);
-    box-shadow: none;
 }
 
 @media (max-width: 768px) {
@@ -1468,8 +1465,6 @@ canvas.blueprint {
 
 .sound-settings input {
     margin: 0;
-    padding: 0.25rem;
-    accent-color: var(--color-bus);
 }
 
 /* the language buttons fit next to each other in the settings */
@@ -1951,7 +1946,6 @@ canvas.blueprint {
 
 .policy input[type="range"] {
     width: 100%;
-    accent-color: var(--color-bus);
 }
 
 .quest-entry {

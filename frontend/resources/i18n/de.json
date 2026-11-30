@@ -301,7 +301,60 @@
         "text": "Baue deine Stadt auf echtem Gelände. Baue Schienen, Straßen und Gebäude, um das beste Transportnetz zu entwickeln. Teste dein Angebot gegen Passagierfluten, allein oder im PvP.",
         "play": "Jetzt spielen",
         "footer": "ÖPNV Empire - Immer im Aufbau",
-        "language": "English"
+        "language": "English",
+        "features": {
+            "scene": "Spielszene",
+            "nav": "Features",
+            "closing": "Bereit für den Ansturm?",
+            "city": {
+                "short": "Stadt",
+                "eyebrow": "Echtes Gelände",
+                "title": "Bau deine Stadt",
+                "text": "Wähl einen Ort auf der Weltkarte und bau auf seinem echten Gelände: Straßen, Schienen, Haltestellen, Wohnviertel und Läden. Eine durchsichtige Vorschau zeigt, wo und wie herum ein Gebäude steht, bevor du es baust."
+            },
+            "vehicles": {
+                "short": "Fahrzeuge",
+                "eyebrow": "Busse, Bahnen, Flugzeuge",
+                "title": "Bring die Stadt in Bewegung",
+                "text": "Leg Linien zwischen deinen Haltestellen an und kauf Fahrzeuge von Herstellern aus aller Welt. Jedes fährt seinen Fahrplan, mit Diesel, Strom oder Wasserstoff, und nachts mit Licht."
+            },
+            "plan": {
+                "short": "Netzplan",
+                "eyebrow": "Fahrpläne und Netzplan",
+                "title": "Plan wie ein Verkehrsbetrieb",
+                "text": "Stell Takt und Betriebszeiten jeder Linie ein, setz die Preise und behalte im Netzplan den Überblick, gezeichnet wie die Pläne an echten Haltestellen."
+            },
+            "rush": {
+                "short": "Ansturm",
+                "eyebrow": "Stabilitätstest und PvP",
+                "title": "Halte dem Ansturm stand",
+                "text": "Schick Fahrgastfluten auf dein eigenes Netz oder greif im PvP das Netz anderer Spieler an. Wer seine Fahrgäste besser ans Ziel bringt, gewinnt Geld und Rating."
+            },
+            "power": {
+                "short": "Strom",
+                "eyebrow": "Strom und Energie",
+                "title": "Halte die Stadt am Netz",
+                "text": "Kraftwerke, Windräder und Speicher liefern den Strom, Freileitungen und Erdkabel bringen ihn zu den Umspannwerken. Die Stromansicht zeigt auf einen Blick, wo noch etwas fehlt."
+            },
+            "lab": {
+                "short": "Labor",
+                "eyebrow": "Labor und Konstruktionsbüro",
+                "title": "Entwirf eigene Fahrzeuge",
+                "text": "Erforsch neue Teile und Antriebe und bau daraus im Konstruktionsbüro eigene Busse, Züge und Flugzeuge. Gute Entwürfe verkaufst du sogar an andere Firmen."
+            },
+            "company": {
+                "short": "Firma",
+                "eyebrow": "Personal, Zeitung, Politik",
+                "title": "Führ deine Firma",
+                "text": "Stell Fahrer und Hotelpersonal ein, leg Löhne und Regeln fest und halte die Belegschaft bei Laune, sonst streikt sie und die Zeitung schreibt darüber. Ist die Firma groß genug, redet auch der Stadtrat mit dir."
+            },
+            "daynight": {
+                "short": "Tag und Nacht",
+                "eyebrow": "Tag und Nacht",
+                "title": "Eine Stadt, die lebt",
+                "text": "Die Sonne geht über deiner Stadt auf und unter, Fenster und Laternen gehen an, Scheinwerfer leuchten auf den Straßen. Dazu kommen Wetter, Ereignisse und ein eigener 8-Bit-Soundtrack."
+            }
+        }
     },
     "forms": {
         "tabLogin": "Login",

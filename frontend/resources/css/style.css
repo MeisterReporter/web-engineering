@@ -5,6 +5,7 @@
 @import "./tabs.css";
 @import "./tooltips.css";
 @import "./game.css";
+@import "./landing.css";
 
 :root {
     --cell: 32;
@@ -443,6 +444,104 @@ input {
 input:focus {
     @apply pixel-border-hi outline-4 outline-dashed outline-white;
     outline-offset: 6px;
+}
+
+/* Sliders in the pixel style: a sunken track with a pixel edge that is yellow up to the knob, the knob a square
+   button with a pixel edge. Firefox draws the yellow part itself, the other browsers get it as --fill
+   (components/slider.js). */
+input[type="range"] {
+    appearance: none;
+    height: 28px;
+    padding: 0 6px;
+    margin: 0.25rem 0;
+    background: transparent;
+    box-shadow: none;
+    cursor: pointer;
+}
+
+input[type="range"]:focus {
+    outline: none;
+    box-shadow: none;
+}
+
+input[type="range"]:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+    height: 8px;
+    background: linear-gradient(to right, var(--color-bus) var(--fill, 50%), var(--color-bg) var(--fill, 50%));
+    box-shadow:
+        -4px 0 0 var(--color-line-hi),
+        4px 0 0 var(--color-line-hi),
+        0 -4px 0 var(--color-line-hi),
+        0 4px 0 var(--color-line-hi);
+}
+
+input[type="range"]::-moz-range-track {
+    height: 8px;
+    background: var(--color-bg);
+    box-shadow:
+        -4px 0 0 var(--color-line-hi),
+        4px 0 0 var(--color-line-hi),
+        0 -4px 0 var(--color-line-hi),
+        0 4px 0 var(--color-line-hi);
+}
+
+input[type="range"]::-moz-range-progress {
+    height: 8px;
+    background: var(--color-bus);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 14px;
+    height: 24px;
+    margin-top: -8px;
+    border: 0;
+    border-radius: 0;
+    background: var(--color-ink);
+    box-shadow:
+        inset -3px -3px 0 var(--color-mute),
+        0 0 0 3px var(--color-black);
+}
+
+input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 24px;
+    border: 0;
+    border-radius: 0;
+    background: var(--color-ink);
+    box-shadow:
+        inset -3px -3px 0 var(--color-mute),
+        0 0 0 3px var(--color-black);
+}
+
+input[type="range"]:hover::-webkit-slider-thumb,
+input[type="range"]:active::-webkit-slider-thumb {
+    background: var(--color-bus);
+    box-shadow:
+        inset -3px -3px 0 var(--color-bus-dark),
+        0 0 0 3px var(--color-black);
+}
+
+input[type="range"]:hover::-moz-range-thumb,
+input[type="range"]:active::-moz-range-thumb {
+    background: var(--color-bus);
+    box-shadow:
+        inset -3px -3px 0 var(--color-bus-dark),
+        0 0 0 3px var(--color-black);
+}
+
+input[type="range"]:focus-visible::-webkit-slider-thumb {
+    outline: 3px dashed var(--color-white);
+    outline-offset: 3px;
+}
+
+input[type="range"]:focus-visible::-moz-range-thumb {
+    outline: 3px dashed var(--color-white);
+    outline-offset: 3px;
 }
 
 input::placeholder {

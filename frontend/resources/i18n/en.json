@@ -301,7 +301,60 @@
         "text": "Build your city on real terrain. Build rails, roads and buildings to develop the best transport network. Test it against floods of passengers, alone or in PvP.",
         "play": "Play now",
         "footer": "ÖPNV Empire - Always under construction",
-        "language": "Deutsch"
+        "language": "Deutsch",
+        "features": {
+            "scene": "Game scene",
+            "nav": "Features",
+            "closing": "Ready for the rush?",
+            "city": {
+                "short": "City",
+                "eyebrow": "Real terrain",
+                "title": "Build your city",
+                "text": "Pick a place on the world map and build on its real terrain: roads, rails, stops, homes and shops. A see-through preview shows where a building goes and which way it faces before you build it."
+            },
+            "vehicles": {
+                "short": "Vehicles",
+                "eyebrow": "Buses, trains, planes",
+                "title": "Get the city moving",
+                "text": "Draw lines between your stops and buy vehicles from makers all over the world. Every one drives its timetable, on diesel, power or hydrogen, and with its lights on at night."
+            },
+            "plan": {
+                "short": "Network",
+                "eyebrow": "Timetables and network map",
+                "title": "Plan like a transit company",
+                "text": "Set the interval and hours of every line, choose the fares and keep an eye on everything in the network map, drawn like the maps at real stops."
+            },
+            "rush": {
+                "short": "Rush",
+                "eyebrow": "Stability test and PvP",
+                "title": "Withstand the rush",
+                "text": "Send floods of passengers onto your own network or attack other players' networks in PvP. Whoever gets their passengers there better wins money and rating."
+            },
+            "power": {
+                "short": "Power",
+                "eyebrow": "Power and energy",
+                "title": "Keep the city on the grid",
+                "text": "Power plants, wind turbines and storage make the power, lines and cables bring it to the substations. The power view shows at a glance where something is missing."
+            },
+            "lab": {
+                "short": "Lab",
+                "eyebrow": "Lab and design office",
+                "title": "Design your own vehicles",
+                "text": "Research new parts and drives and put your own buses, trains and planes together in the design office. You can even sell good designs to other companies."
+            },
+            "company": {
+                "short": "Company",
+                "eyebrow": "Staff, newspaper, politics",
+                "title": "Run your company",
+                "text": "Hire drivers and hotel staff, set wages and rules and keep your people happy, or they strike and the newspaper writes about it. Once your company is big enough, the city council talks to you too."
+            },
+            "daynight": {
+                "short": "Day and night",
+                "eyebrow": "Day and night",
+                "title": "A city that lives",
+                "text": "The sun rises and sets over your city, windows and street lamps light up, headlights shine on the roads. Add weather, events and an 8-bit soundtrack of its own."
+            }
+        }
     },
     "forms": {
         "tabLogin": "Login",
