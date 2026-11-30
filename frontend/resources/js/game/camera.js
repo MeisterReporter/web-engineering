@@ -25,16 +25,21 @@ export class CameraControls {
     pinch = null;
     rotateStart = null;
     bounds = 64;
+    painting = false;
 
     /**
      * @param {THREE.PerspectiveCamera} camera
      * @param {HTMLElement} element - Element that receives the pointer events (the canvas).
      * @param {(event: PointerEvent) => void} onClick - Called for a pointer up without dragging.
+     * @param {Object} [paint] - Dragging with the left button can draw instead of moving the map.
+     * @param {(event: PointerEvent) => boolean} paint.canPaint - Whether this press draws.
+     * @param {(phase: "start"|"move"|"end", event: PointerEvent) => void} paint.onPaint
      */
-    constructor(camera, element, onClick) {
+    constructor(camera, element, onClick, paint = null) {
         this.camera = camera;
         this.element = element;
         this.onClick = onClick;
+        this.paint = paint;
 
         element.addEventListener("pointerdown", (e) => this.pointerDown(e));
         element.addEventListener("pointermove", (e) => this.pointerMove(e));
@@ -79,8 +84,16 @@ export class CameraControls {
 
     pointerDown(e) {
         this.element.setPointerCapture(e.pointerId);
-        this.pointers.set(e.pointerId, {x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY});
+        this.pointers.set(e.pointerId, {
+            x: e.clientX,
+            y: e.clientY,
+            startX: e.clientX,
+            startY: e.clientY,
+            button: e.button,
+        });
         this.dragged = false;
+        this.painting = this.pointers.size === 1 && e.button === 0 && (this.paint?.canPaint(e) ?? false);
+        if (this.painting) this.paint.onPaint("start", e);
         if (this.pointers.size === 2) {
             const [a, b] = [...this.pointers.values()];
             this.pinch = Math.hypot(a.x - b.x, a.y - b.y);
@@ -100,7 +113,9 @@ export class CameraControls {
             this.dragged = true;
         }
 
-        if (this.pointers.size === 1 && this.dragged) {
+        if (this.painting) {
+            this.paint.onPaint("move", e);
+        } else if (this.pointers.size === 1 && this.dragged) {
             const scale = this.distance / this.element.clientHeight;
             this.pan(-dx * scale, -dy * scale);
         } else if (this.pointers.size === 2) {
@@ -122,7 +137,13 @@ export class CameraControls {
         const wasSingle = this.pointers.size === 1;
         this.pointers.delete(e.pointerId);
         if (this.pointers.size < 2) this.pinch = null;
-        if (wasSingle && !this.dragged) {
+        if (this.painting) {
+            this.painting = false;
+            this.paint.onPaint("end", e);
+            return;
+        }
+        // only the left button (or a finger) clicks, the others just move the map
+        if (wasSingle && !this.dragged && e.button === 0) {
             this.onClick(e);
         }
     }

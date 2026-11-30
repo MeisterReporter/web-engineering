@@ -19,8 +19,10 @@ export class GameScene {
      * @param {Object} handlers
      * @param {(cell: {x: number, y: number}|null, event: PointerEvent) => void} handlers.onClick
      * @param {(cell: {x: number, y: number}|null) => void} handlers.onHover
+     * @param {(event: PointerEvent) => boolean} [handlers.canPaint] - Whether dragging with the left button draws.
+     * @param {(phase: string, cell: {x: number, y: number}|null, event: PointerEvent) => void} [handlers.onPaint]
      */
-    constructor(canvas, {onClick, onHover}) {
+    constructor(canvas, {onClick, onHover, canPaint = () => false, onPaint = () => {}}) {
         this.canvas = canvas;
         this.renderer = new THREE.WebGLRenderer({canvas, antialias: true});
         this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -29,17 +31,22 @@ export class GameScene {
         this.scene.fog = new THREE.Fog(this.scene.background, 90, 180);
 
         this.camera = new THREE.PerspectiveCamera(45, 1, 0.5, 400);
-        this.controls = new CameraControls(this.camera, canvas, (e) => onClick(this.cellAt(e), e));
+        this.controls = new CameraControls(this.camera, canvas, (e) => onClick(this.cellAt(e), e), {
+            canPaint: (e) => canPaint(e),
+            onPaint: (phase, e) => onPaint(phase, this.cellAt(e), e),
+        });
         this.controls.target.set(GRID_SIZE / 2, 0, GRID_SIZE / 2);
 
         const sun = new THREE.DirectionalLight(themeColor("--color-ink"), 2.2);
+        this.sun = sun;
         sun.position.set(40, 80, 20);
         sun.target.position.set(GRID_SIZE / 2, 0, GRID_SIZE / 2);
         sun.castShadow = true;
         sun.shadow.mapSize.set(2048, 2048);
         Object.assign(sun.shadow.camera, {left: -50, right: 50, top: 50, bottom: -50, far: 200});
         this.scene.add(sun, sun.target);
-        this.scene.add(new THREE.HemisphereLight(themeColor("--color-ink"), themeColor("--color-line"), 1.2));
+        this.hemisphere = new THREE.HemisphereLight(themeColor("--color-ink"), themeColor("--color-line"), 1.2);
+        this.scene.add(this.hemisphere);
 
         canvas.addEventListener("pointermove", (e) => {
             if (e.pointerType === "mouse") onHover(this.cellAt(e));
@@ -57,6 +64,19 @@ export class GameScene {
         this.renderer.setSize(width, height, false);
         this.camera.aspect = width / height;
         this.camera.updateProjectionMatrix();
+    }
+
+    /**
+     * Sun and sky for the time of day (see daylight.js). At night a weak blue light from above stays.
+     */
+    setDaylight({light, elevation, azimuth, color}) {
+        const center = GRID_SIZE / 2;
+        const height = 20 + Math.max(elevation, 0.3) * 70;
+        this.sun.position.set(center + Math.cos(azimuth) * 60, height, center + 25);
+        this.sun.intensity = 0.4 + 1.8 * light;
+        this.sun.color.copy(color);
+        this.hemisphere.intensity = 0.55 + 0.65 * light;
+        this.hemisphere.color.copy(color);
     }
 
     /**

@@ -59,7 +59,11 @@
         "pumped_storage": "Pumpspeicherwerk",
         "hydrogen_storage": "Wasserstoffspeicher",
         "fuel_depot": "Tanklager",
-        "coal_yard": "Kohlebunker"
+        "coal_yard": "Kohlebunker",
+        "road_curve_2": "Kurve (mittel)",
+        "road_curve_3": "Kurve (weit)",
+        "rail_curve_2": "Gleisbogen (mittel)",
+        "rail_curve_3": "Gleisbogen (weit)"
     },
     "tools": {
         "inspect": "Info",
@@ -67,7 +71,8 @@
         "undo": "Rückgängig ({seconds})",
         "rotateHint": "R: drehen, Esc: abbrechen",
         "rotate": "Drehen",
-        "rotateKey": "R"
+        "rotateKey": "R",
+        "drawHint": "Maustaste gedrückt halten und ziehen, um eine Strecke zu bauen. Rechte Maustaste verschiebt die Karte."
     },
     "object": {
         "level": "Level {level} / {max}",
@@ -653,8 +658,8 @@
         }
     },
     "buildingInfo": {
-        "road": "Busse fahren auf Straßen.",
-        "rail": "Züge fahren auf Schienen, nicht zu steil.",
+        "road": "Busse fahren auf Straßen. Mit gedrückter Maustaste ziehen baut eine ganze Strecke, mit Shift nur gerade.",
+        "rail": "Züge fahren auf Schienen, nicht zu steil. Mit gedrückter Maustaste ziehen baut eine ganze Strecke, mit Shift nur gerade.",
         "bus_stop": "Halt für Buslinien.",
         "train_station": "Halt für Zuglinien.",
         "airport": "Flughafen und Hangar für Flugzeuge.",
@@ -684,7 +689,11 @@
         "fuel_depot": "Diesel und Kerosin für mehr Fahrzeuge. Es riecht, Häuser daneben verlieren Einnahmen.",
         "coal_yard": "Kohle für Dampfloks. Staubig.",
         "bus_depot": "Platz für Busse.",
-        "train_depot": "Platz für Züge."
+        "train_depot": "Platz für Züge.",
+        "road_curve_2": "Weite Kurve über 2 x 2 Felder. Verbindet nur ihre beiden Enden, dort braucht sie eine gerade Straße. R dreht sie.",
+        "road_curve_3": "Sehr weite Kurve über 3 x 3 Felder. Verbindet nur ihre beiden Enden, dort braucht sie eine gerade Straße. R dreht sie.",
+        "rail_curve_2": "Gleisbogen über 2 x 2 Felder, Züge fahren ihn ruhiger als eine Ecke. Verbindet nur seine beiden Enden. R dreht ihn.",
+        "rail_curve_3": "Weiter Gleisbogen über 3 x 3 Felder. Verbindet nur seine beiden Enden. R dreht ihn."
     },
     "station": {
         "departures": "Abfahrten",

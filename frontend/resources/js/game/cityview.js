@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {BUILDINGS} from "@shared/balancing.js";
 import {objectSize, Occupancy} from "@shared/grid.js";
+import {curveGeometry, isCurve} from "@shared/tracks.js";
 import {themeColor} from "./theme.js";
 
 const NEIGHBOURS = [
@@ -43,6 +44,9 @@ for (const [type, building] of Object.entries(BUILDINGS)) {
     }
 }
 for (const level of Object.keys(ROTOR)) MODEL_NAMES.push(modelName("wind_turbine_rotor", Number(level)));
+for (const track of ["road", "rail"]) {
+    for (const size of [1, 2, 3]) MODEL_NAMES.push(`${track}_curve_${size}`);
+}
 
 /**
  * Track type ("road" or "rail") an object connects to, or null.
@@ -130,16 +134,39 @@ export class CityView {
         group.position.set(object.x + w / 2, this.groundY(object), object.y + h / 2);
 
         const track = BUILDINGS[object.type].track;
+        if (isCurve(object)) {
+            const curve = this.model(`${track}_curve_${BUILDINGS[object.type].curve}`);
+            curve.rotation.y = -object.rot * (Math.PI / 2);
+            group.add(curve);
+            conformToTerrain(group, this.terrain);
+            return group;
+        }
         if (track != null) {
-            group.add(this.model(`${track}_node`));
-            NEIGHBOURS.forEach((n, index) => {
+            const arms = NEIGHBOURS.map((n) => {
                 const other = this.occupancy.get(object.x + n.x, object.y + n.y);
-                if (other == null || trackOf(other.type) !== track) return;
-                const arm = this.model(`${track}_arm`);
-                arm.rotation.y = -index * (Math.PI / 2);
-                group.add(arm);
+                if (other == null || trackOf(other.type) !== track) return false;
+                // a curve only connects at its ends
+                return !isCurve(other) || curveGeometry(other).ends.some((e) => e.x === object.x && e.y === object.y);
             });
-            if (this.terrain.isWater(object.x, object.y)) {
+            const water = this.terrain.isWater(object.x, object.y);
+            const connected = arms.flatMap((arm, index) => (arm ? [index] : []));
+            // a corner is drawn as a curve, the vehicles drive around it the same way
+            if (!water && connected.length === 2 && (connected[1] - connected[0]) % 2 === 1) {
+                const first = connected[1] - connected[0] === 3 ? connected[1] : connected[0];
+                const curve = this.model(`${track}_curve_1`);
+                curve.rotation.y = -((first + 1) % 4) * (Math.PI / 2);
+                group.add(curve);
+                conformToTerrain(group, this.terrain);
+                return group;
+            }
+            group.add(this.model(`${track}_node`));
+            arms.forEach((arm, index) => {
+                if (!arm) return;
+                const mesh = this.model(`${track}_arm`);
+                mesh.rotation.y = -index * (Math.PI / 2);
+                group.add(mesh);
+            });
+            if (water) {
                 group.position.y = this.terrain.waterLevel(object.x, object.y) + 0.3;
                 group.add(this.model("bridge"));
             } else {

@@ -59,7 +59,11 @@
         "pumped_storage": "Pumped storage",
         "hydrogen_storage": "Hydrogen storage",
         "fuel_depot": "Fuel depot",
-        "coal_yard": "Coal yard"
+        "coal_yard": "Coal yard",
+        "road_curve_2": "Curve (medium)",
+        "road_curve_3": "Curve (wide)",
+        "rail_curve_2": "Rail curve (medium)",
+        "rail_curve_3": "Rail curve (wide)"
     },
     "tools": {
         "inspect": "Info",
@@ -67,7 +71,8 @@
         "undo": "Undo ({seconds})",
         "rotateHint": "R: rotate, Esc: cancel",
         "rotate": "Rotate",
-        "rotateKey": "R"
+        "rotateKey": "R",
+        "drawHint": "Hold the mouse button and drag to build a stretch. The right mouse button moves the map."
     },
     "object": {
         "level": "Level {level} / {max}",
@@ -653,8 +658,8 @@
         }
     },
     "buildingInfo": {
-        "road": "Buses drive on roads.",
-        "rail": "Trains drive on rails, not too steep.",
+        "road": "Buses drive on roads. Hold the mouse button and drag to build a whole stretch, with Shift only straight.",
+        "rail": "Trains drive on rails, not too steep. Hold the mouse button and drag to build a whole stretch, with Shift only straight.",
         "bus_stop": "Stop for bus lines.",
         "train_station": "Stop for train lines.",
         "airport": "Airport and hangar for planes.",
@@ -684,7 +689,11 @@
         "fuel_depot": "Diesel and kerosene for more vehicles. It smells, houses next to it lose income.",
         "coal_yard": "Coal for steam trains. Dusty.",
         "bus_depot": "Room for buses.",
-        "train_depot": "Room for trains."
+        "train_depot": "Room for trains.",
+        "road_curve_2": "Wide curve over 2 x 2 cells. Only connects at its two ends, there it needs a straight road. R turns it.",
+        "road_curve_3": "Very wide curve over 3 x 3 cells. Only connects at its two ends, there it needs a straight road. R turns it.",
+        "rail_curve_2": "Rail curve over 2 x 2 cells, trains take it more smoothly than a corner. Only connects at its two ends. R turns it.",
+        "rail_curve_3": "Wide rail curve over 3 x 3 cells. Only connects at its two ends. R turns it."
     },
     "station": {
         "departures": "Departures",

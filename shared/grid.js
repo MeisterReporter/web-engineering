@@ -87,7 +87,8 @@ export function checkPlacement({field, occupancy, type, x, y, rot}) {
         if (!inBounds(cell.x, cell.y)) return {error: "out_of_bounds", bridges};
         if (occupancy.get(cell.x, cell.y) != null) return {error: "occupied", bridges};
         if (isWater(field, cell.x, cell.y)) {
-            if (building.track == null) return {error: "water", bridges};
+            // curves can't be bridges
+            if (building.track == null || building.curve != null) return {error: "water", bridges};
             bridges++;
             // the slope of the sea floor doesn't matter for a bridge
             continue;

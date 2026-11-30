@@ -7,7 +7,8 @@ import {checkPlacement, objectSize} from "@shared/grid.js";
 import {GameScene} from "./scene.js";
 import {Terrain} from "./terrain.js";
 import {CityView, MODEL_NAMES} from "./cityview.js";
-import {model, preloadModels} from "./models.js";
+import {model, preloadModels, setGlow} from "./models.js";
+import {daylight, dayMinute} from "./daylight.js";
 import {pickLocation} from "./worldmap.js";
 import {BuildMenu} from "./buildmenu.js";
 import {ObjectPanel} from "./objectpanel.js";
@@ -28,6 +29,25 @@ import {EventsView} from "./events.js";
 import {stationNames} from "./network.js";
 
 const TOAST_DURATION = 3000;
+
+function isStraightTrack(type) {
+    return BUILDINGS[type]?.track != null && BUILDINGS[type].curve == null;
+}
+
+/**
+ * Cells from a to b (both included) where every cell touches the one before at a side, so the track is
+ * connected.
+ */
+function gridSteps(a, b) {
+    const cells = [{...a}];
+    let {x, y} = a;
+    while (x !== b.x || y !== b.y) {
+        if (Math.abs(b.x - x) >= Math.abs(b.y - y)) x += Math.sign(b.x - x);
+        else y += Math.sign(b.y - y);
+        cells.push({x, y});
+    }
+    return cells;
+}
 /** The client asks for money, rates and events this often, the server rolls the events then. */
 const STATUS_SECONDS = 20;
 /** Game minutes between two updates of the departure board of a selected station. */
@@ -51,6 +71,10 @@ class Game {
                 this.hover = cell;
                 this.updateFootprint();
             },
+            // on touch one finger moves the map, so only the mouse draws
+            canPaint: (event) =>
+                event.pointerType === "mouse" && this.tool.mode === "build" && isStraightTrack(this.tool.type),
+            onPaint: (phase, cell, event) => this.paintTrack(phase, cell, event),
         });
         this.scene.onUpdate((dt, time) => {
             this.terrain?.update(time);
@@ -61,6 +85,7 @@ class Game {
                 this.lineView?.animate(dt);
             }
             this.cityView?.animate(dt);
+            this.updateDaylight();
             this.tickMoney(dt);
             this.updateUndo();
             this.updateClock();
@@ -289,6 +314,16 @@ class Game {
         }
     }
 
+    /**
+     * Day and night with the game clock: the light of the sun, the ground and the shining windows.
+     */
+    updateDaylight() {
+        const day = daylight(dayMinute(Date.now()));
+        this.scene.setDaylight(day);
+        this.terrain?.setLight(day.color);
+        setGlow(1 - day.light);
+    }
+
     updateHealth(health) {
         const element = document.querySelector("#hud-health .value");
         element.textContent = formatNumber(health * 100) + " %";
@@ -394,7 +429,7 @@ class Game {
         this.terrain?.showGrid(tool.mode === "build", (x, y) => this.cityView.occupancy.get(x, y) != null);
         this.updateFootprint();
         if (tool.mode === "build") {
-            this.toast(t("tools.rotateHint"));
+            this.toast(t(isStraightTrack(tool.type) ? "tools.drawHint" : "tools.rotateHint"));
         }
     }
 
@@ -459,6 +494,30 @@ class Game {
         } else {
             this.select(object);
         }
+    }
+
+    /**
+     * Roads and rails are drawn while the button is held, with Shift only in a straight line.
+     */
+    paintTrack(phase, cell, event) {
+        if (phase === "start") {
+            this.stroke = {start: cell, last: null, cells: new Set()};
+        }
+        if (cell == null || this.stroke == null) return;
+        let target = cell;
+        const start = this.stroke.start ?? cell;
+        if (event.shiftKey) {
+            const horizontal = Math.abs(cell.x - start.x) >= Math.abs(cell.y - start.y);
+            target = horizontal ? {x: cell.x, y: start.y} : {x: start.x, y: cell.y};
+        }
+        for (const step of gridSteps(this.stroke.last ?? target, target)) {
+            const key = step.y * 1000 + step.x;
+            if (this.stroke.cells.has(key) || this.cityView.occupancy.get(step.x, step.y) != null) continue;
+            this.stroke.cells.add(key);
+            this.action("POST", "/city/objects", null, {type: this.tool.type, x: step.x, y: step.y, rot: 0});
+        }
+        this.stroke.last = target;
+        if (phase === "end") this.stroke = null;
     }
 
     addStop(object) {

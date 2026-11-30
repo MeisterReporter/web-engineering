@@ -116,6 +116,7 @@ describe("assets", () => {
     it("has a model for every level and look and an icon for every building", () => {
         for (const [type, building] of Object.entries(BUILDINGS)) {
             expect(exists(`img/icons/${type}.png`), type).toBe(true);
+            if (building.curve != null) expect(exists(`models/${type}.glb`), type).toBe(true);
             if (building.track != null) continue;
             for (let level = 1; level <= building.maxLevel; level++) {
                 for (let variant = 1; variant <= (building.variants ?? 1); variant++) {

@@ -44,6 +44,7 @@ const fragmentShader = /* glsl */ `
     uniform sampler2D uSurface;
     uniform sampler2D uAtlas;
     uniform sampler2D uBlocked;
+    uniform vec3 uLight;
     varying float vHeight;
     varying vec2 vCell;
     varying vec3 vNormal2;
@@ -67,6 +68,8 @@ const fragmentShader = /* glsl */ `
 
         float light = dot(normalize(vNormal2), normalize(vec3(0.4, 1.0, 0.3)));
         color *= floor((0.55 + 0.45 * light) * 6.0) / 6.0 + 0.1;
+        // time of day
+        color *= uLight;
 
         if (uShowGrid > 0.5) {
             vec2 f = fract(vCell);
@@ -97,13 +100,14 @@ const waterFragmentShader = /* glsl */ `
     uniform vec3 uWater;
     uniform vec3 uWaterHi;
     uniform float uTime;
+    uniform vec3 uLight;
     varying vec2 vCell;
 
     void main() {
         float wave = sin(vCell.x * 1.7 + uTime * 1.3) + sin(vCell.y * 2.3 - uTime * 0.9);
         // hard steps instead of a smooth gradient
         float band = step(1.55, wave);
-        gl_FragColor = vec4(mix(uWater, uWaterHi, band * 0.6), 0.85);
+        gl_FragColor = vec4(mix(uWater, uWaterHi, band * 0.6) * uLight, 0.85);
         #include <colorspace_fragment>
     }
 `;
@@ -282,6 +286,7 @@ export class Terrain {
                 uSurface: {value: this.surfaceTexture},
                 uAtlas: {value: atlas},
                 uBlocked: {value: this.blockedTexture},
+                uLight: {value: new THREE.Color(1, 1, 1)},
             },
         });
         return this.material;
@@ -311,6 +316,7 @@ export class Terrain {
                 uWater: {value: themeColor("--color-terrain-water")},
                 uWaterHi: {value: themeColor("--color-terrain-water-hi")},
                 uTime: {value: 0},
+                uLight: {value: new THREE.Color(1, 1, 1)},
             },
         });
         return new THREE.Mesh(geometry, this.waterMaterial);
@@ -382,6 +388,14 @@ export class Terrain {
 
     clearFootprint() {
         this.material.uniforms.uFootprint.value.set(-10, -10, 0, 0);
+    }
+
+    /**
+     * Light of the time of day on the ground and the water.
+     */
+    setLight(color) {
+        this.material.uniforms.uLight.value.copy(color);
+        this.waterMaterial.uniforms.uLight.value.copy(color);
     }
 
     update(time) {

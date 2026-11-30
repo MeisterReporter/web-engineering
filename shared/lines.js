@@ -1,6 +1,7 @@
 import {BUILDINGS, GRID_SIZE, MAX_LINE_STOPS, VEHICLES} from "./balancing.js";
 import {buildingStats} from "./buildings.js";
 import {footprint, objectSize, Occupancy} from "./grid.js";
+import {curveGeometry, isCurve, roundCorners} from "./tracks.js";
 
 const NEIGHBOURS = [
     [0, -1],
@@ -28,9 +29,9 @@ export function stationCenter(object) {
 }
 
 /**
- * Shortest way between two stations over roads or rails (breadth first search).
- * Returns the cell centers of the way, starting in the first and ending in the second station,
- * or null if they are not connected.
+ * Shortest way between two stations over roads or rails (breadth first search). Curve pieces are only
+ * entered at one end and left at the other. Returns the points of the way, starting in the first and ending
+ * in the second station, with rounded corners and the arcs of the curves, or null if they are not connected.
  *
  * @param {Occupancy} occupancy
  * @param {Object} from - Station object.
@@ -40,6 +41,8 @@ export function stationCenter(object) {
  */
 export function trackPath(occupancy, from, to, track) {
     const previous = new Int32Array(GRID_SIZE * GRID_SIZE).fill(-2);
+    // the arc that leads to a cell behind a curve
+    const arcs = new Map();
     const queue = [];
     for (const cell of footprint(from.type, from.x, from.y, from.rot)) {
         const index = cell.y * GRID_SIZE + cell.x;
@@ -51,19 +54,35 @@ export function trackPath(occupancy, from, to, track) {
         const x = index % GRID_SIZE;
         const y = Math.floor(index / GRID_SIZE);
         if (occupancy.get(x, y) === to) {
-            const cells = [];
+            const points = [];
             for (let i = index; i !== -1; i = previous[i]) {
-                cells.push({x: (i % GRID_SIZE) + 0.5, y: Math.floor(i / GRID_SIZE) + 0.5});
+                points.push({x: (i % GRID_SIZE) + 0.5, y: Math.floor(i / GRID_SIZE) + 0.5});
+                if (arcs.has(i)) points.push(...[...arcs.get(i)].reverse());
             }
-            cells.reverse();
-            return [stationCenter(from), ...cells, stationCenter(to)];
+            points.reverse();
+            return roundCorners([stationCenter(from), ...points, stationCenter(to)]);
         }
         for (const [dx, dy] of NEIGHBOURS) {
             const nx = x + dx;
             const ny = y + dy;
             if (nx < 0 || ny < 0 || nx >= GRID_SIZE || ny >= GRID_SIZE) continue;
-            const next = ny * GRID_SIZE + nx;
             const object = occupancy.get(nx, ny);
+            if (isCurve(object)) {
+                // through the curve to the cell behind its other end
+                if (BUILDINGS[object.type].track !== track) continue;
+                const {points, ends} = curveGeometry(object);
+                const side = ends.findIndex((end) => end.x === x && end.y === y);
+                const exit = ends[1 - side];
+                if (side < 0 || exit.x < 0 || exit.y < 0 || exit.x >= GRID_SIZE || exit.y >= GRID_SIZE) continue;
+                const behind = exit.y * GRID_SIZE + exit.x;
+                const other = occupancy.get(exit.x, exit.y);
+                if (previous[behind] !== -2 || isCurve(other) || !carries(other, track)) continue;
+                previous[behind] = index;
+                arcs.set(behind, side === 0 ? points : [...points].reverse());
+                queue.push(behind);
+                continue;
+            }
+            const next = ny * GRID_SIZE + nx;
             if (previous[next] !== -2 || !carries(object, track)) continue;
             // other stations are fine to pass, the line just doesn't stop there
             previous[next] = index;
