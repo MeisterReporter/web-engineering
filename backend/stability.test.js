@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, it} from "vitest";
-import {createTestApp, loginAs} from "./testapp.js";
+import {createTestApp, deliver, loginAs} from "./testapp.js";
 import {GRID_SIZE} from "../shared/balancing.js";
 import {isWater} from "../shared/terrain.js";
 import {Occupancy} from "../shared/grid.js";
@@ -73,6 +73,7 @@ describe("solo test api", () => {
         }
         await agent.post(`/api/city/lines/${line.id}/vehicles`).send({design: "catalog:envira"}).expect(201);
         await agent.post(`/api/city/lines/${line.id}/vehicles`).send({design: "catalog:citara"}).expect(201);
+        await deliver(agent, db);
 
         const started = (await agent.post("/api/solo").expect(201)).body;
         expect(started.city.vehicles).toHaveLength(2);

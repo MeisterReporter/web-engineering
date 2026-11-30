@@ -5,6 +5,7 @@ import {labDesign, labProblem, researchDuration, researchProblem, researchState}
 import {cityAnswer} from "./city.js";
 
 const NAME = /^.{1,40}$/u;
+const MAX_MARKET_PRICE = 10000000;
 // to check only the shape of a draft: as if everything was researched
 const ALL_TECHS = new Set(Object.keys(RESEARCH));
 
@@ -16,7 +17,13 @@ export function labState(db, userId) {
     const designs = db
         .prepare("SELECT * FROM designs WHERE user_id = ? AND kind != 'tender' ORDER BY id")
         .all(userId)
-        .map((row) => ({...JSON.parse(row.data), id: `custom:${row.id}`, kind: row.kind, produced: row.produced}));
+        .map((row) => ({
+            ...JSON.parse(row.data),
+            id: `custom:${row.id}`,
+            kind: row.kind,
+            produced: row.produced,
+            marketPrice: row.market_price,
+        }));
     return {research, designs};
 }
 
@@ -133,6 +140,25 @@ export function labRoutes({db, prepareCity}) {
         const row = findDraft(request, response, city);
         if (row == null) return;
         db.prepare("DELETE FROM designs WHERE id = ?").run(row.id);
+        answer(response, city);
+    });
+
+    // a released design can be offered to the other companies for a price, null takes it back
+    router.put("/lab/designs/:id/offer", (request, response) => {
+        const city = prepareCity(request, response);
+        if (city == null) return;
+        const price = request.body?.price;
+        if (price !== null && !(Number.isInteger(price) && price > 0 && price <= MAX_MARKET_PRICE)) {
+            response.status(400).json({error: "invalid_request"});
+            return;
+        }
+        const info = db
+            .prepare("UPDATE designs SET market_price = ? WHERE id = ? AND user_id = ? AND kind = 'lab'")
+            .run(price, Number(request.params.id), city.user_id);
+        if (info.changes === 0) {
+            response.status(404).json({error: "not_found"});
+            return;
+        }
         answer(response, city);
     });
 

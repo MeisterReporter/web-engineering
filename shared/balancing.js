@@ -1653,3 +1653,7 @@ export const OWN_DESIGN = {
     buildMinutes: {bus: 2, train: 5, plane: 8},
     colors: ["#e8ecff", "#2c3a63", "#5be8c4"],
 };
+
+/** Real minutes until a vehicle of a manufacturer is delivered, every train car more takes a minute longer. */
+export const DELIVERY_MINUTES = {bus: 3, train: 6, plane: 10};
+export const DELIVERY_PER_CAR = 1;

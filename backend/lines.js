@@ -6,6 +6,7 @@ import {effectFactor} from "../shared/effects.js";
 import {checkEnergy} from "../shared/energy.js";
 import {PowerGrid} from "../shared/powergrid.js";
 import {unitCost} from "../shared/research.js";
+import {deliveryAt, labReadyAt} from "./orders.js";
 import {gameYear} from "../shared/era.js";
 import {clampCars, defaultColors, designAvailable, designDrive, vehiclePrice} from "../shared/vehicles.js";
 import {cityAnswer, cityContent} from "./city.js";
@@ -132,7 +133,9 @@ export function lineRoutes({db, prepareCity}) {
             return;
         }
         const {objects, vehicles} = cityContent(db, city.id);
-        if (freeDepotSlots(objects, vehicles, line.type) <= 0) {
+        const open = db.prepare("SELECT * FROM orders WHERE city_id = ?").all(city.id);
+        // ordered vehicles need their place in the depot too
+        if (freeDepotSlots(objects, vehicles, line.type) - open.filter((o) => o.type === line.type).length <= 0) {
             response.status(409).json({error: "no_depot_space"});
             return;
         }
@@ -144,28 +147,46 @@ export function lineRoutes({db, prepareCity}) {
             response.status(409).json({error: energyError});
             return;
         }
-        // own designs of the lab cost what building them costs, less with every one
-        const cost = design.own
-            ? Math.round(unitCost(design, design.produced) * (vehiclePrice(design, cars) / design.price))
-            : Math.round(vehiclePrice(design, cars) * priceFactor(city, design));
-        if (city.money < cost) {
+        // own designs of the lab cost what building them costs, less with every one. Designs of other
+        // companies cost their price, the vehicles of the manufacturers the list price.
+        const now = Date.now();
+        const carShare = vehiclePrice(design, cars) / design.price;
+        const ownDesign = design.maker === request.user.id;
+        const buildCost = design.maker == null ? 0 : Math.round(unitCost(design, design.produced) * carShare);
+        const price = ownDesign
+            ? buildCost
+            : design.maker != null
+              ? Math.round(design.marketPrice * carShare)
+              : Math.round(vehiclePrice(design, cars) * priceFactor(city, design));
+        // it is paid on delivery, but the money for all orders has to be there now
+        const ordered = open.reduce((sum, o) => sum + o.price, 0);
+        if (city.money < price + ordered) {
             response.status(402).json({error: "not_enough_money"});
             return;
         }
+        const readyAt =
+            design.maker == null ? deliveryAt(line.type, cars, now) : labReadyAt(db, design.maker, design, now);
+        if (readyAt == null) {
+            response.status(409).json({error: "maker_no_lab"});
+            return;
+        }
         db.prepare(
-            "INSERT INTO vehicles (city_id, line_id, type, cost, design, colors, cars, show_logo) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO orders (city_id, line_id, design, type, cars, colors, show_logo, price, maker_id, cost, ordered_at, ready_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         ).run(
             city.id,
             line.id,
-            line.type,
-            cost,
             design.id,
-            JSON.stringify(body.colors ?? defaultColors(design)),
+            line.type,
             cars,
+            JSON.stringify(body.colors ?? defaultColors(design)),
             body.showLogo === false ? 0 : 1,
+            price,
+            design.maker,
+            buildCost,
+            now,
+            readyAt,
         );
-        pay(city.id, cost);
-        if (design.own) {
+        if (design.maker != null) {
             db.prepare("UPDATE designs SET produced = produced + 1 WHERE id = ?").run(Number(design.id.slice(7)));
         }
         answer(response, city.id, 201);

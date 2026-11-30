@@ -264,9 +264,18 @@ class Game {
             // the next try comes soon
             return;
         }
-        const {money, rates, year, founded, effects, events} = answer;
-        Object.assign(this.city, {money, rates, year, founded, effects, events});
+        // ordered vehicles that arrived put the whole city together again, they start to drive then
+        const arrived = (this.city.orders ?? []).filter((o) => !answer.orders.some((now) => now.id === o.id));
+        if (arrived.length > 0) {
+            Object.assign(this.city, answer);
+            this.updateCity();
+            for (const order of arrived) this.toast(t("orders.delivered", {name: order.design?.name ?? ""}), "success");
+            return;
+        }
+        const {money, rates, year, founded, effects, events, orders, production} = answer;
+        Object.assign(this.city, {money, rates, year, founded, effects, events, orders, production});
         this.events.update(this.city);
+        this.fleetWindow.update(this.city, this.user);
         this.updateHud();
         this.tutorials.check();
     }

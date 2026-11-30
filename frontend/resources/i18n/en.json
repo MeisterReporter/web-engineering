@@ -191,7 +191,8 @@
         "lab_busy": "The lab already researches as much as it can. A higher level does more at the same time.",
         "requires_research": "Some research is still missing for that.",
         "already_researched": "That is researched already or running.",
-        "invalid_layout": "The vehicle can't be built like this."
+        "invalid_layout": "The vehicle can't be built like this.",
+        "maker_no_lab": "The company has no lab right now that can build this vehicle."
     },
     "lines": {
         "title": "Lines",
@@ -373,11 +374,11 @@
         "carCount": "Cars",
         "capacity": "{value} seats",
         "speed": "{value} km/h",
-        "marketHint": "Choose a line above, then you can buy vehicles right for it.",
+        "marketHint": "Pick a line at the top, then you can order vehicles right for it. They are paid on delivery.",
         "marketFor": "Vehicles for {line}",
         "priceTag": "{price} coins",
         "ownDesign": "Own design",
-        "buyFor": "Buy",
+        "buyFor": "Order",
         "unit": {
             "maxSpeed": "{value} km/h",
             "consumption": "{value} {unit}/km",
@@ -910,7 +911,14 @@
         "buildTime": "{minutes} min to build one",
         "fee": "Development: {cost} once",
         "sides": "Open or close the side bar",
-        "open": "Open the lab"
+        "open": "Open the lab",
+        "offerPrice": "Price on the market",
+        "offer": "Offer",
+        "offered": "On the market for",
+        "changeOffer": "Change price",
+        "withdraw": "Withdraw",
+        "orderFor": "{name} for {buyer}: {minutes} min left, brings {profit}",
+        "orders": "Orders of other companies"
     },
     "research": {
         "bus_body": {
@@ -1005,5 +1013,14 @@
             "name": "Fast assembly",
             "info": "Own vehicles are built 30 % faster."
         }
+    },
+    "orders": {
+        "title": "Ordered ({count})",
+        "depot": "to the depot",
+        "arrives": "arrives in {minutes} min, costs {price} then",
+        "waitingMoney": "waits for {price} coins",
+        "hint": "Vehicles are built and delivered first, they are paid on delivery. The money for all orders has to be there already though.",
+        "offerOf": "Offer of {maker}",
+        "delivered": "Delivered: {name}"
     }
 }

@@ -30,7 +30,19 @@ export function fleetRoutes({db}) {
             .prepare("SELECT * FROM designs WHERE user_id = ? AND kind != 'draft' ORDER BY id")
             .all(request.user.id)
             .map((row) => ({...JSON.parse(row.data), id: `custom:${row.id}`, produced: row.produced}));
-        response.json([...catalogDesigns(), ...own]);
+        const offers = db
+            .prepare(
+                "SELECT d.*, COALESCE(u.company, u.username) AS maker_name FROM designs d JOIN users u ON u.id = d.user_id WHERE d.market_price IS NOT NULL AND d.user_id != ? ORDER BY d.id",
+            )
+            .all(request.user.id)
+            .map((row) => ({
+                ...JSON.parse(row.data),
+                id: `custom:${row.id}`,
+                produced: row.produced,
+                marketPrice: row.market_price,
+                makerName: row.maker_name,
+            }));
+        response.json([...catalogDesigns(), ...own, ...offers]);
     });
 
     router.get("/tenders", (request, response) => {

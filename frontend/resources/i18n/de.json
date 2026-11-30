@@ -191,7 +191,8 @@
         "lab_busy": "Das Labor forscht schon so viel, wie es kann. Eine höhere Stufe schafft mehr gleichzeitig.",
         "requires_research": "Dafür fehlt noch Forschung.",
         "already_researched": "Das ist schon erforscht oder läuft gerade.",
-        "invalid_layout": "So lässt sich das Fahrzeug nicht bauen."
+        "invalid_layout": "So lässt sich das Fahrzeug nicht bauen.",
+        "maker_no_lab": "Die Firma hat gerade kein Labor, das dieses Fahrzeug bauen kann."
     },
     "lines": {
         "title": "Linien",
@@ -373,11 +374,11 @@
         "carCount": "Wagen",
         "capacity": "{value} Plätze",
         "speed": "{value} km/h",
-        "marketHint": "Wähl oben eine Linie, dann kannst du Fahrzeuge direkt für sie kaufen.",
+        "marketHint": "Wähl oben eine Linie, dann kannst du Fahrzeuge direkt für sie bestellen. Bezahlt wird bei Lieferung.",
         "marketFor": "Fahrzeuge für {line}",
         "priceTag": "{price} Taler",
         "ownDesign": "Eigener Entwurf",
-        "buyFor": "Kaufen",
+        "buyFor": "Bestellen",
         "unit": {
             "maxSpeed": "{value} km/h",
             "consumption": "{value} {unit}/km",
@@ -910,7 +911,14 @@
         "buildTime": "{minutes} min Bauzeit pro Fahrzeug",
         "fee": "Entwicklung: {cost} einmalig",
         "sides": "Seitenleiste ein- oder ausklappen",
-        "open": "Labor öffnen"
+        "open": "Labor öffnen",
+        "offerPrice": "Preis im Markt",
+        "offer": "Anbieten",
+        "offered": "Im Markt für",
+        "changeOffer": "Preis ändern",
+        "withdraw": "Zurückziehen",
+        "orderFor": "{name} für {buyer}: noch {minutes} min, bringt {profit}",
+        "orders": "Aufträge anderer Firmen"
     },
     "research": {
         "bus_body": {
@@ -1005,5 +1013,14 @@
             "name": "Schnelle Montage",
             "info": "Eigene Fahrzeuge sind 30 % schneller gebaut."
         }
+    },
+    "orders": {
+        "title": "Bestellt ({count})",
+        "depot": "ins Depot",
+        "arrives": "kommt in {minutes} min, kostet dann {price}",
+        "waitingMoney": "wartet auf {price} Taler",
+        "hint": "Fahrzeuge werden erst gebaut und geliefert, bezahlt wird bei Lieferung. Das Geld für alle Bestellungen muss aber schon da sein.",
+        "offerOf": "Angebot von {maker}",
+        "delivered": "Geliefert: {name}"
     }
 }

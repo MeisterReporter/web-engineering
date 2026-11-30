@@ -142,7 +142,7 @@ export function labDesign({name, type, drive, layout}, done, year) {
         name,
         manufacturer: null,
         own: true,
-        year,
+        // no year: other companies in other times can buy it, only the drive has to exist there
         maxSpeed,
         consumption,
         price,

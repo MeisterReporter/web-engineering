@@ -109,16 +109,63 @@ export class FleetWindow {
 
     /** The manufacturer, for own designs of the lab the company. */
     makerName(design) {
-        return MANUFACTURERS[design.manufacturer]?.name ?? this.user?.company ?? this.user?.username ?? "";
+        return (
+            design.makerName ??
+            MANUFACTURERS[design.manufacturer]?.name ??
+            this.user?.company ??
+            this.user?.username ??
+            ""
+        );
+    }
+
+    /**
+     * Ordered vehicles on their way, with a bar until they arrive.
+     *
+     * @param {number|null} lineId - Only the orders of this line, null for all.
+     */
+    orderList(lineId = null) {
+        const orders = (this.city.orders ?? []).filter((o) => lineId == null || o.line_id === lineId);
+        const box = el("div", ["orders", "flex", "flex-col", "gap-2"]);
+        if (orders.length === 0) return box;
+        box.appendChild(el("h4", ["font-bold"], t("orders.title", {count: orders.length})));
+        const now = Date.now();
+        for (const order of orders) {
+            const row = el("div", ["order-row"]);
+            const line = this.city.lines.find((l) => l.id === order.line_id);
+            const share = Math.min(Math.max((now - order.ordered_at) / (order.ready_at - order.ordered_at), 0), 1);
+            const bar = el("div", ["progress"]);
+            const fill = el("div", ["fill"]);
+            fill.style.width = `${Math.floor(share * 20) * 5}%`;
+            bar.appendChild(fill);
+            const waiting = order.ready_at <= now;
+            row.append(
+                el("b", [], order.design?.name ?? ""),
+                el("span", ["text-mute"], line != null ? this.lineName(line) : t("orders.depot")),
+                bar,
+                el(
+                    "span",
+                    [waiting ? "text-lose" : "text-bus"],
+                    waiting
+                        ? t("orders.waitingMoney", {price: formatNumber(order.price)})
+                        : t("orders.arrives", {
+                              minutes: Math.max(Math.ceil((order.ready_at - now) / 60000), 1),
+                              price: formatNumber(order.price),
+                          }),
+                ),
+            );
+            box.appendChild(row);
+        }
+        return box;
     }
 
     /**
      * Price of a vehicle with the subsidies of the running events.
      */
     buyPrice(design, cars = undefined) {
-        // own designs cost what building the next one costs
-        if (design.own)
-            return Math.round(unitCost(design, design.produced) * (vehiclePrice(design, cars) / design.price));
+        const carShare = vehiclePrice(design, cars) / design.price;
+        // designs of other companies cost their price, own designs what building the next one costs
+        if (design.makerName != null) return Math.round(design.marketPrice * carShare);
+        if (design.own) return Math.round(unitCost(design, design.produced) * carShare);
         const factor = effectFactor(this.city.effects, "vehiclePrice", {type: design.type, drive: designDrive(design)});
         return Math.round(vehiclePrice(design, cars) * factor);
     }
@@ -327,6 +374,7 @@ export class FleetWindow {
     renderVehicles(line, vehicles) {
         const box = el("div", ["vehicles", "flex", "flex-col", "gap-2"]);
         box.appendChild(el("h4", ["font-bold"], t("fleet.vehicles")));
+        box.appendChild(this.orderList(line.id));
         const grid = el("div", ["vehicle-cards"]);
         for (const vehicle of vehicles) {
             const card = el("div", ["vehicle-card"]);
@@ -536,7 +584,8 @@ export class FleetWindow {
             this.render();
         });
         target.append(el("span", [], t("fleet.buyForLine")), select);
-        market.append(target, el("p", ["text-mute", "hint"], line == null ? t("fleet.marketHint") : ""));
+        market.append(target, el("p", ["text-mute", "hint"], line == null ? t("fleet.marketHint") : t("orders.hint")));
+        market.appendChild(this.orderList());
         const grid = el("div", ["design-grid"]);
         const year = this.year();
         const designs = this.designs.filter((d) => line == null || d.type === line.type);
@@ -550,10 +599,15 @@ export class FleetWindow {
             const actions = [];
             const cost = this.buyPrice(design);
             let tag = t("fleet.priceTag", {price: formatNumber(cost)});
-            if (cost < vehiclePrice(design)) tag += ` (${t("fleet.subsidized")})`;
-            actions.push(el("div", [cost < vehiclePrice(design) ? "text-win" : "text-bus"], tag));
-            if (design.own) actions.push(el("div", ["text-win"], t("fleet.ownProduction", {count: design.produced})));
-            else if (design.id.startsWith("custom:")) actions.push(el("div", ["text-win"], t("fleet.ownDesign")));
+            // only subsidies make a bought vehicle cheaper, own ones are cheaper anyway
+            const subsidized = !design.own && cost < vehiclePrice(design);
+            if (subsidized) tag += ` (${t("fleet.subsidized")})`;
+            actions.push(el("div", [subsidized ? "text-win" : "text-bus"], tag));
+            if (design.makerName != null) {
+                actions.push(el("div", ["text-win"], t("orders.offerOf", {maker: design.makerName})));
+            } else if (design.own) {
+                actions.push(el("div", ["text-win"], t("fleet.ownProduction", {count: design.produced})));
+            } else if (design.id.startsWith("custom:")) actions.push(el("div", ["text-win"], t("fleet.ownDesign")));
             else if ((design.year ?? 0) > year - NEW_YEARS) actions.push(el("div", ["text-win"], t("fleet.isNew")));
             if (line != null) {
                 const buy = button(t("fleet.buyFor"), ["rounded", "bus"], async () => {

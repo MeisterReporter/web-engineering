@@ -10,6 +10,7 @@ import {lineRoutes} from "./lines.js";
 import {vehicleWithDesign} from "./designs.js";
 import {checkQuests, currentEffects, eventRoutes, eventsSince, recentEvents, rollEvents} from "./events.js";
 import {labRoutes} from "./lab.js";
+import {cityOrders, deliverOrders} from "./orders.js";
 
 function parseLocation(body) {
     const lat = Number(body?.lat);
@@ -40,8 +41,8 @@ export function cityContent(db, cityId) {
 
 /**
  * Books income minus upkeep since the last time and returns the new money. Events change the rates while
- * they run, so the time is split where an event starts or ends. New events are rolled before, quests are
- * checked after.
+ * they run, so the time is split where an event starts or ends. New events are rolled before, ordered
+ * vehicles that are ready are delivered and quests are checked after.
  */
 export function settleMoney(db, cityId) {
     const now = Date.now();
@@ -67,6 +68,8 @@ export function settleMoney(db, cityId) {
         );
     }
     db.prepare("UPDATE cities SET money = ?, last_tick = ? WHERE id = ?").run(money, now, cityId);
+    // vehicles that arrived are paid now, for this city and the companies that wait for their money
+    deliverOrders(db, now);
     checkQuests(db, city, content, now);
     return db.prepare("SELECT money FROM cities WHERE id = ?").pluck().get(cityId);
 }
@@ -86,6 +89,7 @@ export function cityAnswer(db, cityId) {
         year,
         effects,
         events: recentEvents(db, cityId),
+        ...cityOrders(db, cityId),
         rates: cityRates(content.objects, content.vehicles, content.lines, {year, effects}),
         ...content,
     };

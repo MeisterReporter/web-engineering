@@ -6,6 +6,8 @@ import {holdToConfirm} from "../components/holdbutton.js";
 const GROUPS = ["bus", "train", "plane", "performance", "production"];
 const TYPES = ["bus", "train", "plane"];
 const TICK_MS = 1000;
+// the price that is suggested for the market, compared with building the next one
+const OFFER_MARGIN = 1.5;
 
 function el(tag, classes = [], text = null) {
     const element = document.createElement(tag);
@@ -174,8 +176,67 @@ export class LabView {
                     ),
                     button(t("lab.toMarket"), ["outlined", "small"], () => this.onMarket()),
                 );
+                row.appendChild(this.offerControls(design));
             }
             box.appendChild(row);
+        }
+        box.appendChild(this.productionList());
+        return box;
+    }
+
+    /**
+     * A price for the other companies, they can order the design then and the lab builds it for them.
+     */
+    offerControls(design) {
+        const form = el("form", ["offer", "flex", "flex-wrap", "items-center", "gap-2"]);
+        const input = el("input", ["small"]);
+        input.type = "number";
+        input.min = "1";
+        input.step = "100";
+        input.value = String(design.marketPrice ?? Math.round(unitCost(design, design.produced) * OFFER_MARGIN));
+        input.setAttribute("aria-label", t("lab.offerPrice"));
+        const offered = design.marketPrice != null;
+        form.append(
+            el("span", [offered ? "text-win" : "text-mute"], offered ? t("lab.offered") : t("lab.offerPrice")),
+            input,
+            button(offered ? t("lab.changeOffer") : t("lab.offer"), ["outlined", "small"]),
+        );
+        form.querySelector("button").type = "submit";
+        form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const price = Math.round(Number(input.value));
+            if (price > 0) this.onAction("PUT", `/city/lab/designs/${design.id.slice(7)}/offer`, {price});
+        });
+        if (offered) {
+            form.appendChild(
+                button(t("lab.withdraw"), ["outlined", "small"], () =>
+                    this.onAction("PUT", `/city/lab/designs/${design.id.slice(7)}/offer`, {price: null}),
+                ),
+            );
+        }
+        return form;
+    }
+
+    /** What the lab builds for other companies right now. */
+    productionList() {
+        const box = el("div", ["flex", "flex-col", "gap-2"]);
+        const production = this.city.production ?? [];
+        if (production.length === 0) return box;
+        box.appendChild(el("h4", ["font-bold"], t("lab.orders")));
+        const now = Date.now();
+        for (const order of production) {
+            box.appendChild(
+                el(
+                    "div",
+                    ["design-row"],
+                    t("lab.orderFor", {
+                        name: order.design?.name ?? "",
+                        buyer: order.buyer,
+                        minutes: Math.max(Math.ceil((order.ready_at - now) / 60000), 0),
+                        profit: formatNumber(order.price - order.cost),
+                    }),
+                ),
+            );
         }
         return box;
     }

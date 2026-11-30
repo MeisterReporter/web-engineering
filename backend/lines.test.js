@@ -1,55 +1,9 @@
 import {beforeEach, describe, expect, it} from "vitest";
-import {createTestApp, loginAs} from "./testapp.js";
+import {buildDepot, createTestApp, deliver, loginAs, setupBusLine} from "./testapp.js";
 import {MAX_OFFLINE_HOURS, START_YEAR, VEHICLE_CATALOG, VEHICLE_REFUND, YEAR_MINUTES} from "../shared/balancing.js";
 import {catalogDesign, vehiclePrice} from "../shared/vehicles.js";
 
 const BUS_PRICE = vehiclePrice(catalogDesign("catalog:citara"));
-import {Occupancy} from "../shared/grid.js";
-
-/**
- * Two bus stops at the ends of a generated road and a bus depot somewhere.
- */
-async function setupBusLine(agent, city) {
-    const occupancy = new Occupancy(city.objects);
-    const road = city.objects.filter((o) => o.type === "road");
-    const free = (x, y) => occupancy.get(x, y) == null && x >= 0 && y >= 0 && x < 64 && y < 64;
-    const spots = [];
-    for (const r of road) {
-        for (const [dx, dy] of [
-            [1, 0],
-            [-1, 0],
-            [0, 1],
-            [0, -1],
-        ]) {
-            if (free(r.x + dx, r.y + dy)) spots.push({x: r.x + dx, y: r.y + dy});
-        }
-    }
-    // the generated roads are all connected, but a stop can fail on a steep cell, so try until two are built
-    let objects = city.objects;
-    const stops = [];
-    const candidates = [spots[0], spots.at(-1), ...spots.slice(1, 10), ...spots.slice(-10, -1)];
-    for (const spot of candidates) {
-        if (stops.length === 2) break;
-        const res = await agent.post("/api/city/objects").send({type: "bus_stop", ...spot});
-        if (res.status !== 201) continue;
-        objects = res.body.objects;
-        stops.push(objects.find((o) => o.type === "bus_stop" && o.x === spot.x && o.y === spot.y).id);
-    }
-    return {stops, objects};
-}
-
-async function buildDepot(agent, objects) {
-    const occupancy = new Occupancy(objects);
-    for (let y = 0; y < 60; y++) {
-        for (let x = 45; x < 60; x++) {
-            if ([0, 1].every((dx) => [0, 1].every((dy) => occupancy.get(x + dx, y + dy) == null))) {
-                const res = await agent.post("/api/city/objects").send({type: "bus_depot", x, y});
-                if (res.status === 201) return true;
-            }
-        }
-    }
-    return false;
-}
 
 describe("lines api", () => {
     let agent, db, city;
@@ -87,12 +41,18 @@ describe("lines api", () => {
 
         expect(await buildDepot(agent, objects)).toBe(true);
 
-        const bought = await agent.post(`/api/city/lines/${line.id}/vehicles`).expect(201);
-        expect(bought.body.vehicles).toHaveLength(1);
-        expect(bought.body.rates.upkeep).toBeGreaterThan(0);
+        const ordered = await agent.post(`/api/city/lines/${line.id}/vehicles`).expect(201);
+        // it comes later and is paid when it arrives
+        expect(ordered.body.vehicles).toHaveLength(0);
+        expect(ordered.body.orders).toHaveLength(1);
+        const bought = await deliver(agent, db);
+        expect(bought.vehicles).toHaveLength(1);
+        expect(bought.orders).toHaveLength(0);
+        expect(bought.money).toBeCloseTo(ordered.body.money - BUS_PRICE, -1);
+        expect(bought.rates.upkeep).toBeGreaterThan(0);
 
-        const before = bought.body.money;
-        const sold = await agent.delete(`/api/city/vehicles/${bought.body.vehicles[0].id}`).expect(200);
+        const before = bought.money;
+        const sold = await agent.delete(`/api/city/vehicles/${bought.vehicles[0].id}`).expect(200);
         expect(sold.body.money).toBeCloseTo(before + BUS_PRICE * VEHICLE_REFUND, 0);
     });
 
@@ -101,7 +61,8 @@ describe("lines api", () => {
         const line = (await agent.post("/api/city/lines").send({type: "bus", stops})).body.lines[0];
         expect(await buildDepot(agent, objects)).toBe(true);
         await agent.post(`/api/city/lines/${line.id}/vehicles`).expect(201);
-        const bought = (await agent.post(`/api/city/lines/${line.id}/vehicles`).expect(201)).body;
+        await agent.post(`/api/city/lines/${line.id}/vehicles`).expect(201);
+        const bought = await deliver(agent, db);
 
         const res = await agent.delete(`/api/city/lines/${line.id}`).expect(200);
         expect(res.body.lines).toHaveLength(0);
@@ -120,7 +81,8 @@ describe("lines api", () => {
         const second = (await agent.post("/api/city/lines").send({type: "bus", stops: [...stops].reverse()})).body
             .lines[1];
         expect(await buildDepot(agent, objects)).toBe(true);
-        const bought = (await agent.post(`/api/city/lines/${first.id}/vehicles`).expect(201)).body;
+        await agent.post(`/api/city/lines/${first.id}/vehicles`).expect(201);
+        const bought = await deliver(agent, db);
         const vehicle = bought.vehicles[0];
 
         const stored = await agent.patch(`/api/city/vehicles/${vehicle.id}`).send({line: null}).expect(200);
@@ -172,12 +134,11 @@ describe("lines api", () => {
             .post(`/api/city/lines/${line.id}/vehicles`)
             .send({design: "catalog:envira", colors: ["red"]})
             .expect(400);
-        const bought = (
-            await agent
-                .post(`/api/city/lines/${line.id}/vehicles`)
-                .send({design: "catalog:envira", colors, showLogo: false})
-                .expect(201)
-        ).body;
+        await agent
+            .post(`/api/city/lines/${line.id}/vehicles`)
+            .send({design: "catalog:envira", colors, showLogo: false})
+            .expect(201);
+        const bought = await deliver(agent, db);
         const vehicle = bought.vehicles[0];
         expect(vehicle.design.name).toBe("Envira 400");
         expect(vehicle.colors).toEqual(colors);
@@ -220,9 +181,8 @@ describe("lines api", () => {
         insert.run(city.id, "substation", depot.x + 2, depot.y);
         insert.run(city.id, "wind_turbine", depot.x + 3, depot.y);
         const money = (await agent.get("/api/city/status")).body.money;
-        const bought = (
-            await agent.post(`/api/city/lines/${line.id}/vehicles`).send({design: "catalog:ecitara"}).expect(201)
-        ).body;
+        await agent.post(`/api/city/lines/${line.id}/vehicles`).send({design: "catalog:ecitara"}).expect(201);
+        const bought = await deliver(agent, db);
         expect(bought.vehicles[0].cost).toBe(Math.round(VEHICLE_CATALOG.ecitara.price * 0.7));
         expect(bought.money).toBeCloseTo(money - bought.vehicles[0].cost, -1);
         expect(bought.rates.lines[line.id].satisfaction).toBeGreaterThan(0);
