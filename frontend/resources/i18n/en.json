@@ -64,7 +64,11 @@
         "road_curve_2": "Curve (medium)",
         "road_curve_3": "Curve (wide)",
         "rail_curve_2": "Rail curve (medium)",
-        "rail_curve_3": "Rail curve (wide)"
+        "rail_curve_3": "Rail curve (wide)",
+        "power_line": "Power line",
+        "power_cable": "Under\u00adground cable",
+        "substation": "Sub\u00adstation",
+        "traction_substation": "Traction sub\u00adstation"
     },
     "tools": {
         "inspect": "Info",
@@ -84,7 +88,7 @@
         "income": "Income",
         "vehicles": "Vehicles",
         "perMinute": "{value} / min",
-        "unsupplied": "Not supplied: no power plant in range",
+        "unsupplied": "Not supplied: no substation with power in range",
         "upgrade": "Upgrade ({cost})",
         "demolish": "Demolish (+{refund})",
         "generated": "Generated",
@@ -103,7 +107,9 @@
         "noPower": "Power shortage: buildings bring less",
         "now": "Now",
         "afterUpgrade": "After upgrade",
-        "vehicleCount": "{count} veh."
+        "vehicleCount": "{count} veh.",
+        "unconnected": "Not on the grid: lay a line or a cable to a substation, otherwise the power goes nowhere.",
+        "noPlant": "No power plant in this grid, the substation has no power."
     },
     "conditions": {
         "level": "Player level {min}",
@@ -169,7 +175,10 @@
         "drive_unavailable": "This drive doesn't exist yet in your year.",
         "needs_water": "Has to be right at the water.",
         "no_power": "Not enough power. Build power plants or storage.",
-        "no_fuel": "No fuel left. Build a fuel depot (or a coal yard or hydrogen storage)."
+        "no_fuel": "No fuel left. Build a fuel depot (or a coal yard or hydrogen storage).",
+        "no_depot_power": "Electric vehicles charge in the depot (planes at the airport), and it has no power. Build a substation nearby and connect it to the grid.",
+        "no_rail_power": "Electric trains need power on the whole route. Build traction substations along the rails and connect them to the grid.",
+        "no_charging": "Battery trains need power at one stop at least to charge."
     },
     "lines": {
         "title": "Lines",
@@ -682,7 +691,7 @@
         "kiosk": "Coffee and a newspaper: waiting at stops right next to it is nicer.",
         "cinema": "In the evening more people go out: lines with a stop nearby get more riders.",
         "industrial": "Lots of money, but loud and with exhaust. Houses next to it lose income.",
-        "power_plant": "Reliable power, but a lot of exhaust. Houses nearby lose income.",
+        "power_plant": "Reliable power, but a lot of exhaust. Houses nearby lose income. Its own switchyard supplies the buildings close by, further away it takes lines and substations.",
         "wind_turbine": "Clean power, but only a part is there all the time. More with storage. A bit loud.",
         "solar_park": "Clean power without noise, nothing at night: needs storage.",
         "hydro_plant": "Clean and almost reliable power. Only right at the water.",
@@ -696,7 +705,11 @@
         "road_curve_2": "Wide curve over 2 x 2 cells. Only connects at its two ends, there it needs a straight road. R turns it.",
         "road_curve_3": "Very wide curve over 3 x 3 cells. Only connects at its two ends, there it needs a straight road. R turns it.",
         "rail_curve_2": "Rail curve over 2 x 2 cells, trains take it more smoothly than a corner. Only connects at its two ends. R turns it.",
-        "rail_curve_3": "Wide rail curve over 3 x 3 cells. Only connects at its two ends. R turns it."
+        "rail_curve_3": "Wide rail curve over 3 x 3 cells. Only connects at its two ends. R turns it.",
+        "power_line": "Cheap line on masts, connects power plants, storage and substations. Drag with the mouse button held. Nobody likes to live right next to it.",
+        "power_cable": "Costs more than a power line, but lies in the ground and may run under roads and rails. Drag with the mouse button held.",
+        "substation": "Brings the power of the grid to the buildings around it. Without a substation only buildings close to the coal power plant get power. Electric buses charge in the depot, so it needs power too.",
+        "traction_substation": "Puts power on the rails around it. Electric trains need it on the whole route, battery trains only at one stop to charge."
     },
     "station": {
         "departures": "Departures",
@@ -819,5 +832,19 @@
         },
         "unlock": "New: {building}. {info}",
         "unlockMany": "There are new things to build: {names}. Move the mouse over a building in the build menu to see what it does."
+    },
+    "grid": {
+        "title": "Power grid",
+        "network": "In this grid: {production} MW output, {storage} MWh storage, {parts} parts",
+        "reach": "Supplies buildings within {radius} cells, right now {count} that need power.",
+        "railReach": "Puts power on the rails within {radius} cells.",
+        "cableBelow": "Cable below",
+        "removeCable": "Remove cable",
+        "standing": "{count} vehicles stand: no power",
+        "problem": {
+            "no_depot_power": "The depot has no power",
+            "no_rail_power": "No power on parts of the rails",
+            "no_charging": "No power at the stops"
+        }
     }
 }

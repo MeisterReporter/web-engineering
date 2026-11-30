@@ -363,7 +363,7 @@ export class CityEffects {
         const at = emitter.at.clone().add(new THREE.Vector3(jitter(), 0, jitter()));
         if (emitter.kind === "smoke") {
             const size = 0.25 + Math.random() * 0.15;
-            p.emit(at, {color: emitter.color, alpha: emitter.alpha, life: 6, size, grow: size * 4, vy: 0.3, windy: 1});
+            p.emit(at, {color: emitter.color, alpha: emitter.alpha, life: 6, size, grow: size * 3, vy: 0.3, windy: 1});
         } else if (emitter.kind === "steam") {
             const size = 0.4 + Math.random() * 0.2;
             p.emit(at, {color: STEAM, alpha: 0.7, life: 3.5, size, grow: size * 2.5, vy: 0.3, windy: 0.8});

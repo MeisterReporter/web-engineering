@@ -4,6 +4,7 @@ import {freeDepotSlots, planLine} from "../shared/lines.js";
 import {checkTimetable} from "../shared/timetable.js";
 import {effectFactor} from "../shared/effects.js";
 import {checkEnergy} from "../shared/energy.js";
+import {PowerGrid} from "../shared/powergrid.js";
 import {gameYear} from "../shared/era.js";
 import {clampCars, defaultColors, designAvailable, designDrive, vehiclePrice} from "../shared/vehicles.js";
 import {cityAnswer, cityContent} from "./city.js";
@@ -11,6 +12,11 @@ import {findDesign} from "./designs.js";
 import {currentEffects} from "./events.js";
 
 const COLOR = /^#[0-9a-f]{6}$/i;
+
+/** A line row with its stops as array, like the shared code wants it. */
+function parseLine(line) {
+    return {...line, stops: JSON.parse(line.stops)};
+}
 
 function checkColors(colors) {
     return Array.isArray(colors) && colors.length === 3 && colors.every((c) => typeof c === "string" && COLOR.test(c));
@@ -130,7 +136,9 @@ export function lineRoutes({db, prepareCity}) {
             return;
         }
         const cars = clampCars(design, body.cars);
-        const energyError = checkEnergy(objects, vehicles, {design, cars});
+        const grid = new PowerGrid(objects);
+        const energyError =
+            grid.problem(objects, parseLine(line), design) ?? checkEnergy(objects, vehicles, {design, cars}, grid);
         if (energyError != null) {
             response.status(409).json({error: energyError});
             return;
@@ -181,7 +189,10 @@ export function lineRoutes({db, prepareCity}) {
             const {objects, vehicles} = cityContent(db, city.id);
             const design = findDesign(db, vehicle.design);
             const others = vehicles.filter((v) => v.id !== vehicle.id);
-            const energyError = checkEnergy(objects, others, {design, cars: vehicle.cars});
+            const grid = new PowerGrid(objects);
+            const energyError =
+                grid.problem(objects, parseLine(line), design) ??
+                checkEnergy(objects, others, {design, cars: vehicle.cars}, grid);
             if (energyError != null) {
                 response.status(409).json({error: energyError});
                 return;

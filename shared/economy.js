@@ -24,7 +24,7 @@ import {energyBalance} from "./energy.js";
 import {energyPrice} from "./era.js";
 import {cycleSeconds} from "./fleet.js";
 import {planLine, stationCenter} from "./lines.js";
-import {isSupplied} from "./supply.js";
+import {PowerGrid} from "./powergrid.js";
 import {intervalAt, timetableOrDefault} from "./timetable.js";
 import {vehicleStats} from "./vehicles.js";
 
@@ -202,14 +202,18 @@ export function lineRates(line, vehicles, objects, context = {}) {
  *          energy: see energyBalance.
  */
 export function cityRates(objects, vehicles = [], lines = [], context = {}) {
+    const grid = new PowerGrid(objects);
+    // electric vehicles without power stand at the stop, they still cost but carry nobody
+    const standing = grid.standing(objects, lines, vehicles);
+    const running = vehicles.filter((v) => !standing.has(v));
     const services = lines.map((line) =>
         lineService(
             line,
-            vehicles.filter((v) => v.line_id === line.id),
+            running.filter((v) => v.line_id === line.id),
             objects,
         ),
     );
-    const energy = energyBalance(objects, vehicles);
+    const energy = energyBalance(objects, running, grid);
     const pollution = cityPollution(objects, lines, services);
     const neighbours = incomeFactors(objects);
     const eventFactor = effectFactor(context.effects, "income");
@@ -218,20 +222,23 @@ export function cityRates(objects, vehicles = [], lines = [], context = {}) {
     for (const object of objects) {
         const stats = buildingStats(object.type, object.level);
         upkeep += stats.upkeep;
-        if (stats.income > 0 && isSupplied(objects, object)) {
+        if (stats.income > 0 && grid.supplied(object)) {
             const air = 1 - POLLUTION_INCOME_MALUS * pollution * (BUILDINGS[object.type].sensitive ?? 1);
             const power = stats.powerUse > 0 ? energy.ratio.power : 1;
             income += stats.income * neighbours.get(object) * Math.max(air, 0) * power * eventFactor;
         }
     }
     for (const vehicle of vehicles) {
-        if (vehicle.line_id == null) upkeep += vehicleStats(vehicle.design, vehicle.cars).upkeep * STORED_UPKEEP;
+        const vehicleUpkeep = vehicleStats(vehicle.design, vehicle.cars).upkeep;
+        if (vehicle.line_id == null) upkeep += vehicleUpkeep * STORED_UPKEEP;
+        else if (standing.has(vehicle)) upkeep += vehicleUpkeep;
     }
     const rates = {};
     let riders = 0;
     let satisfied = 0;
     lines.forEach((line, index) => {
         const rate = rateLine(line, services[index], objects, {...context, pollution, supply: energy.ratio});
+        rate.standing = vehicles.filter((v) => v.line_id === line.id && standing.has(v)).length;
         rates[line.id] = rate;
         income += rate.income;
         upkeep += rate.upkeep;

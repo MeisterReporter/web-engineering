@@ -1,5 +1,6 @@
 import {BASE_FUEL, BUILDINGS, STORAGE_FACTOR} from "./balancing.js";
 import {buildingStats} from "./buildings.js";
+import {PowerGrid} from "./powergrid.js";
 import {clampCars, driveOf} from "./vehicles.js";
 
 export const FUELS = Object.keys(BASE_FUEL);
@@ -18,28 +19,37 @@ export function vehicleNeed(design, cars = 1) {
 
 /**
  * Power and fuel of a city. Wind and sun are only partly there all the time, storage makes more of
- * them usable. Vehicles in the depot need nothing.
+ * them usable. Plants and storage that aren't connected to a substation give nothing. Vehicles in the
+ * depot need nothing.
  *
  * @param {Object[]} objects
  * @param {Object[]} vehicles - With design and cars, line_id null for vehicles in the depot.
- * @returns {{power: {production: number, usable: number, renewable: number, storage: number, demand: number},
- *            fuel: Object<string, {supply: number, demand: number}>, ratio: Object<string, number>}}
+ * @param {PowerGrid} [grid]
+ * @returns {{power: {production: number, usable: number, renewable: number, storage: number, demand: number,
+ *            unconnected: number}, fuel: Object<string, {supply: number, demand: number}>,
+ *            ratio: Object<string, number>}}
  *          ratio: share of the need that is covered per energy (power and fuels), 1 without shortage.
+ *          unconnected: MW of plants that aren't connected.
  */
-export function energyBalance(objects, vehicles) {
-    const power = {production: 0, usable: 0, renewable: 0, storage: 0, demand: 0};
+export function energyBalance(objects, vehicles, grid = new PowerGrid(objects)) {
+    const power = {production: 0, usable: 0, renewable: 0, storage: 0, demand: 0, unconnected: 0};
     const fuel = {};
     for (const key of FUELS) fuel[key] = {supply: BASE_FUEL[key], demand: 0};
     let firm = 0;
     for (const object of objects) {
         const stats = buildingStats(object.type, object.level);
         const reliability = BUILDINGS[object.type].reliability ?? 1;
+        for (const [key, count] of Object.entries(stats.fuel)) fuel[key].supply += count;
+        if (grid.supplied(object)) power.demand += stats.powerUse;
+        if (stats.production + stats.storage === 0) continue;
+        if (!grid.connected(object)) {
+            power.unconnected += stats.production;
+            continue;
+        }
         power.production += stats.production;
-        power.demand += stats.powerUse;
         power.storage += stats.storage;
         firm += stats.production * reliability;
         power.renewable += stats.production * (1 - reliability);
-        for (const [key, count] of Object.entries(stats.fuel)) fuel[key].supply += count;
     }
     // the storage covers the times without wind and sun
     power.usable = firm + Math.min(power.renewable, power.storage * STORAGE_FACTOR);
@@ -63,8 +73,8 @@ export function energyBalance(objects, vehicles) {
  * @param {{design: Object, cars: number}} vehicle - The new one.
  * @returns {string|null} Error code: "no_power" or "no_fuel".
  */
-export function checkEnergy(objects, vehicles, vehicle) {
-    const balance = energyBalance(objects, [...vehicles, {...vehicle, line_id: vehicle.line_id ?? 0}]);
+export function checkEnergy(objects, vehicles, vehicle, grid = new PowerGrid(objects)) {
+    const balance = energyBalance(objects, [...vehicles, {...vehicle, line_id: vehicle.line_id ?? 0}], grid);
     const need = vehicleNeed(vehicle.design, vehicle.cars);
     if (need.energy === "power") return balance.power.demand > balance.power.usable ? "no_power" : null;
     const fuel = balance.fuel[need.energy];

@@ -7,12 +7,14 @@ import {
     CITYGEN_PLANT_DISTANCE,
     CITYGEN_SIDE_ROAD,
     CITYGEN_SIDE_ROAD_GAP,
+    CITYGEN_SUPPLY_MARGIN,
     CITYGEN_ZONE_CHANCE,
     GRID_SIZE,
 } from "./balancing.js";
+import {buildingCenter} from "./buildings.js";
 import {checkPlacement, Occupancy} from "./grid.js";
+import {PowerGrid} from "./powergrid.js";
 import {createRandom, randomInt} from "./random.js";
-import {isSupplied} from "./supply.js";
 
 const DIRECTIONS = [
     {x: 0, y: -1},
@@ -39,7 +41,7 @@ function findCenter(field, occupancy) {
 
 /**
  * Generates the start of a city: roads, residential and commercial zones along them and one power plant
- * that supplies them. Only depends on the field and the seed, so the same place and seed gives the same city.
+ * with a substation in the middle that supply them. Only depends on the field and the seed, so the same place and seed gives the same city.
  *
  * @param {import("./terrain.js").Field} field
  * @param {number} seed
@@ -66,6 +68,63 @@ export function generateCity(field, seed) {
     const center = findCenter(field, occupancy);
     if (center == null) return objects;
 
+    /**
+     * Lays a cable under the roads from a road cell to the next road that is already on the grid: one with a
+     * cable or next to the plant or a substation.
+     */
+    const layCable = (from) => {
+        const isRoad = (x, y) => occupancy.get(x, y)?.type === "road";
+        const onGrid = (cell) =>
+            occupancy.under(cell.x, cell.y)?.type === "power_cable" ||
+            DIRECTIONS.some((d) => {
+                const next = occupancy.get(cell.x + d.x, cell.y + d.y);
+                return (
+                    next != null &&
+                    (next.type === "power_plant" || next.type === "substation") &&
+                    next !== from.substation
+                );
+            });
+        const previous = new Map([[from.y * GRID_SIZE + from.x, null]]);
+        const queue = [from];
+        while (queue.length > 0) {
+            const cell = queue.shift();
+            if (onGrid(cell)) {
+                for (let at = cell; at != null; at = previous.get(at.y * GRID_SIZE + at.x)) {
+                    if (occupancy.under(at.x, at.y) == null) place("power_cable", at.x, at.y);
+                }
+                return;
+            }
+            for (const d of DIRECTIONS) {
+                const next = {x: cell.x + d.x, y: cell.y + d.y};
+                const key = next.y * GRID_SIZE + next.x;
+                if (previous.has(key) || !isRoad(next.x, next.y)) continue;
+                previous.set(key, cell);
+                queue.push(next);
+            }
+        }
+    };
+
+    /**
+     * Substations along the roads until every road is in reach of one, each connected to the plant by a cable
+     * under the roads. Starts in the middle of the city.
+     */
+    const supplyRoads = () => {
+        const feeders = () =>
+            objects
+                .filter((o) => BUILDINGS[o.type].supply != null)
+                .map((o) => ({...buildingCenter(o), radius: BUILDINGS[o.type].supply}));
+        const covered = (road, list) =>
+            list.some((f) => Math.hypot(f.x - road.x - 0.5, f.y - road.y - 0.5) <= f.radius - CITYGEN_SUPPLY_MARGIN);
+        const byDistance = objects
+            .filter((o) => o.type === "road")
+            .sort((a, b) => Math.hypot(a.x - center.x, a.y - center.y) - Math.hypot(b.x - center.x, b.y - center.y));
+        for (const road of byDistance) {
+            if (covered(road, feeders())) continue;
+            const side = DIRECTIONS.find((d) => place("substation", road.x + d.x, road.y + d.y));
+            if (side == null) continue;
+            layCable({x: road.x, y: road.y, substation: objects.at(-1)});
+        }
+    };
     const roadEnds = [];
     const buildRoad = (start, direction, length) => {
         let {x, y} = start;
@@ -127,9 +186,10 @@ export function generateCity(field, seed) {
     for (const spot of plantSpots) {
         if (place("power_plant", spot.x, spot.y)) break;
     }
+    if (objects.some((o) => o.type === "power_plant")) supplyRoads();
 
-    // Zones on free cells next to roads, but only where the power plant reaches
-    const plants = objects.filter((o) => o.type === "power_plant");
+    // Zones on free cells next to roads, but only where the power reaches
+    const grid = new PowerGrid(objects);
     const roads = objects.filter((o) => o.type === "road");
     for (const road of roads) {
         for (const direction of DIRECTIONS) {
@@ -150,7 +210,7 @@ export function generateCity(field, seed) {
             } else if (type === "commercial" && random() < CITYGEN_SMALL_CHANCE) {
                 type = random() < 0.5 ? "kiosk" : "hairdresser";
             }
-            if (!isSupplied(plants, {type, x, y, rot})) continue;
+            if (!grid.supplied({type, x, y, rot})) continue;
             place(type, x, y, rot);
         }
     }

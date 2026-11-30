@@ -35,7 +35,10 @@ export const MAX_OFFLINE_HOURS = 24;
 // size: [width, depth] in cells. cost: building price, upkeep and income: per minute.
 // capacity: passengers that can be there at the same time without damage.
 // fun: 0..1, dampens the health loss. health: max. health at level 1.
-// supply: power plants supply every building within this radius (in cells).
+// supply: substations (and the switchyard of a coal power plant) supply every building within this radius
+// (in cells) with the power of their grid. railSupply: the same for the rails of electric trains.
+// wire: "line" (on masts) or "cable" (in the ground, also under roads and rails), they connect power plants,
+// storage and substations to one grid. layer "underground": shares the cell with what is on the ground.
 // vehicles: how many vehicles a depot (or airport) can maintain.
 // powerUse: MW the building needs, without power in range it brings no income.
 // production: MW a power plant makes, reliability: share of it that is there all the time (wind and sun
@@ -392,7 +395,8 @@ export const BUILDINGS = {
         capacity: 10,
         fun: 0,
         health: 120,
-        supply: 18,
+        // the switchyard of the plant supplies its surroundings without a substation
+        supply: 10,
         maxLevel: 3,
         production: 120,
         reliability: 1,
@@ -407,7 +411,6 @@ export const BUILDINGS = {
         capacity: 0,
         fun: 0,
         health: 40,
-        supply: 10,
         maxLevel: 2,
         production: 30,
         reliability: 0.35,
@@ -423,7 +426,6 @@ export const BUILDINGS = {
         capacity: 0,
         fun: 0,
         health: 50,
-        supply: 10,
         maxLevel: 2,
         production: 35,
         reliability: 0.25,
@@ -437,7 +439,6 @@ export const BUILDINGS = {
         capacity: 10,
         fun: 0.1,
         health: 120,
-        supply: 14,
         maxLevel: 2,
         production: 70,
         reliability: 0.9,
@@ -509,6 +510,55 @@ export const BUILDINGS = {
         emissions: 500,
         aura: [{radius: 3, key: "income", value: 0.9, targets: "homes"}],
     },
+    power_line: {
+        category: "infrastructure",
+        size: [1, 1],
+        cost: 25,
+        upkeep: 0.05,
+        capacity: 0,
+        fun: 0,
+        health: 10,
+        maxLevel: 1,
+        wire: "line",
+        // nobody likes to live under a power line
+        aura: [{radius: 1, key: "income", value: 0.95, targets: "homes"}],
+    },
+    power_cable: {
+        category: "infrastructure",
+        size: [1, 1],
+        cost: 90,
+        upkeep: 0.02,
+        capacity: 0,
+        fun: 0,
+        health: 10,
+        maxLevel: 1,
+        wire: "cable",
+        layer: "underground",
+    },
+    substation: {
+        category: "infrastructure",
+        size: [1, 1],
+        cost: 600,
+        upkeep: 1,
+        capacity: 0,
+        fun: 0,
+        health: 30,
+        maxLevel: 2,
+        supply: 7,
+        aura: [{radius: 1, key: "income", value: 0.95, targets: "homes"}],
+    },
+    traction_substation: {
+        category: "infrastructure",
+        size: [1, 1],
+        cost: 900,
+        upkeep: 1.5,
+        capacity: 0,
+        fun: 0,
+        health: 30,
+        maxLevel: 2,
+        railSupply: 8,
+        unlock: [{type: "building", id: "train_station"}],
+    },
     bus_depot: {
         category: "infrastructure",
         size: [2, 2],
@@ -550,6 +600,7 @@ export const LEVEL_BONUS = {
     income: 0.3,
     vehicles: 0.5,
     supply: 0.25,
+    railSupply: 0.25,
     powerUse: 0.5,
     production: 0.5,
     storage: 0.5,
@@ -1484,6 +1535,8 @@ export const CITYGEN_SIDE_ROAD_GAP = [3, 6];
 export const CITYGEN_SIDE_ROAD = [3, 8];
 /** Chance that a free cell next to a road gets a zone. */
 export const CITYGEN_ZONE_CHANCE = 0.75;
+/** A road counts as supplied when a substation reaches this many cells beyond it, for the houses at its side. */
+export const CITYGEN_SUPPLY_MARGIN = 1.5;
 /** Zones closer to the center than this are mostly commercial. */
 export const CITYGEN_COMMERCIAL_RADIUS = 7;
 /** Chance for a commercial zone inside and outside of the radius above. */

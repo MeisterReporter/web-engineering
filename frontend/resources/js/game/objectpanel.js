@@ -1,6 +1,7 @@
 import {BUILDINGS, DEMOLISH_REFUND, VEHICLE_REFUND, VEHICLES} from "@shared/balancing.js";
 import {buildingStats, incomeFactors, unlockConditions, unmetConditions, upgradeCost} from "@shared/buildings.js";
-import {isSupplied} from "@shared/supply.js";
+import {isGridPart, PowerGrid} from "@shared/powergrid.js";
+import {isUnderground, objectSize} from "@shared/grid.js";
 import {gameMinute, intervalAt} from "@shared/timetable.js";
 import {vehiclePrice} from "@shared/vehicles.js";
 import {formatNumber, t} from "../i18n.js";
@@ -37,6 +38,12 @@ function button(label, classes, onClick = null) {
     return b;
 }
 
+function distanceTo(a, b) {
+    const [aw, ah] = objectSize(a.type, a.rot);
+    const [bw, bh] = objectSize(b.type, b.rot);
+    return [a.x + aw / 2 - (b.x + bw / 2), a.y + ah / 2 - (b.y + bh / 2)];
+}
+
 /**
  * A bar like a level meter: filled share and a text.
  */
@@ -69,6 +76,7 @@ export class ObjectPanel {
      */
     constructor(element, {onUpgrade, onDemolish, onClose, onOpenLine, onNewLine, onAction}) {
         this.element = element;
+        this.onDemolish = onDemolish;
         this.onOpenLine = onOpenLine;
         this.onNewLine = onNewLine;
         this.onAction = onAction;
@@ -97,16 +105,26 @@ export class ObjectPanel {
         this.element.querySelector(".description").textContent = t(`buildingInfo.${object.type}`);
         this.renderValues(object, building);
 
+        this.grid = new PowerGrid(city.objects);
         const warnings = [];
-        if (!isSupplied(city.objects, object)) warnings.push(t("object.unsupplied"));
+        if (!this.grid.supplied(object)) warnings.push(t("object.unsupplied"));
         if (building.powerUse > 0 && city.rates.energy?.ratio.power < 1) warnings.push(t("object.noPower"));
+        if ((building.production || building.storage) && !this.grid.connected(object)) {
+            warnings.push(t("object.unconnected"));
+        }
+        if ((building.supply || building.railSupply) && !(this.grid.networkOf.get(object)?.production > 0)) {
+            warnings.push(t("object.noPlant"));
+        }
         this.element.querySelector(".warning").textContent = warnings.join(" ");
 
         const sections = this.element.querySelector(".object-sections");
         sections.replaceChildren();
         if (building.station != null) sections.append(...this.stationSections(object));
         if (DEPOTS[object.type] != null) sections.append(this.depotSection(object));
+        if (isGridPart(object.type)) sections.append(this.gridSection(object));
         if (building.production || building.storage || building.fuel) sections.append(this.energySection());
+        const cable = city.objects.find((o) => isUnderground(o.type) && o.x === object.x && o.y === object.y);
+        if (cable != null && cable !== object) sections.append(this.cableSection(cable));
 
         this.renderUpgrade(object, building, stats);
         this.element.querySelector(".demolish span").textContent = t("object.demolish", {
@@ -339,6 +357,51 @@ export class ObjectPanel {
             const value = stored.reduce((sum, v) => sum + vehiclePrice(v.design, v.cars), 0);
             box.appendChild(el("p", ["text-mute"], t("depot.value", {value: formatNumber(value)})));
         }
+        return box;
+    }
+
+    /**
+     * The grid the object belongs to and what its substation reaches.
+     */
+    gridSection(object) {
+        const network = this.grid.networkOf.get(object);
+        const box = el("div", ["section"]);
+        box.appendChild(el("h3", ["font-bold"], t("grid.title")));
+        box.appendChild(
+            el(
+                "p",
+                [],
+                t("grid.network", {
+                    production: formatNumber(network.production),
+                    storage: formatNumber(network.storage),
+                    parts: network.parts.length,
+                }),
+            ),
+        );
+        const stats = buildingStats(object.type, object.level);
+        if (stats.supply > 0) {
+            const reached = this.city.objects.filter(
+                (o) => BUILDINGS[o.type].powerUse > 0 && Math.hypot(...distanceTo(o, object)) <= stats.supply,
+            ).length;
+            box.appendChild(
+                el("p", ["text-mute"], t("grid.reach", {radius: formatNumber(stats.supply), count: reached})),
+            );
+        }
+        if (stats.railSupply > 0) {
+            box.appendChild(el("p", ["text-mute"], t("grid.railReach", {radius: formatNumber(stats.railSupply)})));
+        }
+        return box;
+    }
+
+    /**
+     * A cable in the ground under a road or rail, it can be taken out without the road.
+     */
+    cableSection(cable) {
+        const box = el("div", ["section"]);
+        box.appendChild(el("h3", ["font-bold"], t("grid.cableBelow")));
+        box.appendChild(
+            holdToConfirm(button(t("grid.removeCable"), ["outlined", "small", "danger"]), () => this.onDemolish(cable)),
+        );
         return box;
     }
 

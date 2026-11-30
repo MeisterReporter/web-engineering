@@ -2,6 +2,7 @@ import * as THREE from "three";
 import {DRIVES} from "@shared/balancing.js";
 import {Fleet} from "@shared/fleet.js";
 import {planLine, routePoint} from "@shared/lines.js";
+import {PowerGrid} from "@shared/powergrid.js";
 import {gameMinute} from "@shared/timetable.js";
 import {designDrive} from "@shared/vehicles.js";
 import {smokeLook} from "./effects.js";
@@ -96,12 +97,14 @@ export class LineView {
         this.meshes.clear();
         this.exhausts.clear();
         const lines = [];
+        // electric vehicles without power stay in the depot
+        const standing = new PowerGrid(city.objects).standing(city.objects, city.lines, city.vehicles);
         for (const line of city.lines) {
             const {route} = planLine(city.objects, line.type, line.stops);
             // can happen when a road on the way was demolished
             if (route == null) continue;
             this.group.add(this.createPath(line, route));
-            const vehicles = city.vehicles.filter((v) => v.line_id === line.id);
+            const vehicles = city.vehicles.filter((v) => v.line_id === line.id && !standing.has(v));
             for (const vehicle of vehicles) {
                 const units = buildVehicle(vehicle, logo);
                 units.forEach((unit) => this.group.add(unit));

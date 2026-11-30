@@ -2,6 +2,7 @@ import {DRIVES, MANUFACTURERS, START_YEAR, VEHICLES} from "@shared/balancing.js"
 import {effectFactor} from "@shared/effects.js";
 import {gameYear} from "@shared/era.js";
 import {freeDepotSlots} from "@shared/lines.js";
+import {PowerGrid} from "@shared/powergrid.js";
 import {gameMinute} from "@shared/timetable.js";
 import {
     clampCars,
@@ -211,6 +212,13 @@ export class FleetWindow {
             ),
         );
         detail.appendChild(header);
+        if (rates.standing > 0) {
+            const grid = new PowerGrid(this.city.objects);
+            const problem = vehicles.map((v) => grid.problem(this.city.objects, line, v.design)).find((p) => p != null);
+            const text =
+                t("grid.standing", {count: rates.standing}) + (problem ? ` – ${t(`grid.problem.${problem}`)}` : "");
+            detail.appendChild(el("p", ["text-lose"], text));
+        }
 
         // the numbers of the line as cards
         const cards = el("div", ["kpi-cards"]);

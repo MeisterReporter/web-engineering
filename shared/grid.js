@@ -37,32 +37,51 @@ export function footprint(type, x, y, rot) {
     return cells;
 }
 
+export function isUnderground(type) {
+    return BUILDINGS[type]?.layer === "underground";
+}
+
 /**
- * Occupancy map of the grid. Each entry is the object on that cell or null.
+ * Occupancy map of the grid. Each entry is the object on that cell or null. Cables in the ground have their
+ * own layer, so a road can lie on top of them.
  */
 export class Occupancy {
     constructor(objects = []) {
         this.cells = new Array(GRID_SIZE * GRID_SIZE).fill(null);
+        this.ground = new Array(GRID_SIZE * GRID_SIZE).fill(null);
         for (const object of objects) this.add(object);
     }
 
+    layerOf(object) {
+        return isUnderground(object.type) ? this.ground : this.cells;
+    }
+
     add(object) {
+        const layer = this.layerOf(object);
         for (const cell of footprint(object.type, object.x, object.y, object.rot)) {
-            this.cells[cell.y * GRID_SIZE + cell.x] = object;
+            layer[cell.y * GRID_SIZE + cell.x] = object;
         }
     }
 
     remove(object) {
+        const layer = this.layerOf(object);
         for (const cell of footprint(object.type, object.x, object.y, object.rot)) {
-            if (this.cells[cell.y * GRID_SIZE + cell.x] === object) {
-                this.cells[cell.y * GRID_SIZE + cell.x] = null;
+            if (layer[cell.y * GRID_SIZE + cell.x] === object) {
+                layer[cell.y * GRID_SIZE + cell.x] = null;
             }
         }
     }
 
+    /** What stands on the cell. */
     get(x, y) {
         if (!inBounds(x, y)) return null;
         return this.cells[y * GRID_SIZE + x];
+    }
+
+    /** What lies in the ground of the cell. */
+    under(x, y) {
+        if (!inBounds(x, y)) return null;
+        return this.ground[y * GRID_SIZE + x];
     }
 }
 
@@ -82,10 +101,25 @@ export function checkPlacement({field, occupancy, type, x, y, rot}) {
     const building = BUILDINGS[type];
     if (building == null) return {error: "unknown_type", bridges: 0};
     const maxSlope = building.maxSlope ?? MAX_SLOPE_BUILDING;
+    const underground = isUnderground(type);
     let bridges = 0;
     for (const cell of footprint(type, x, y, rot)) {
         if (!inBounds(cell.x, cell.y)) return {error: "out_of_bounds", bridges};
+        if (underground) {
+            // a cable can lie under roads, rails and power lines, but not under houses
+            const above = occupancy.get(cell.x, cell.y);
+            if (occupancy.under(cell.x, cell.y) != null) return {error: "occupied", bridges};
+            if (above != null && BUILDINGS[above.type].track == null && BUILDINGS[above.type].wire == null) {
+                return {error: "occupied", bridges};
+            }
+            if (isWater(field, cell.x, cell.y)) return {error: "water", bridges};
+            continue;
+        }
         if (occupancy.get(cell.x, cell.y) != null) return {error: "occupied", bridges};
+        // only roads, rails and masts may stand on a cable
+        if (occupancy.under(cell.x, cell.y) != null && building.track == null && building.wire == null) {
+            return {error: "occupied", bridges};
+        }
         if (isWater(field, cell.x, cell.y)) {
             // curves can't be bridges
             if (building.track == null || building.curve != null) return {error: "water", bridges};

@@ -2,8 +2,8 @@ import {api, ApiError} from "../api.js";
 import {applyTranslations, formatNumber, language, setLanguage, t} from "../i18n.js";
 import {initTabPane} from "../components/tabs.js";
 import {UNDO_SECONDS} from "@shared/balancing.js";
-import {buildCost, cityStats} from "@shared/buildings.js";
-import {checkPlacement, objectSize} from "@shared/grid.js";
+import {buildCost, buildingStats, cityStats} from "@shared/buildings.js";
+import {checkPlacement, isUnderground, objectSize} from "@shared/grid.js";
 import {GameScene} from "./scene.js";
 import {Terrain} from "./terrain.js";
 import {CityView, MODEL_NAMES} from "./cityview.js";
@@ -34,8 +34,10 @@ import {stationNames} from "./network.js";
 
 const TOAST_DURATION = 3000;
 
+/** Roads, rails, power lines and cables are drawn by dragging. */
 function isStraightTrack(type) {
-    return BUILDINGS[type]?.track != null && BUILDINGS[type].curve == null;
+    const building = BUILDINGS[type];
+    return (building?.track != null && building.curve == null) || building?.wire != null;
 }
 
 /**
@@ -472,6 +474,7 @@ class Game {
         const cell = this.hover;
         if (cell == null) {
             this.terrain.clearFootprint();
+            this.cityView.showReach(null);
             return;
         }
         if (this.tool.mode === "build") {
@@ -487,8 +490,13 @@ class Game {
             });
             const valid = placement.error == null && buildCost(type, placement.bridges) <= this.city.money;
             this.terrain.setFootprint(cell.x, cell.y, w, h, valid);
+            // how far a substation would reach
+            const stats = buildingStats(type, 1);
+            const radius = Math.max(stats.supply, stats.railSupply);
+            this.cityView.showReach(radius > 0 ? {x: cell.x + w / 2, y: cell.y + h / 2, radius} : null);
         } else {
-            const object = this.cityView.occupancy.get(cell.x, cell.y);
+            this.cityView.showReach(null);
+            const object = this.objectAt(cell);
             if (object == null) {
                 this.terrain.clearFootprint();
                 return;
@@ -517,9 +525,9 @@ class Game {
             return;
         }
         if (cell == null || this.city == null) return;
-        const object = this.cityView.occupancy.get(cell.x, cell.y);
+        const object = this.objectAt(cell);
         if (this.tool.mode === "line") {
-            this.addStop(object);
+            this.addStop(this.cityView.occupancy.get(cell.x, cell.y));
         } else if (this.tool.mode === "build") {
             const {type, rot} = this.tool;
             this.action("POST", "/city/objects", null, {type, x: cell.x, y: cell.y, rot});
@@ -528,6 +536,14 @@ class Game {
         } else {
             this.select(object);
         }
+    }
+
+    /**
+     * What stands on a cell, or the cable in its ground when nothing stands on it.
+     */
+    objectAt(cell) {
+        const occupancy = this.cityView.occupancy;
+        return occupancy.get(cell.x, cell.y) ?? occupancy.under(cell.x, cell.y);
     }
 
     /**
@@ -546,7 +562,11 @@ class Game {
         }
         for (const step of gridSteps(this.stroke.last ?? target, target)) {
             const key = step.y * 1000 + step.x;
-            if (this.stroke.cells.has(key) || this.cityView.occupancy.get(step.x, step.y) != null) continue;
+            const occupancy = this.cityView.occupancy;
+            const taken = isUnderground(this.tool.type)
+                ? occupancy.under(step.x, step.y)
+                : occupancy.get(step.x, step.y);
+            if (this.stroke.cells.has(key) || taken != null) continue;
             this.stroke.cells.add(key);
             this.action("POST", "/city/objects", null, {type: this.tool.type, x: step.x, y: step.y, rot: 0});
         }

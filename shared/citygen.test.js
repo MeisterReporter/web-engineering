@@ -1,8 +1,8 @@
 import {describe, expect, it} from "vitest";
 import {GRID_SIZE} from "./balancing.js";
 import {generateCity} from "./citygen.js";
-import {Occupancy} from "./grid.js";
-import {isSupplied} from "./supply.js";
+import {isUnderground, Occupancy} from "./grid.js";
+import {PowerGrid} from "./powergrid.js";
 
 function field(heightAt) {
     const heights = [];
@@ -35,16 +35,24 @@ describe("generateCity", () => {
 
         const occupancy = new Occupancy();
         for (const object of objects) {
-            expect(occupancy.get(object.x, object.y)).toBe(null);
+            const taken = isUnderground(object.type)
+                ? occupancy.under(object.x, object.y)
+                : occupancy.get(object.x, object.y);
+            expect(taken).toBe(null);
             occupancy.add(object);
         }
     });
 
-    it("supplies all generated zones", () => {
+    it("supplies all generated zones through a substation connected to the plant", () => {
         const objects = generateCity(hills, 7);
+        const grid = new PowerGrid(objects);
+        const substation = objects.find((o) => o.type === "substation");
+        expect(substation).toBeDefined();
+        expect(objects.some((o) => o.type === "power_cable")).toBe(true);
+        expect(grid.networkOf.get(substation).production).toBeGreaterThan(0);
         const zones = objects.filter((o) => o.type === "residential" || o.type === "commercial");
         for (const zone of zones) {
-            expect(isSupplied(objects, zone)).toBe(true);
+            expect(grid.supplied(zone)).toBe(true);
         }
     });
 

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {BUILDINGS} from "@shared/balancing.js";
 import {objectSize, Occupancy} from "@shared/grid.js";
+import {isGridPart} from "@shared/powergrid.js";
 import {curveGeometry, isCurve} from "@shared/tracks.js";
 import {themeColor} from "./theme.js";
 
@@ -18,6 +19,27 @@ const YAW_SPEED = 0.5;
 // frame around the stations that can be picked for a line
 const FRAME = {thickness: 0.1, height: 0.08, gap: 0.08};
 const PULSE_SPEED = 4;
+// where the wires hang on the cross arms of a mast (x across, height), see power_line in the models
+const MAST_ARMS = [
+    [-0.32, 0.99],
+    [0.32, 0.99],
+    [-0.24, 1.19],
+    [0.24, 1.19],
+];
+// how far a wire hangs down in the middle, per cell of length
+const WIRE_SAG = 0.1;
+const CABLE_WIDTH = 0.08;
+// wires and cables also connect over the corners
+const AROUND = [
+    {x: 1, y: 0},
+    {x: 1, y: 1},
+    {x: 0, y: 1},
+    {x: -1, y: 1},
+    {x: -1, y: 0},
+    {x: -1, y: -1},
+    {x: 0, y: -1},
+    {x: 1, y: -1},
+];
 
 /**
  * Model of a building at a level, every level has its own model. Some buildings have several looks.
@@ -57,6 +79,7 @@ function trackOf(type) {
 }
 
 const vertex = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
 
 /**
  * Bends all meshes of `object` so they follow the terrain surface. The height of a vertex above
@@ -116,6 +139,98 @@ export class CityView {
             this.meshes.set(object.id, mesh);
             this.group.add(mesh);
         }
+        if (this.wires != null) {
+            this.group.remove(this.wires);
+            this.wires.geometry.dispose();
+        }
+        this.wires = this.createWires(objects);
+        this.group.add(this.wires);
+    }
+
+    /** Whether something of the power grid is on the cell or in its ground. */
+    gridAt(x, y) {
+        const above = this.occupancy.get(x, y);
+        return (above != null && isGridPart(above.type)) || this.occupancy.under(x, y) != null;
+    }
+
+    /**
+     * Masts of power lines, with the arms across the line.
+     */
+    createMast(object, group) {
+        const mast = this.model("power_line");
+        const across = this.gridAt(object.x - 1, object.y) || this.gridAt(object.x + 1, object.y);
+        const along = this.gridAt(object.x, object.y - 1) || this.gridAt(object.x, object.y + 1);
+        mast.rotation.y = across && !along ? Math.PI / 2 : 0;
+        group.add(mast);
+        group.position.y = this.terrain.heightAt(object.x + 0.5, object.y + 0.5);
+        group.userData.mast = mast;
+        return group;
+    }
+
+    /**
+     * A cable in the ground shows as a dark line to its neighbours and a marker post. Under roads and
+     * rails nothing of it is seen.
+     */
+    createCable(object, group) {
+        if (this.occupancy.get(object.x, object.y) != null) return group;
+        group.add(this.model("power_cable"));
+        this.cableMaterial ??= new THREE.MeshBasicMaterial({color: themeColor("--color-line")});
+        AROUND.forEach((n) => {
+            if (!this.gridAt(object.x + n.x, object.y + n.y)) return;
+            const length = Math.hypot(n.x, n.y) * 0.5;
+            const strip = new THREE.Mesh(new THREE.BoxGeometry(CABLE_WIDTH, 0.01, length), this.cableMaterial);
+            strip.position.set(n.x * 0.25, 0.01, n.y * 0.25);
+            strip.rotation.y = Math.atan2(n.x, n.y);
+            group.add(strip);
+        });
+        const knot = new THREE.Mesh(
+            new THREE.BoxGeometry(CABLE_WIDTH * 1.5, 0.01, CABLE_WIDTH * 1.5),
+            this.cableMaterial,
+        );
+        group.add(knot);
+        conformToTerrain(group, this.terrain);
+        return group;
+    }
+
+    /**
+     * The wires between neighbouring masts and from a mast down to the building it ends at.
+     */
+    createWires(objects) {
+        const points = [];
+        const attach = (object, [x, height]) => {
+            const group = this.meshes.get(object.id);
+            const offset = new THREE.Vector3(x, height, 0).applyAxisAngle(UP, group.userData.mast.rotation.y);
+            return offset.add(group.position);
+        };
+        const hang = (a, b) => {
+            const sag = a.distanceTo(b) * WIRE_SAG;
+            const steps = 6;
+            for (let i = 0; i < steps; i++) {
+                for (const t of [i / steps, (i + 1) / steps]) {
+                    points.push(
+                        new THREE.Vector3().lerpVectors(a, b, t).setY(a.y + (b.y - a.y) * t - sag * 4 * t * (1 - t)),
+                    );
+                }
+            }
+        };
+        for (const object of objects) {
+            if (object.type !== "power_line") continue;
+            for (const n of AROUND) {
+                const other = this.occupancy.get(object.x + n.x, object.y + n.y);
+                if (other == null || !isGridPart(other.type)) continue;
+                if (other.type === "power_line") {
+                    // every pair of masts once
+                    if (n.y < 0 || (n.y === 0 && n.x < 0)) continue;
+                    MAST_ARMS.forEach((arm) => hang(attach(object, arm), attach(other, arm)));
+                } else {
+                    const target = this.meshes.get(other.id).position.clone();
+                    target.y += 0.45;
+                    MAST_ARMS.slice(0, 2).forEach((arm) => hang(attach(object, arm), target));
+                }
+            }
+        }
+        this.wireMaterial ??= new THREE.LineBasicMaterial({color: themeColor("--color-black")});
+        return new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points), this.wireMaterial);
     }
 
     groundY(object) {
@@ -176,6 +291,10 @@ export class CityView {
             return group;
         }
 
+        const wire = BUILDINGS[object.type].wire;
+        if (wire === "line") return this.createMast(object, group);
+        if (wire === "cable") return this.createCable(object, group);
+
         const mesh = this.model(modelName(object.type, object.level, variantOf(object)));
         mesh.rotation.y = -object.rot * (Math.PI / 2);
         group.add(mesh);
@@ -214,6 +333,34 @@ export class CityView {
             this.pulse += dt * PULSE_SPEED;
             this.candidateMaterial.opacity = 0.55 + 0.45 * Math.sin(this.pulse);
         }
+    }
+
+    /**
+     * A ring on the ground for the reach of a substation that is about to be built, null removes it.
+     *
+     * @param {{x: number, y: number, radius: number}|null} reach
+     */
+    showReach(reach) {
+        const key = reach == null ? null : `${reach.x},${reach.y},${reach.radius}`;
+        if (key === this.reachKey) return;
+        this.reachKey = key;
+        if (this.reachRing != null) {
+            this.group.remove(this.reachRing);
+            this.reachRing.geometry.dispose();
+            this.reachRing = null;
+        }
+        if (reach == null) return;
+        const points = [];
+        const steps = 64;
+        for (let i = 0; i <= steps; i++) {
+            const angle = (i / steps) * Math.PI * 2;
+            const x = reach.x + Math.cos(angle) * reach.radius;
+            const z = reach.y + Math.sin(angle) * reach.radius;
+            points.push(new THREE.Vector3(x, this.terrain.heightAt(x, z) + 0.15, z));
+        }
+        this.reachMaterial ??= new THREE.LineBasicMaterial({color: themeColor("--color-bus")});
+        this.reachRing = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), this.reachMaterial);
+        this.group.add(this.reachRing);
     }
 
     /**

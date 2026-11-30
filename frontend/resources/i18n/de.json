@@ -64,7 +64,11 @@
         "road_curve_2": "Kurve (mittel)",
         "road_curve_3": "Kurve (weit)",
         "rail_curve_2": "Gleis\u00adbogen (mittel)",
-        "rail_curve_3": "Gleis\u00adbogen (weit)"
+        "rail_curve_3": "Gleis\u00adbogen (weit)",
+        "power_line": "Frei\u00adleitung",
+        "power_cable": "Erd\u00adkabel",
+        "substation": "Umspann\u00adwerk",
+        "traction_substation": "Bahnstrom\u00adwerk"
     },
     "tools": {
         "inspect": "Info",
@@ -84,7 +88,7 @@
         "income": "Einnahmen",
         "vehicles": "Fahrzeuge",
         "perMinute": "{value} / min",
-        "unsupplied": "Nicht versorgt: kein Kraftwerk in Reichweite",
+        "unsupplied": "Nicht versorgt: kein Umspannwerk mit Strom in Reichweite",
         "upgrade": "Upgrade ({cost})",
         "demolish": "Abreißen (+{refund})",
         "generated": "Generiert",
@@ -103,7 +107,9 @@
         "noPower": "Strommangel: Gebäude bringen weniger ein",
         "now": "Jetzt",
         "afterUpgrade": "Nach Upgrade",
-        "vehicleCount": "{count} Fz."
+        "vehicleCount": "{count} Fz.",
+        "unconnected": "Nicht am Netz: Leg eine Leitung oder ein Kabel zu einem Umspannwerk, sonst geht der Strom nirgends hin.",
+        "noPlant": "Kein Kraftwerk in diesem Netz, das Umspannwerk hat keinen Strom."
     },
     "conditions": {
         "level": "Spieler-Level {min}",
@@ -169,7 +175,10 @@
         "drive_unavailable": "Diesen Antrieb gibt es in deinem Jahr noch nicht.",
         "needs_water": "Muss direkt am Wasser stehen.",
         "no_power": "Nicht genug Strom. Baue Kraftwerke oder Speicher.",
-        "no_fuel": "Kein Treibstoff mehr frei. Baue ein Tanklager (bzw. Kohlebunker oder Wasserstoffspeicher)."
+        "no_fuel": "Kein Treibstoff mehr frei. Baue ein Tanklager (bzw. Kohlebunker oder Wasserstoffspeicher).",
+        "no_depot_power": "Elektrofahrzeuge laden im Depot (Flugzeuge am Flughafen), das hat keinen Strom. Bau ein Umspannwerk in der Nähe und schließ es ans Netz an.",
+        "no_rail_power": "E-Züge brauchen Bahnstrom auf der ganzen Strecke. Bau Bahnstromwerke entlang der Schienen und schließ sie ans Netz an.",
+        "no_charging": "Akkuzüge brauchen an mindestens einem Halt Bahnstrom zum Laden."
     },
     "lines": {
         "title": "Linien",
@@ -682,7 +691,7 @@
         "kiosk": "Kaffee und Zeitung: An Halten direkt daneben wartet man zufriedener.",
         "cinema": "Abends wollen mehr Leute los: Linien mit Halt in der Nähe bekommen mehr Fahrgäste.",
         "industrial": "Viel Geld, aber laut und mit Abgasen. Häuser daneben verlieren Einnahmen.",
-        "power_plant": "Verlässlicher Strom, aber mit viel Abgas. Häuser in der Nähe verlieren Einnahmen.",
+        "power_plant": "Verlässlicher Strom, aber mit viel Abgas. Häuser in der Nähe verlieren Einnahmen. Das eigene Umspannwerk versorgt die Gebäude in der Nähe, für weiter weg braucht es Leitungen und Umspannwerke.",
         "wind_turbine": "Sauberer Strom, aber nur ein Teil ist immer da. Mit Speicher mehr. Etwas laut.",
         "solar_park": "Sauberer Strom ohne Lärm, nachts nichts: braucht Speicher.",
         "hydro_plant": "Sauberer und fast verlässlicher Strom. Nur direkt am Wasser.",
@@ -696,7 +705,11 @@
         "road_curve_2": "Weite Kurve über 2 x 2 Felder. Verbindet nur ihre beiden Enden, dort braucht sie eine gerade Straße. R dreht sie.",
         "road_curve_3": "Sehr weite Kurve über 3 x 3 Felder. Verbindet nur ihre beiden Enden, dort braucht sie eine gerade Straße. R dreht sie.",
         "rail_curve_2": "Gleisbogen über 2 x 2 Felder, Züge fahren ihn ruhiger als eine Ecke. Verbindet nur seine beiden Enden. R dreht ihn.",
-        "rail_curve_3": "Weiter Gleisbogen über 3 x 3 Felder. Verbindet nur seine beiden Enden. R dreht ihn."
+        "rail_curve_3": "Weiter Gleisbogen über 3 x 3 Felder. Verbindet nur seine beiden Enden. R dreht ihn.",
+        "power_line": "Billige Leitung auf Masten, verbindet Kraftwerke, Speicher und Umspannwerke. Mit gedrückter Maustaste ziehen. Direkt daneben wohnt niemand gern.",
+        "power_cable": "Teurer als eine Freileitung, liegt aber in der Erde und darf unter Straßen und Schienen verlegt werden. Mit gedrückter Maustaste ziehen.",
+        "substation": "Bringt den Strom aus dem Netz in die Häuser im Umkreis. Ohne Umspannwerk bekommen Gebäude nur Strom, wenn sie nah am Kohlekraftwerk stehen. E-Busse laden im Depot, es muss also auch versorgt sein.",
+        "traction_substation": "Gibt Bahnstrom auf die Schienen im Umkreis. E-Züge brauchen ihn auf der ganzen Strecke, Akkuzüge nur an einem Halt zum Laden."
     },
     "station": {
         "departures": "Abfahrten",
@@ -819,5 +832,19 @@
         },
         "unlock": "Neu freigeschaltet: {building}. {info}",
         "unlockMany": "Es gibt Neues zu bauen: {names}. Fahr mit der Maus über ein Gebäude im Baumenü, dann siehst du, was es kann."
+    },
+    "grid": {
+        "title": "Stromnetz",
+        "network": "In diesem Netz: {production} MW Leistung, {storage} MWh Speicher, {parts} Teile",
+        "reach": "Versorgt Gebäude im Umkreis von {radius} Feldern, gerade {count} mit Strombedarf.",
+        "railReach": "Gibt Bahnstrom auf die Schienen im Umkreis von {radius} Feldern.",
+        "cableBelow": "Erdkabel darunter",
+        "removeCable": "Kabel entfernen",
+        "standing": "{count} Fz. stehen: kein Strom",
+        "problem": {
+            "no_depot_power": "Das Depot hat keinen Strom",
+            "no_rail_power": "Nicht überall Bahnstrom",
+            "no_charging": "Kein Bahnstrom an den Halten"
+        }
     }
 }

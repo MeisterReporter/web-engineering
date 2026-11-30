@@ -212,6 +212,13 @@ describe("lines api", () => {
             Date.now() - 1000,
             Date.now() + 600000,
         );
+        // electric buses charge in the depot, a wind turbine and a substation next to it give the power
+        const depot = db.prepare("SELECT * FROM objects WHERE city_id = ? AND type = 'bus_depot'").get(city.id);
+        const insert = db.prepare(
+            "INSERT INTO objects (city_id, type, x, y, rot, level, spent) VALUES (?, ?, ?, ?, 0, 1, 0)",
+        );
+        insert.run(city.id, "substation", depot.x + 2, depot.y);
+        insert.run(city.id, "wind_turbine", depot.x + 3, depot.y);
         const money = (await agent.get("/api/city/status")).body.money;
         const bought = (
             await agent.post(`/api/city/lines/${line.id}/vehicles`).send({design: "catalog:ecitara"}).expect(201)

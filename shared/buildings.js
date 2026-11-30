@@ -25,6 +25,8 @@ export function buildingStats(type, level = 1) {
         powerUse: (building.powerUse ?? 0) * bonus("powerUse"),
         production: (building.production ?? 0) * bonus("production"),
         storage: (building.storage ?? 0) * bonus("storage"),
+        supply: (building.supply ?? 0) * bonus("supply"),
+        railSupply: (building.railSupply ?? 0) * bonus("railSupply"),
         fuel,
     };
 }

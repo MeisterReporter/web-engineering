@@ -14,13 +14,27 @@ describe("energy", () => {
     });
 
     it("needs storage to use all of the wind", () => {
-        const wind = [make("wind_turbine", 0, 0), make("wind_turbine", 2, 0)];
+        // two turbines, a line and a substation in one row
+        const wind = [
+            make("wind_turbine", 0, 0),
+            make("wind_turbine", 1, 0),
+            make("power_line", 2, 0),
+            make("substation", 3, 0),
+        ];
         const without = energyBalance(wind, []);
         const full = BUILDINGS.wind_turbine.production * 2;
         expect(without.power.usable).toBeCloseTo(full * BUILDINGS.wind_turbine.reliability);
-        const stored = energyBalance([...wind, make("battery_storage", 5, 5)], []);
+        const stored = energyBalance([...wind, make("battery_storage", 4, 0)], []);
         expect(stored.power.usable).toBeGreaterThan(without.power.usable);
         expect(stored.power.usable).toBeLessThanOrEqual(full);
+        // storage far away from the grid doesn't help
+        expect(energyBalance([...wind, make("battery_storage", 20, 20)], []).power.usable).toBe(without.power.usable);
+    });
+
+    it("only counts plants that reach a substation", () => {
+        const alone = energyBalance([make("wind_turbine", 0, 0)], []);
+        expect(alone.power.usable).toBe(0);
+        expect(alone.power.unconnected).toBe(BUILDINGS.wind_turbine.production);
     });
 
     it("counts the fuel places and leaves out vehicles in the depot", () => {
