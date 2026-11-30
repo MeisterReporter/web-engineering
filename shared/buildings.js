@@ -43,7 +43,7 @@ export function buildingStats(type, level = 1) {
  * Whether a building can be moved: roads, rails and wires are built again instead.
  */
 export function isMovable(type) {
-    return BUILDINGS[type].track == null && BUILDINGS[type].wire == null;
+    return BUILDINGS[type].track == null && BUILDINGS[type].wire == null && !BUILDINGS[type].fixed;
 }
 
 export function moveFee(object) {

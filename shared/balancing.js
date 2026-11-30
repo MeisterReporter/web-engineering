@@ -256,18 +256,19 @@ export const BUILDINGS = {
         powerUse: 0.5,
         variants: 3,
     },
-    // the politicians of the city meet here
+    // the politicians of the city meet here, it comes with the city and belongs to it (fixed: it can't be
+    // built, moved or demolished)
     town_hall: {
         category: "city",
         size: [2, 2],
-        cost: 6000,
-        upkeep: 3,
+        cost: 0,
+        upkeep: 0,
         capacity: 40,
         fun: 0.1,
         health: 120,
         maxLevel: 1,
         powerUse: 1,
-        single: true,
+        fixed: true,
     },
     house_small: {
         category: "city",
@@ -624,7 +625,8 @@ export const BUILDINGS = {
         // every level runs one more research at the same time
         unlock: [{type: "level", min: 3}],
     },
-    // the company policy, the name and the logo are made here
+    // the first building of a company: the name, the logo and the policy are made here, every level allows
+    // more of the policy (POLICY_LEVELS)
     headquarters: {
         category: "infrastructure",
         size: [2, 2],
@@ -633,7 +635,7 @@ export const BUILDINGS = {
         capacity: 0,
         fun: 0,
         health: 80,
-        maxLevel: 1,
+        maxLevel: 3,
         powerUse: 1,
         single: true,
     },
@@ -1753,6 +1755,9 @@ export const POLICY = {
 };
 // what the public thinks of a ban (some are liked, too many are not) and of the security level 0..3:
 // none brings fear and crime, too much feels like a police state
+// from which level of the headquarters the company decides this part of its policy, without headquarters
+// the normal policy stays
+export const POLICY_LEVELS = {wage: 1, bans: 2, security: 3};
 export const BAN_OPINION = {smoking: 0.03, alcohol: 0.01, drugs: 0.06, food: -0.03, pets: -0.04};
 export const MANY_BANS = 3;
 export const SECURITY_OPINION = [-0.06, 0, 0.03, -0.08];
@@ -2047,6 +2052,8 @@ export const POLITICS = {
     donation: {cost: 2000, favor: 0.4, opinion: -0.02, scandal: 0.35},
     gift: {cost: 800, favor: 0.15, opinion: 0, scandal: 0.1},
     promise: {favor: 0.35, broken: -0.5, minutes: 30},
+    // the politicians only talk to a company with this many people
+    minStaff: 10,
 };
 // what a promise can be: the fact of the city that has to get there, see shared/events.js
 export const PROMISES = [

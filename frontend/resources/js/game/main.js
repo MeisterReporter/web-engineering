@@ -736,6 +736,8 @@ class Game {
      */
     objectAt(cell) {
         const occupancy = this.cityView.occupancy;
+        // in the view of the power the cables in the ground come first, they can lie under buildings
+        if (this.view === "power") return occupancy.under(cell.x, cell.y) ?? occupancy.get(cell.x, cell.y);
         return occupancy.get(cell.x, cell.y) ?? occupancy.under(cell.x, cell.y);
     }
 

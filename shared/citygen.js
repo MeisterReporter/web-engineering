@@ -40,6 +40,40 @@ function findCenter(field, occupancy) {
 }
 
 /**
+ * The place of the town hall: facing a road, as close to the center as it gets, where the power reaches if
+ * possible.
+ *
+ * @param {import("./terrain.js").Field} field
+ * @param {Object[]} objects - What is there already.
+ * @param {{x: number, y: number}} center
+ * @returns {{type: string, x: number, y: number, rot: number}|null}
+ */
+export function townHallSpot(field, objects, center) {
+    const occupancy = new Occupancy(objects);
+    const grid = new PowerGrid(objects);
+    const [w, h] = BUILDINGS.town_hall.size;
+    const spots = [];
+    for (const road of objects.filter((o) => o.type === "road")) {
+        // on each side of the road and facing it, like the zones (rotation 0 faces south)
+        for (const [dx, dy, rot] of [
+            [0, -h, 0],
+            [1, 0, 1],
+            [0, 1, 2],
+            [-w, 0, 3],
+        ]) {
+            const spot = {type: "town_hall", x: road.x + dx, y: road.y + dy, rot};
+            if (checkPlacement({field, occupancy, ...spot}).error != null) continue;
+            const c = buildingCenter(spot);
+            const score = Math.hypot(c.x - center.x, c.y - center.y) + (grid.supplied(spot) ? 0 : GRID_SIZE);
+            spots.push({...spot, score});
+        }
+    }
+    if (spots.length === 0) return null;
+    const best = spots.reduce((a, b) => (b.score < a.score ? b : a));
+    return {type: best.type, x: best.x, y: best.y, rot: best.rot};
+}
+
+/**
  * Generates the start of a city: roads, residential and commercial zones along them and one power plant
  * with a substation in the middle that supply them. Only depends on the field and the seed, so the same place and seed gives the same city.
  *
@@ -187,6 +221,8 @@ export function generateCity(field, seed) {
         if (place("power_plant", spot.x, spot.y)) break;
     }
     if (objects.some((o) => o.type === "power_plant")) supplyRoads();
+    const hall = townHallSpot(field, objects, center);
+    if (hall != null) place(hall.type, hall.x, hall.y, hall.rot);
 
     // Zones on free cells next to roads, but only where the power reaches
     const grid = new PowerGrid(objects);

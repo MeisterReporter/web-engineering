@@ -1,6 +1,7 @@
 import {BUILDINGS, EVENTS, START_YEAR} from "@shared/balancing.js";
 import {accessibleBuildings, needsAccess} from "@shared/access.js";
 import {unlockConditions, unmetConditions} from "@shared/buildings.js";
+import {politicsOpen} from "@shared/politics.js";
 import {PowerGrid} from "@shared/powergrid.js";
 import {driveOf} from "@shared/vehicles.js";
 import {t} from "../i18n.js";
@@ -33,6 +34,16 @@ const INTRO = [
         steps: [{character: "mayor"}, {character: "mayor", target: "#hud-money, #hud-satisfaction, #hud-power"}],
     },
     {key: "camera", steps: [{character: "kalle"}]},
+    {
+        key: "headquarters",
+        steps: [
+            {
+                character: "kalle",
+                target: buildItem("headquarters"),
+                until: (s) => count(s, "headquarters") >= 1,
+            },
+        ],
+    },
     {
         key: "roads",
         start: (s) => count(s, "road"),
@@ -160,7 +171,7 @@ const LATER = [
     },
     {
         key: "politics",
-        when: (s) => s.opened.has("politics") || (s.city.rates.public?.opinion ?? 0.5) < 0.4,
+        when: (s) => politicsOpen(s.city.staff?.length ?? 0),
         steps: [{character: "moneta"}, {character: "rita"}],
     },
     {

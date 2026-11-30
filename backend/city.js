@@ -1,7 +1,7 @@
 import express from "express";
 import crypto from "crypto";
-import {BUILDINGS, MAX_OFFLINE_HOURS, START_MONEY, START_YEAR} from "../shared/balancing.js";
-import {generateCity} from "../shared/citygen.js";
+import {BUILDINGS, GRID_SIZE, MAX_OFFLINE_HOURS, START_MONEY, START_YEAR} from "../shared/balancing.js";
+import {generateCity, townHallSpot} from "../shared/citygen.js";
 import {accrue, cityRates} from "../shared/economy.js";
 import {gameYear} from "../shared/era.js";
 import {activeEffects} from "../shared/events.js";
@@ -51,10 +51,33 @@ export function cityContent(db, cityId) {
  * they run, so the time is split where an event starts or ends. New events are rolled before, ordered
  * vehicles that are ready are delivered and quests are checked after.
  */
+/**
+ * Cities from before there was a town hall get theirs, in the middle of the houses the city came with.
+ */
+function ensureTownHall(db, city) {
+    if (db.prepare("SELECT 1 FROM objects WHERE city_id = ? AND type = 'town_hall'").get(city.id) != null) return;
+    const objects = db.prepare("SELECT * FROM objects WHERE city_id = ?").all(city.id);
+    const generated = objects.filter((o) => o.generated === 1);
+    const center =
+        generated.length === 0
+            ? {x: GRID_SIZE / 2, y: GRID_SIZE / 2}
+            : {
+                  x: generated.reduce((sum, o) => sum + o.x, 0) / generated.length,
+                  y: generated.reduce((sum, o) => sum + o.y, 0) / generated.length,
+              };
+    const field = {heights: JSON.parse(city.heights), water: JSON.parse(city.water ?? "null")};
+    const spot = townHallSpot(field, objects, center);
+    if (spot == null) return;
+    db.prepare(
+        "INSERT INTO objects (city_id, type, x, y, rot, level, spent, generated) VALUES (?, ?, ?, ?, ?, 1, 0, 1)",
+    ).run(city.id, spot.type, spot.x, spot.y, spot.rot);
+}
+
 export function settleMoney(db, cityId) {
     const now = Date.now();
     const city = db.prepare("SELECT * FROM cities WHERE id = ?").get(cityId);
     ensureStaff(db, city);
+    ensureTownHall(db, city);
     const content = cityContent(db, cityId);
     rollEvents(db, city, content, now);
 

@@ -1,5 +1,5 @@
-import {POLICY} from "@shared/balancing.js";
-import {companyPolicy} from "@shared/policy.js";
+import {POLICY, POLICY_LEVELS} from "@shared/balancing.js";
+import {companyPolicy, headquartersLevel} from "@shared/policy.js";
 import {defaultColors} from "@shared/vehicles.js";
 import {api} from "../api.js";
 import {formatNumber, t} from "../i18n.js";
@@ -91,6 +91,9 @@ export class CompanyWindow {
             box.appendChild(bar);
         }
         const policy = companyPolicy(city.policy);
+        // the headquarters decides what can be changed, a higher level allows more
+        const level = headquartersLevel(city.objects);
+        const from = (part) => el("p", ["text-mute", "hint"], t("company.from", {level: POLICY_LEVELS[part]}));
         const wage = el("input");
         wage.type = "range";
         wage.min = String(POLICY.wage.min);
@@ -99,6 +102,7 @@ export class CompanyWindow {
         wage.value = String(policy.wage);
         const wageLabel = el("span", [], t("policy.wage", {value: policy.wage}));
         wage.addEventListener("input", () => (wageLabel.textContent = t("policy.wage", {value: wage.value})));
+        wage.disabled = level < POLICY_LEVELS.wage;
         box.append(wageLabel, wage);
         const bans = el("div", ["flex", "flex-wrap", "gap-2"]);
         const chosen = {...policy.bans};
@@ -108,24 +112,25 @@ export class CompanyWindow {
                 chip.classList.toggle("active", chosen[ban]);
             });
             chip.classList.toggle("active", chosen[ban]);
+            chip.disabled = level < POLICY_LEVELS.bans;
             bans.appendChild(chip);
         }
         box.append(el("span", ["text-mute"], t("policy.bans")), bans);
+        if (level < POLICY_LEVELS.bans) box.appendChild(from("bans"));
         let security = policy.security;
         const levels = el("div", ["flex", "flex-wrap", "gap-2"]);
-        for (let level = POLICY.security.min; level <= POLICY.security.max; level++) {
-            const chip = button(t(`policy.security.${level}`), ["outlined", "small"], () => {
-                security = level;
-                levels.querySelectorAll("button").forEach((b, i) => b.classList.toggle("active", i === level));
+        for (let step = POLICY.security.min; step <= POLICY.security.max; step++) {
+            const chip = button(t(`policy.security.${step}`), ["outlined", "small"], () => {
+                security = step;
+                levels.querySelectorAll("button").forEach((b, i) => b.classList.toggle("active", i === step));
             });
-            chip.classList.toggle("active", level === security);
+            chip.classList.toggle("active", step === security);
+            chip.disabled = level < POLICY_LEVELS.security;
             levels.appendChild(chip);
         }
-        box.append(
-            el("span", ["text-mute"], t("policy.securityLabel")),
-            levels,
-            el("p", ["text-mute", "hint"], t("policy.hint")),
-        );
+        box.append(el("span", ["text-mute"], t("policy.securityLabel")), levels);
+        if (level < POLICY_LEVELS.security) box.appendChild(from("security"));
+        box.appendChild(el("p", ["text-mute", "hint"], t("policy.hint")));
         const save = button(t("policy.save"), ["outlined", "small"]);
         save.type = "submit";
         box.appendChild(save);

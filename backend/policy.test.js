@@ -19,7 +19,29 @@ describe("company policy and newspaper", () => {
                 .run(cityId, kind, Date.now() - 1000, Date.now() + 600000).lastInsertRowid,
         );
 
+    const headquarters = (level) =>
+        db
+            .prepare(
+                "INSERT INTO objects (city_id, type, x, y, rot, level, spent) VALUES (?, 'headquarters', 60, 60, 0, ?, 0)",
+            )
+            .run(cityId, level);
+
+    it("needs the headquarters, every level allows more of the policy", async () => {
+        const wanted = {wage: 10, bans: {drugs: true}, security: 3};
+        expect((await agent.patch("/api/city/policy").send({policy: wanted})).body.error).toBe("locked");
+        headquarters(1);
+        const first = (await agent.patch("/api/city/policy").send({policy: wanted}).expect(200)).body.policy;
+        expect(first.wage).toBe(10);
+        expect(first.bans.drugs).toBe(false);
+        expect(first.security).toBe(1);
+        db.prepare("UPDATE objects SET level = 3 WHERE type = 'headquarters'").run();
+        const third = (await agent.patch("/api/city/policy").send({policy: wanted}).expect(200)).body.policy;
+        expect(third.bans.drugs).toBe(true);
+        expect(third.security).toBe(3);
+    });
+
     it("sets wages, bans and security, a drug ban is liked", async () => {
+        headquarters(2);
         await agent
             .patch("/api/city/policy")
             .send({policy: {wage: 99, bans: {}, security: 1}})

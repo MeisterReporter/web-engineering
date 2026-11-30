@@ -62,6 +62,17 @@ describe("build api", () => {
         expect(poor.body.error).toBe("not_enough_money");
     });
 
+    it("comes with a town hall that can't be built, moved or demolished", async () => {
+        const hall = city.objects.find((o) => o.type === "town_hall");
+        expect(hall).toBeDefined();
+        expect((await agent.delete(`/api/city/objects/${hall.id}`)).body.error).toBe("fixed");
+        expect((await agent.post(`/api/city/objects/${hall.id}/move`).send({x: 1, y: 1})).body.error).toBe(
+            "not_movable",
+        );
+        const built = await agent.post("/api/city/objects").send({type: "town_hall", ...freeSpot(city, 2, 2), rot: 0});
+        expect(built.body.error).toBe("locked");
+    });
+
     it("builds the headquarters only once", async () => {
         const first = await agent
             .post("/api/city/objects")

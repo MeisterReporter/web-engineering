@@ -1,4 +1,4 @@
-import {BAN_OPINION, MANY_BANS, MORALE, POLICY, SECURITY_OPINION} from "./balancing.js";
+import {BAN_OPINION, MANY_BANS, MORALE, POLICY, POLICY_LEVELS, SECURITY_OPINION} from "./balancing.js";
 import {effectBonus} from "./effects.js";
 
 const clamp = (value) => Math.min(Math.max(value, 0), 1);
@@ -30,6 +30,27 @@ export function checkPolicy(policy) {
         typeof bans === "object" &&
         Object.entries(bans).every(([ban, on]) => POLICY.bans.includes(ban) && typeof on === "boolean")
     );
+}
+
+/** Level of the headquarters of a city, 0 without. */
+export function headquartersLevel(objects) {
+    return Math.max(0, ...objects.filter((o) => o.type === "headquarters").map((o) => o.level));
+}
+
+/**
+ * The policy the player wants, as far as the headquarters allows it: the other parts stay as they were.
+ *
+ * @param {Object} current - The policy now.
+ * @param {Object} wanted - Checked with checkPolicy.
+ * @param {number} level - Level of the headquarters.
+ */
+export function allowedPolicy(current, wanted, level) {
+    const policy = companyPolicy(current);
+    const next = companyPolicy(wanted);
+    for (const [part, needed] of Object.entries(POLICY_LEVELS)) {
+        if (level >= needed) policy[part] = next[part];
+    }
+    return policy;
 }
 
 /**

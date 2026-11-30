@@ -51,7 +51,9 @@ export class BuildMenu {
             const list = document.createElement("div");
             list.id = "build-" + category;
             list.classList.add("build-list");
-            for (const type of Object.keys(BUILDINGS).filter((key) => BUILDINGS[key].category === category)) {
+            for (const type of Object.keys(BUILDINGS).filter(
+                (key) => BUILDINGS[key].category === category && !BUILDINGS[key].fixed,
+            )) {
                 list.appendChild(this.createButton(type));
             }
             content.appendChild(list);

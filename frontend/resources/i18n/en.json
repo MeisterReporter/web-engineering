@@ -205,7 +205,8 @@
         "incomplete": "The vehicle still misses something to drive.",
         "no_majority": "Not enough politicians are on your side for that.",
         "law_active": "This law applies already.",
-        "promise_open": "A promise to this person is still open."
+        "promise_open": "A promise to this person is still open.",
+        "fixed": "That belongs to the city and stays."
     },
     "lines": {
         "title": "Lines",
@@ -830,8 +831,8 @@
         "tech_lab": "Your company researches new technology here and designs its own vehicles. Every level runs one more research at the same time and researches faster.",
         "hotel_budget": "Cheap beds for backpackers: dorm, single and double rooms. Every level gets a bit nicer.",
         "hotel_luxury": "For guests with lots of money: double rooms, junior suites and suites. They expect clean rooms and friendly staff and hate exhaust.",
-        "headquarters": "The seat of your company. Here you set wages, bans and security and give the company its name and logo. A company has only one.",
-        "town_hall": "The city council meets here. Whoever wins the politicians over pushes laws through. The city has only one town hall."
+        "headquarters": "The seat of your company. It gets its name and logo here and you set the company policy, every level allows more of it. A company has only one.",
+        "town_hall": "The city council meets here. The town hall belongs to the city. Once your company is big enough you can win the politicians over and push laws through."
     },
     "station": {
         "departures": "Departures",
@@ -998,11 +999,14 @@
             "1": "A hotel! Click it to set the room prices. Guests rate friendliness, cleanliness and price, for that you need reception and cleaning staff."
         },
         "politics": {
-            "1": "Gustav Moneta. Five people sit in the town hall and can be won over: with donations, gifts or promises. Build a town hall and click it, with the majority you push laws through.",
+            "1": "Gustav Moneta. Your company is big enough for the city council in the town hall now. Five people can be won over with donations, gifts or promises, with the majority you push laws through.",
             "2": "Rita here. But careful: if I find out, I'll write about it!"
         },
         "company": {
-            "1": "With headquarters you decide wages, bans and security for your people. There the company also gets its name and logo."
+            "1": "In the headquarters you set the wages. Upgrade them and you also decide on bans and security staff."
+        },
+        "headquarters": {
+            "1": "First of all your company needs headquarters. You find them under Supply, put them anywhere in the city."
         }
     },
     "grid": {
@@ -1388,7 +1392,8 @@
                 "info": "The city pays 10 % of the costs."
             }
         },
-        "open": "To the city council"
+        "open": "To the city council",
+        "closed": "The city council only talks to companies with {count} people or more."
     },
     "quests": {
         "title": "Tasks",
@@ -1396,7 +1401,9 @@
         "none": "No open tasks right now."
     },
     "company": {
-        "open": "Open the headquarters"
+        "open": "Open the headquarters",
+        "levels": "Level 1: wages, name and logo. Level 2: bans. Level 3: security staff.",
+        "from": "From level {level} of the headquarters"
     },
     "compete": {
         "title": "Competition"

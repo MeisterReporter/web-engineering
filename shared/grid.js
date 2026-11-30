@@ -106,20 +106,13 @@ export function checkPlacement({field, occupancy, type, x, y, rot}) {
     for (const cell of footprint(type, x, y, rot)) {
         if (!inBounds(cell.x, cell.y)) return {error: "out_of_bounds", bridges};
         if (underground) {
-            // a cable can lie under roads, rails and power lines, but not under houses
-            const above = occupancy.get(cell.x, cell.y);
+            // a cable can lie under everything, only not under another cable
             if (occupancy.under(cell.x, cell.y) != null) return {error: "occupied", bridges};
-            if (above != null && BUILDINGS[above.type].track == null && BUILDINGS[above.type].wire == null) {
-                return {error: "occupied", bridges};
-            }
             if (isWater(field, cell.x, cell.y)) return {error: "water", bridges};
             continue;
         }
+        // whatever is in the ground doesn't matter, everything can stand on a cable
         if (occupancy.get(cell.x, cell.y) != null) return {error: "occupied", bridges};
-        // only roads, rails and masts may stand on a cable
-        if (occupancy.under(cell.x, cell.y) != null && building.track == null && building.wire == null) {
-            return {error: "occupied", bridges};
-        }
         if (isWater(field, cell.x, cell.y)) {
             // curves can't be bridges
             if (building.track == null || building.curve != null) return {error: "water", bridges};

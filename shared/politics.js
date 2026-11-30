@@ -34,6 +34,11 @@ export function influence(favors) {
     return favors.filter((favor) => favor >= POLITICS.friend).length;
 }
 
+/** Whether the politicians talk to the company: only to a big enough one. */
+export function politicsOpen(staffCount) {
+    return staffCount >= POLITICS.minStaff;
+}
+
 export function majority() {
     return Math.ceil(POLITICIANS / 2);
 }

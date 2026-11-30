@@ -18,4 +18,14 @@ describe("placement", () => {
         expect(place(10)).toBe("water");
         expect(checkPlacement({field, occupancy, type: "residential", x: 20, y: 5, rot: 0}).error).toBe(null);
     });
+
+    it("lays cables under buildings and builds on cables, but not two cables in one cell", () => {
+        const house = {id: 1, type: "residential", x: 30, y: 5, rot: 0, level: 1};
+        const cable = {id: 2, type: "power_cable", x: 40, y: 5, rot: 0, level: 1};
+        const taken = new Occupancy([house, cable]);
+        const place = (type, x) => checkPlacement({field, occupancy: taken, type, x, y: 5, rot: 0}).error;
+        expect(place("power_cable", 30)).toBe(null);
+        expect(place("residential", 40)).toBe(null);
+        expect(place("power_cable", 40)).toBe("occupied");
+    });
 });

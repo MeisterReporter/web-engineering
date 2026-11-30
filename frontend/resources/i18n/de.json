@@ -205,7 +205,8 @@
         "incomplete": "Dem Fahrzeug fehlt noch etwas, damit es fährt.",
         "no_majority": "Dafür stehen nicht genug Politiker auf deiner Seite.",
         "law_active": "Dieses Gesetz gilt schon.",
-        "promise_open": "Ein Versprechen an diese Person ist noch offen."
+        "promise_open": "Ein Versprechen an diese Person ist noch offen.",
+        "fixed": "Das gehört der Stadt und bleibt stehen."
     },
     "lines": {
         "title": "Linien",
@@ -830,8 +831,8 @@
         "tech_lab": "Hier forscht deine Firma an neuer Technik und entwirft eigene Fahrzeuge. Jede Stufe lässt eine Forschung mehr gleichzeitig laufen und forscht schneller.",
         "hotel_budget": "Günstige Betten für Rucksacktouristen: Schlafsaal, Einzel- und Doppelzimmer. Jede Stufe wird etwas schöner.",
         "hotel_luxury": "Für Gäste mit viel Geld: Doppelzimmer, Junior-Suiten und Suiten. Sie erwarten sauberes, freundliches Personal und hassen Abgase.",
-        "headquarters": "Der Sitz deiner Firma. Hier legst du Löhne, Verbote und Sicherheit fest und gibst der Firma Namen und Logo. Eine Firma hat nur eine Zentrale.",
-        "town_hall": "Hier tagt der Stadtrat. Wer die Politiker für sich gewinnt, setzt Gesetze durch. Die Stadt hat nur ein Rathaus."
+        "headquarters": "Der Sitz deiner Firma. Hier bekommt sie Namen und Logo, und du legst die Firmenpolitik fest, jede Stufe erlaubt mehr davon. Eine Firma hat nur eine Zentrale.",
+        "town_hall": "Hier tagt der Stadtrat. Das Rathaus gehört der Stadt. Ist deine Firma groß genug, kannst du die Politiker für dich gewinnen und Gesetze durchsetzen."
     },
     "station": {
         "departures": "Abfahrten",
@@ -998,11 +999,14 @@
             "1": "Ein Hotel! Klick es an, dort stellst du die Zimmerpreise ein. Die Gäste bewerten Freundlichkeit, Sauberkeit und Preis, dafür brauchst du Rezeption und Reinigung im Personal."
         },
         "politics": {
-            "1": "Gustav Moneta. Im Rathaus sitzen fünf Leute, die man für sich gewinnen kann: mit Spenden, Geschenken oder Versprechen. Bau ein Rathaus und klick es an, mit der Mehrheit setzt du Gesetze durch.",
+            "1": "Gustav Moneta. Deine Firma ist jetzt groß genug für den Stadtrat im Rathaus. Fünf Leute kann man mit Spenden, Geschenken oder Versprechen gewinnen, mit der Mehrheit setzt du Gesetze durch.",
             "2": "Rita hier. Aber Vorsicht: Wenn ich davon erfahre, schreibe ich darüber!"
         },
         "company": {
-            "1": "Mit einer Firmenzentrale bestimmst du Löhne, Verbote und Sicherheit für deine Leute. Dort bekommt die Firma auch ihren Namen und ihr Logo."
+            "1": "In der Firmenzentrale legst du die Löhne fest. Baust du sie aus, entscheidest du auch über Verbote und Sicherheitspersonal."
+        },
+        "headquarters": {
+            "1": "Als Erstes braucht deine Firma eine Zentrale. Du findest sie unter Versorgung, stell sie irgendwo in die Stadt."
         }
     },
     "grid": {
@@ -1388,7 +1392,8 @@
                 "info": "Die Stadt übernimmt 10 % der Kosten."
             }
         },
-        "open": "Zum Stadtrat"
+        "open": "Zum Stadtrat",
+        "closed": "Der Stadtrat spricht erst mit Firmen ab {count} Mitarbeitern."
     },
     "quests": {
         "title": "Aufgaben",
@@ -1396,7 +1401,9 @@
         "none": "Gerade keine offenen Aufgaben."
     },
     "company": {
-        "open": "Firmenzentrale öffnen"
+        "open": "Firmenzentrale öffnen",
+        "levels": "Stufe 1: Löhne, Name und Logo. Stufe 2: Verbote. Stufe 3: Sicherheitspersonal.",
+        "from": "Ab Stufe {level} der Firmenzentrale"
     },
     "compete": {
         "title": "Wettkampf"

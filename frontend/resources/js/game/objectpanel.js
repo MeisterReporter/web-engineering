@@ -3,11 +3,13 @@ import {
     DEMOLISH_REFUND,
     GAME_MINUTES_PER_SECOND,
     HOTEL,
+    POLITICS,
     VEHICLE_REFUND,
     VEHICLES,
 } from "@shared/balancing.js";
 import {buildingStats, incomeFactors, unlockConditions, unmetConditions, upgradeCost} from "@shared/buildings.js";
 import {accessibleBuildings, needsAccess} from "@shared/access.js";
+import {politicsOpen} from "@shared/politics.js";
 import {hotelRates, hotelRating, hotelReviews, isHotel} from "@shared/hotels.js";
 import {isGridPart, PowerGrid} from "@shared/powergrid.js";
 import {isUnderground, objectSize} from "@shared/grid.js";
@@ -97,8 +99,14 @@ export class ObjectPanel {
         // the windows that belong to a building
         this.windows = {
             tech_lab: {label: "lab.open", open: onOpenLab},
-            headquarters: {label: "company.open", open: onOpenCompany},
-            town_hall: {label: "politics.open", open: onOpenPolitics},
+            headquarters: {label: "company.open", open: onOpenCompany, hint: () => t("company.levels")},
+            // the politicians only talk to a big enough company
+            town_hall: {
+                label: "politics.open",
+                open: onOpenPolitics,
+                locked: (city) =>
+                    politicsOpen(city.staff?.length ?? 0) ? null : t("politics.closed", {count: POLITICS.minStaff}),
+            },
         };
         this.onDemolish = onDemolish;
         this.onOpenLine = onOpenLine;
@@ -153,7 +161,12 @@ export class ObjectPanel {
         const linked = this.windows[object.type];
         if (linked != null) {
             const box = el("div", ["section"]);
-            box.appendChild(button(t(linked.label), ["outlined"], () => linked.open()));
+            const locked = linked.locked?.(city) ?? null;
+            const open = button(t(linked.label), ["outlined"], () => linked.open());
+            open.disabled = locked != null;
+            box.appendChild(open);
+            const hint = locked ?? linked.hint?.() ?? null;
+            if (hint != null) box.appendChild(el("p", ["text-mute", "hint"], hint));
             sections.append(box);
         }
         if (isGridPart(object.type)) sections.append(this.gridSection(object));
@@ -162,6 +175,8 @@ export class ObjectPanel {
         if (cable != null && cable !== object) sections.append(this.cableSection(cable));
 
         this.renderUpgrade(object, building, stats);
+        // what belongs to the city stays
+        this.element.querySelector(".demolish").classList.toggle("hidden", building.fixed === true);
         this.element.querySelector(".demolish span").textContent = t("object.demolish", {
             refund: formatNumber(object.spent * DEMOLISH_REFUND),
         });

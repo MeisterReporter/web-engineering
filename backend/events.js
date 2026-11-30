@@ -1,6 +1,6 @@
 import express from "express";
 import {EVENT_CATCH_UP, EVENTS, RESPONSE_MINUTES} from "../shared/balancing.js";
-import {changePolicy, checkPolicy, companyPolicy} from "../shared/policy.js";
+import {allowedPolicy, changePolicy, checkPolicy, headquartersLevel} from "../shared/policy.js";
 import {cityRates} from "../shared/economy.js";
 import {gameYear, newTechnology, yearStart} from "../shared/era.js";
 import {activeEffects, cityFacts, createEvent, eventSlot, questState, rollEvent} from "../shared/events.js";
@@ -188,7 +188,14 @@ export function eventRoutes({db, prepareCity}) {
             response.status(400).json({error: "invalid_request"});
             return;
         }
-        db.prepare("UPDATE cities SET policy = ? WHERE id = ?").run(JSON.stringify(companyPolicy(policy)), city.id);
+        // the headquarters decides what can be changed, without it nothing
+        const level = headquartersLevel(db.prepare("SELECT type, level FROM objects WHERE city_id = ?").all(city.id));
+        if (level === 0) {
+            response.status(403).json({error: "locked"});
+            return;
+        }
+        const next = allowedPolicy(JSON.parse(city.policy ?? "null"), policy, level);
+        db.prepare("UPDATE cities SET policy = ? WHERE id = ?").run(JSON.stringify(next), city.id);
         response.json(cityAnswer(db, city.id));
     });
 

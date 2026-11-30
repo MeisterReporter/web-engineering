@@ -1,4 +1,5 @@
 import {beforeEach, describe, expect, it} from "vitest";
+import {POLITICS} from "../shared/balancing.js";
 import {createTestApp, loginAs} from "./testapp.js";
 
 describe("politics api", () => {
@@ -12,7 +13,23 @@ describe("politics api", () => {
         db.prepare("UPDATE cities SET money = 100000, event_slot = 9999").run();
     });
 
+    // the politicians only talk to a big enough company
+    const hire = (count) => {
+        const insert = db.prepare(
+            "INSERT INTO staff (city_id, role, name, look, skills, wage, hired_at) VALUES (?, 'bus_driver', 'Anna Adler', '{}', '{}', 0.25, 0)",
+        );
+        for (let i = 0; i < count; i++) insert.run(cityId);
+    };
+
+    it("needs a company with enough people", async () => {
+        await agent.get("/api/city/status").expect(200);
+        expect((await agent.post("/api/city/politics/0/donation")).body.error).toBe("locked");
+        hire(POLITICS.minStaff);
+        await agent.post("/api/city/politics/0/donation").expect(200);
+    });
+
     it("wins politicians with donations and makes laws with the majority", async () => {
+        hire(POLITICS.minStaff);
         const state = (await agent.get("/api/city/politics").expect(200)).body;
         expect(state.politicians).toHaveLength(5);
         expect(state.influence).toBe(0);
@@ -36,6 +53,7 @@ describe("politics api", () => {
     });
 
     it("turns a promise into a quest, a broken one costs the favor", async () => {
+        hire(POLITICS.minStaff);
         const promised = await agent.post("/api/city/politics/1/promise").expect(200);
         const quest = promised.body.events.find((e) => e.kind === "promise");
         expect(quest.quest.state).toBe("open");

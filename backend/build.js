@@ -49,7 +49,8 @@ export function buildRoutes({db, prepareCity}) {
 
         const objects = objectsOf(city.id);
         const stats = cityStats(objects, vehiclesOf(city.id), gameYear(city.created_at, Date.now()));
-        if (unmetConditions(unlockConditions(type), stats, city.money).length > 0) {
+        // what belongs to the city can't be built
+        if (BUILDINGS[type].fixed || unmetConditions(unlockConditions(type), stats, city.money).length > 0) {
             response.status(403).json({error: "locked"});
             return;
         }
@@ -93,6 +94,10 @@ export function buildRoutes({db, prepareCity}) {
         if (city == null) return;
         const object = findObject(request, response, city);
         if (object == null) return;
+        if (BUILDINGS[object.type].fixed) {
+            response.status(409).json({error: "fixed"});
+            return;
+        }
         const lines = db.prepare("SELECT stops FROM lines WHERE city_id = ?").pluck().all(city.id);
         if (lines.some((stops) => JSON.parse(stops).includes(object.id))) {
             response.status(409).json({error: "station_in_use"});

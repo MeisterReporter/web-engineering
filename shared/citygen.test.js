@@ -31,6 +31,7 @@ describe("generateCity", () => {
         expect(types.filter((t) => t === "residential").length).toBeGreaterThan(5);
         expect(types.filter((t) => t === "commercial").length).toBeGreaterThan(0);
         expect(types.filter((t) => t === "power_plant")).toHaveLength(1);
+        expect(types.filter((t) => t === "town_hall")).toHaveLength(1);
         expect(types).not.toContain("bus_stop");
 
         const occupancy = new Occupancy();

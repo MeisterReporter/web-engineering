@@ -1,6 +1,14 @@
 import express from "express";
 import {LAW_MINUTES, LAWS, POLITICS, RESPONSE_MINUTES} from "../shared/balancing.js";
-import {bribeCost, cityPoliticians, favorNow, influence, majority, promiseQuest} from "../shared/politics.js";
+import {
+    bribeCost,
+    cityPoliticians,
+    favorNow,
+    influence,
+    majority,
+    politicsOpen,
+    promiseQuest,
+} from "../shared/politics.js";
 import {createRandom} from "../shared/random.js";
 import {cityAnswer, cityContent} from "./city.js";
 import {currentFacts} from "./events.js";
@@ -74,6 +82,13 @@ export function politicsRoutes({db, prepareCity}) {
     const answer = (response, city, status = 200) => {
         response.status(status).json({...cityAnswer(db, city.id), politics: politicsState(db, city)});
     };
+    // a small company isn't worth the time of the politicians
+    const closed = (response, city) => {
+        const staff = db.prepare("SELECT COUNT(*) FROM staff WHERE city_id = ?").pluck().get(city.id);
+        if (politicsOpen(staff)) return false;
+        response.status(403).json({error: "locked"});
+        return true;
+    };
 
     router.get("/politics", (request, response) => {
         const city = prepareCity(request, response);
@@ -84,7 +99,7 @@ export function politicsRoutes({db, prepareCity}) {
     // with the majority of the politicians the company makes a law, the newspaper always reports it
     router.post("/politics/laws/:key", (request, response) => {
         const city = prepareCity(request, response);
-        if (city == null) return;
+        if (city == null || closed(response, city)) return;
         const law = LAWS[request.params.key];
         if (law == null) {
             response.status(400).json({error: "invalid_request"});
@@ -114,7 +129,7 @@ export function politicsRoutes({db, prepareCity}) {
 
     router.post("/politics/:index/:action", (request, response) => {
         const city = prepareCity(request, response);
-        if (city == null) return;
+        if (city == null || closed(response, city)) return;
         const {action} = request.params;
         const politician = cityPoliticians(city.seed)[Number(request.params.index)];
         if (politician == null || !["donation", "gift", "promise"].includes(action)) {
