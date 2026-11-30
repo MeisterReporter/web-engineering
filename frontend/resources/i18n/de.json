@@ -350,7 +350,7 @@
         "carCount": "Wagen",
         "capacity": "{value} Plätze",
         "speed": "{value} km/h",
-        "marketHint": "Wähle im Reiter Linien eine Linie, um Fahrzeuge für sie zu kaufen.",
+        "marketHint": "Wähl oben eine Linie, dann kannst du Fahrzeuge direkt für sie kaufen.",
         "marketFor": "Fahrzeuge für {line}",
         "priceTag": "{price} Taler",
         "ownDesign": "Eigener Entwurf",
@@ -483,7 +483,9 @@
         "upcomingItem": "{name} ({maker}), ab {year}",
         "subsidized": "gefördert",
         "driveFrom": "ab {year}",
-        "bodyHint": "Dieser Antrieb hat eine eigene Bauform, nur die Länge kannst du über die Wagen festlegen."
+        "bodyHint": "Dieser Antrieb hat eine eigene Bauform, nur die Länge kannst du über die Wagen festlegen.",
+        "allVehicles": "Alle Fahrzeuge ansehen",
+        "buyForLine": "Fahrzeuge für"
     },
     "drives": {
         "bus": {

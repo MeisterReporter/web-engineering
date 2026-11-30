@@ -491,12 +491,24 @@ export class FleetWindow {
         const market = this.element.querySelector(".market");
         market.replaceChildren();
         const line = this.city.lines.find((l) => l.id === this.selectedLine);
-        const hint = el(
-            "p",
-            ["text-mute", "hint"],
-            line == null ? t("fleet.marketHint") : t("fleet.marketFor", {line: this.lineName(line)}),
-        );
-        market.appendChild(hint);
+        // the line the vehicles are bought for, chosen right here
+        const target = el("label", ["market-target"]);
+        const select = el("select", ["small"]);
+        const none = el("option", [], t("fleet.allVehicles"));
+        none.value = "";
+        select.appendChild(none);
+        for (const option of this.city.lines) {
+            const item = el("option", [], this.lineName(option));
+            item.value = option.id;
+            item.selected = option === line;
+            select.appendChild(item);
+        }
+        select.addEventListener("change", () => {
+            this.selectedLine = select.value === "" ? null : Number(select.value);
+            this.render();
+        });
+        target.append(el("span", [], t("fleet.buyForLine")), select);
+        market.append(target, el("p", ["text-mute", "hint"], line == null ? t("fleet.marketHint") : ""));
         const grid = el("div", ["design-grid"]);
         const year = this.year();
         const designs = this.designs.filter((d) => line == null || d.type === line.type);

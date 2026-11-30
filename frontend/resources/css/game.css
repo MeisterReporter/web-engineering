@@ -1310,6 +1310,7 @@ canvas.blueprint {
 
 .dialog-actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     align-items: center;
     gap: 1rem;
@@ -1334,6 +1335,11 @@ canvas.blueprint {
 }
 
 @media (max-width: 768px) {
+    /* the rating is in the leaderboard, the bar would get too high */
+    #hud-rating {
+        display: none;
+    }
+
     #dialog .portrait {
         width: 64px;
         height: 80px;
@@ -1342,4 +1348,15 @@ canvas.blueprint {
     #dialog {
         bottom: 13rem;
     }
+}
+
+.market-target {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.market-target select {
+    min-width: 16rem;
 }

@@ -350,7 +350,7 @@
         "carCount": "Cars",
         "capacity": "{value} seats",
         "speed": "{value} km/h",
-        "marketHint": "Pick a line in the lines tab to buy vehicles for it.",
+        "marketHint": "Choose a line above, then you can buy vehicles right for it.",
         "marketFor": "Vehicles for {line}",
         "priceTag": "{price} coins",
         "ownDesign": "Own design",
@@ -483,7 +483,9 @@
         "upcomingItem": "{name} ({maker}), from {year}",
         "subsidized": "funded",
         "driveFrom": "from {year}",
-        "bodyHint": "This drive has its own body, you only set the length with the cars."
+        "bodyHint": "This drive has its own body, you only set the length with the cars.",
+        "allVehicles": "Look at all vehicles",
+        "buyForLine": "Vehicles for"
     },
     "drives": {
         "bus": {
