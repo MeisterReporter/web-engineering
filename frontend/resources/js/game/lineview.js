@@ -17,8 +17,13 @@ const PLANE_HEIGHT = 4;
 const DIRTIEST_DRIVE = 3;
 // where the exhaust comes out of the first unit, as share of its length from the middle (front is -)
 const EXHAUST_AT = {steam: -0.3, diesel: 0, bus: 0.42, plane: 0.45};
-// how long the light of the head lights reaches on the ground
+// the light of the head lights on the ground: how long it reaches, how wide it is at the vehicle and at
+// the end, in how many pieces it follows the hills, and how high above the ground (the road is 0.04)
 const BEAM_LENGTH = 1.4;
+const BEAM_NEAR = 0.1;
+const BEAM_FAR = 0.5;
+const BEAM_STEPS = 4;
+const BEAM_LIFT = 0.07;
 
 const beamVertexShader = /* glsl */ `
     varying vec2 vUv;
@@ -43,18 +48,23 @@ const beamFragmentShader = /* glsl */ `
 `;
 
 /**
- * Flat trapezoid on the ground in front of a vehicle, from the front (z = 0) forward along -z.
+ * Strip on the ground in front of a vehicle, a pair of points (left, right) per step. The points are set
+ * every frame, see placeBeam.
  */
 function beamGeometry() {
-    const near = 0.1;
-    const far = 0.5;
     const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute(
-        "position",
-        new THREE.Float32BufferAttribute([-near, 0, 0, near, 0, 0, -far, 0, -BEAM_LENGTH, far, 0, -BEAM_LENGTH], 3),
-    );
-    geometry.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1], 2));
-    geometry.setIndex([0, 1, 2, 1, 3, 2]);
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array((BEAM_STEPS + 1) * 6), 3));
+    const uv = [];
+    const index = [];
+    for (let k = 0; k <= BEAM_STEPS; k++) {
+        uv.push(0, k / BEAM_STEPS, 1, k / BEAM_STEPS);
+        if (k > 0) {
+            const a = (k - 1) * 2;
+            index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+        }
+    }
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geometry.setIndex(index);
     return geometry;
 }
 
@@ -77,7 +87,6 @@ export class LineView {
     constructor(terrain, particles) {
         this.terrain = terrain;
         this.particles = particles;
-        this.beamGeometry = beamGeometry();
         this.beamMaterial = new THREE.ShaderMaterial({
             vertexShader: beamVertexShader,
             fragmentShader: beamFragmentShader,
@@ -94,6 +103,7 @@ export class LineView {
      * @param {string|null} logo - Company logo for the vehicles.
      */
     update(city, logo) {
+        for (const units of this.meshes.values()) units[0].userData.beam?.geometry.dispose();
         this.group.clear();
         this.meshes.clear();
         this.exhausts.clear();
@@ -145,10 +155,39 @@ export class LineView {
             unit.add(blink);
             return;
         }
-        const beam = new THREE.Mesh(this.beamGeometry, this.beamMaterial);
-        beam.position.set(0, -0.04, -unit.userData.length / 2);
-        beam.userData.beam = true;
-        unit.add(beam);
+        // not part of the vehicle, it lies on the ground ahead and doesn't tilt with it
+        const beam = new THREE.Mesh(beamGeometry(), this.beamMaterial);
+        beam.frustumCulled = false;
+        unit.userData.beam = beam;
+        this.group.add(beam);
+    }
+
+    /**
+     * Puts the light on the ground in front of the vehicle, every point at the height of the ground there,
+     * so it doesn't go into a hill or hang in the air.
+     *
+     * @param {THREE.Mesh} beam
+     * @param {{x: number, y: number, angle: number}} front - Front of the vehicle on its route.
+     */
+    placeBeam(beam, front) {
+        const position = beam.geometry.attributes.position;
+        const forward = {x: Math.cos(front.angle), y: Math.sin(front.angle)};
+        const left = {x: forward.y, y: -forward.x};
+        for (let k = 0; k <= BEAM_STEPS; k++) {
+            const t = k / BEAM_STEPS;
+            const half = BEAM_NEAR + (BEAM_FAR - BEAM_NEAR) * t;
+            const cx = front.x + forward.x * t * BEAM_LENGTH;
+            const cy = front.y + forward.y * t * BEAM_LENGTH;
+            for (const [i, side] of [
+                [k * 2, 1],
+                [k * 2 + 1, -1],
+            ]) {
+                const x = cx + left.x * half * side;
+                const y = cy + left.y * half * side;
+                position.setXYZ(i, x, this.terrain.heightAt(x, y) + BEAM_LIFT, y);
+            }
+        }
+        position.needsUpdate = true;
     }
 
     /**
@@ -237,6 +276,11 @@ export class LineView {
                 }
                 unit.rotation.set(pitch, -point.angle - Math.PI / 2, 0, "YXZ");
                 offset += length;
+            }
+            const beam = units[0].userData.beam;
+            if (beam != null) {
+                beam.visible = vehicle.running && this.night > 0.05;
+                if (beam.visible) this.placeBeam(beam, routePoint(vehicle.line.route, vehicle.distance));
             }
         }
     }
