@@ -11,6 +11,7 @@
     --color-mute: #a9b4e0;
     --color-bus: #ffbf3c;
     --color-bus-dark: #c98a1c;
+    --color-bus-light: #ffe08a;
     --color-train: #4aa8ff;
     --color-train-dark: #2f6fb5;
     --color-plane: #e8ecff;
@@ -36,6 +37,13 @@
     --color-blueprint-hover: #7fc4ff;
     --color-blueprint-active: #ffbf3c;
     --color-blueprint-signature: #5be8c4;
+
+    /* Scrollbars: thumb with a light and a dark edge like the buttons, dithered track */
+    --color-scroll-face: #4a5d96;
+    --color-scroll-light: #8c97c2;
+    --color-scroll-dark: #2c3a63;
+    --color-scroll-track: #05060c;
+    --color-scroll-dither: #141a2b;
 
     /* Efficiency classes of the vehicles, from A+ (best) to E */
     --color-efficiency-a-plus: #2fa88a;

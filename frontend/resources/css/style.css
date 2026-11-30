@@ -44,6 +44,76 @@
         0 4px 0 var(--color-bus);
 }
 
+/* Scrollbars: 2px per pixel like the icons, the arrows are 8x8 images */
+
+::-webkit-scrollbar {
+    width: 16px;
+    height: 16px;
+}
+
+::-webkit-scrollbar-track {
+    background: conic-gradient(
+            var(--color-scroll-dither) 25%,
+            var(--color-scroll-track) 0 50%,
+            var(--color-scroll-dither) 0 75%,
+            var(--color-scroll-track) 0
+        )
+        0 0 / 4px 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--color-scroll-face);
+    box-shadow:
+        inset 2px 2px 0 var(--color-scroll-light),
+        inset -2px -2px 0 var(--color-scroll-dark);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--color-bus);
+    box-shadow:
+        inset 2px 2px 0 var(--color-bus-light),
+        inset -2px -2px 0 var(--color-bus-dark);
+}
+
+::-webkit-scrollbar-thumb:active {
+    background: var(--color-bus-dark);
+}
+
+::-webkit-scrollbar-corner {
+    background: var(--color-scroll-track);
+}
+
+::-webkit-scrollbar-button:single-button {
+    display: block;
+    width: 16px;
+    height: 16px;
+    background-size: 16px 16px;
+    image-rendering: pixelated;
+}
+
+::-webkit-scrollbar-button:single-button:vertical:decrement {
+    background-image: url("/resources/img/scroll_up.png");
+}
+
+::-webkit-scrollbar-button:single-button:vertical:increment {
+    background-image: url("/resources/img/scroll_down.png");
+}
+
+::-webkit-scrollbar-button:single-button:horizontal:decrement {
+    background-image: url("/resources/img/scroll_left.png");
+}
+
+::-webkit-scrollbar-button:single-button:horizontal:increment {
+    background-image: url("/resources/img/scroll_right.png");
+}
+
+/* browsers without the pixel scrollbars at least get the colors */
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-color: var(--color-scroll-face) var(--color-scroll-track);
+    }
+}
+
 /* Normal Style */
 
 button:has(span:not(.tooltip-text)) {
