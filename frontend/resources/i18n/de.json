@@ -78,13 +78,17 @@
         "inspect": "Info",
         "demolish": "Abreißen",
         "undo": "Rückgängig ({seconds})",
-        "rotateHint": "R: drehen, Esc: abbrechen",
+        "rotateHint": "R oder der Pfeil unten dreht, Esc oder das X bricht ab.",
         "rotate": "Drehen",
-        "rotateKey": "R",
         "drawHint": "Maustaste gedrückt halten und ziehen, um eine Strecke zu bauen. Rechte Maustaste verschiebt die Karte.",
         "move": "Verschieben",
         "movePick": "Klick auf ein Gebäude, um es zu verschieben. Lange auf ein Gebäude drücken geht auch ohne dieses Werkzeug.",
-        "moveHint": "Klick auf den neuen Platz, R dreht, Esc bricht ab. Kostet {fee}."
+        "moveHint": "Klick auf den neuen Platz, R oder der Pfeil unten dreht, Esc oder das X bricht ab. Kostet {fee}.",
+        "cancel": "Abbrechen",
+        "rotateHintTouch": "Tippe auf einen Platz für die Vorschau und noch einmal zum Bauen. Der Pfeil unten dreht, das X bricht ab.",
+        "drawHintTouch": "Tippe auf ein Feld für die Vorschau und noch einmal zum Bauen. Ein Finger verschiebt die Karte, das X unten bricht ab.",
+        "movePickTouch": "Tippe auf ein Gebäude, um es zu verschieben. Lange auf ein Gebäude drücken geht auch ohne dieses Werkzeug.",
+        "moveHintTouch": "Tippe auf den neuen Platz für die Vorschau und noch einmal zum Abstellen. Der Pfeil unten dreht, das X bricht ab. Kostet {fee}."
     },
     "object": {
         "level": "Level {level} / {max}",

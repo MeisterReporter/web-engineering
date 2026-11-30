@@ -20,6 +20,9 @@ const YAW_SPEED = 0.5;
 // frame around the stations that can be picked for a line
 const FRAME = {thickness: 0.1, height: 0.08, gap: 0.08};
 const PULSE_SPEED = 4;
+// the preview of a building before it is built
+const GHOST_OPACITY = 0.6;
+const GHOST_RED = new THREE.Color(1, 0.25, 0.2);
 // where the wires hang on the cross arms of a mast (x across, height), see power_line in the models
 const MAST_ARMS = [
     [-0.32, 0.99],
@@ -325,6 +328,42 @@ export class CityView {
             this.rotors.push(rotor);
         }
         return group;
+    }
+
+    /**
+     * A see-through model of the building where it would be built or moved to, so it can be seen which
+     * way it stands. Reddish where it can't go.
+     *
+     * @param {Object|null} object - type, level, x, y and rot; null hides it.
+     * @param {boolean} [valid]
+     */
+    showGhost(object, valid = true) {
+        const key = object == null ? null : [object.type, object.level, object.x, object.y, object.rot, valid].join();
+        if (key === this.ghostKey) return;
+        this.ghostKey = key;
+        if (this.ghost != null) {
+            this.group.remove(this.ghost);
+            this.ghost.traverse((child) => {
+                if (child.isMesh) child.material.dispose();
+            });
+            this.ghost = null;
+        }
+        if (object == null) return;
+        // a wind turbine would put its rotor into the turning ones
+        const rotors = this.rotors.length;
+        this.ghost = this.createMesh(object);
+        this.rotors.length = rotors;
+        this.ghost.traverse((child) => {
+            if (!child.isMesh) return;
+            child.material = child.material.clone();
+            child.material.transparent = true;
+            child.material.opacity = GHOST_OPACITY;
+            child.material.depthWrite = false;
+            if (!valid) child.material.color.lerp(GHOST_RED, 0.6);
+            child.castShadow = false;
+            child.renderOrder = 1;
+        });
+        this.group.add(this.ghost);
     }
 
     /**

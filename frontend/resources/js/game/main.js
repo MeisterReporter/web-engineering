@@ -64,6 +64,8 @@ const STATION_REFRESH = 5;
 // holding the mouse this long on a building picks it up to move it
 const LONG_PRESS_MS = 600;
 const PRESS_SLOP = 8;
+// tools that the cancel button (and Esc) ends
+const CANCELLING = ["build", "move", "demolish"];
 
 class Game {
     city = null;
@@ -187,6 +189,9 @@ class Game {
             onChangeLand: () => this.changeLand(),
         });
         document.getElementById("rotate-button").addEventListener("click", () => this.rotate());
+        document.getElementById("cancel-button").addEventListener("click", () => this.cancel());
+        // on a phone the hints talk about tapping and the buttons instead of the keys
+        addEventListener("pointerdown", (e) => (this.touch = e.pointerType === "touch"), {capture: true});
         this.loadOnOpen("log-panel", showAttackLog);
         this.loadOnOpen("leaderboard-panel", showLeaderboard);
 
@@ -194,7 +199,7 @@ class Game {
         document.getElementById("tool-demolish").addEventListener("click", () => this.setTool({mode: "demolish"}));
         document.getElementById("tool-move").addEventListener("click", () => {
             this.setTool({mode: "move", object: null});
-            this.toast(t("tools.movePick"));
+            this.toast(t(this.touch ? "tools.movePickTouch" : "tools.movePick"));
         });
         const canvas = document.getElementById("game-canvas");
         canvas.addEventListener("pointerdown", (e) => this.pressStart(e));
@@ -215,8 +220,7 @@ class Game {
         addEventListener("keydown", (e) => {
             if (e.target instanceof HTMLInputElement) return;
             if (e.key === "Escape") {
-                this.setTool({mode: "inspect"});
-                this.select(null);
+                this.cancel();
             } else if (e.key.toLowerCase() === "r") {
                 this.rotate();
             } else if (e.key === "z" && e.ctrlKey) {
@@ -490,6 +494,12 @@ class Game {
         this.updateFootprint();
     }
 
+    /** Stops building or moving and lets go of the selected building, like Esc. */
+    cancel() {
+        this.setTool({mode: "inspect"});
+        this.select(null);
+    }
+
     async changeLand() {
         if (!confirm(t("game.changeLandConfirm"))) {
             return;
@@ -512,11 +522,13 @@ class Game {
         document.getElementById("tool-move").classList.toggle("active", tool.mode === "move");
         const rotating = tool.mode === "build" || (tool.mode === "move" && tool.object != null);
         document.getElementById("rotate-button").classList.toggle("hidden", !rotating);
+        document.getElementById("cancel-button").classList.toggle("hidden", !CANCELLING.includes(tool.mode));
         this.updateDraft();
         this.terrain?.showGrid(tool.mode === "build", (x, y) => this.cityView.occupancy.get(x, y) != null);
         this.updateFootprint();
         if (tool.mode === "build") {
-            this.toast(t(isStraightTrack(tool.type) ? "tools.drawHint" : "tools.rotateHint"));
+            const hint = isStraightTrack(tool.type) ? "tools.drawHint" : "tools.rotateHint";
+            this.toast(t(this.touch ? `${hint}Touch` : hint));
         }
     }
 
@@ -526,6 +538,7 @@ class Game {
         if (cell == null) {
             this.terrain.clearFootprint();
             this.cityView.showReach(null);
+            this.cityView.showGhost(null);
             return;
         }
         if (this.tool.mode === "move" && this.tool.object != null) {
@@ -534,6 +547,7 @@ class Game {
             const placement = checkPlacement({field: this.city, occupancy: others, type: object.type, ...cell, rot});
             const valid = placement.error == null && moveFee(object) <= this.city.money;
             this.terrain.setFootprint(cell.x, cell.y, w, h, valid);
+            this.cityView.showGhost({...object, ...cell, rot}, valid);
             return;
         }
         if (this.tool.mode === "build") {
@@ -549,12 +563,14 @@ class Game {
             });
             const valid = placement.error == null && buildCost(type, placement.bridges) <= this.city.money;
             this.terrain.setFootprint(cell.x, cell.y, w, h, valid);
+            this.cityView.showGhost({type, level: 1, x: cell.x, y: cell.y, rot}, valid);
             // how far a substation would reach
             const stats = buildingStats(type, 1);
             const radius = Math.max(stats.supply, stats.railSupply);
             this.cityView.showReach(radius > 0 ? {x: cell.x + w / 2, y: cell.y + h / 2, radius} : null);
         } else {
             this.cityView.showReach(null);
+            this.cityView.showGhost(null);
             const object = this.objectAt(cell);
             if (object == null) {
                 this.terrain.clearFootprint();
@@ -572,7 +588,8 @@ class Game {
 
     click(cell, event) {
         // on touch there is no hover, so the first tap only shows where the building would go
-        if (event?.pointerType === "touch" && this.tool.mode === "build" && cell != null) {
+        const placing = this.tool.mode === "build" || (this.tool.mode === "move" && this.tool.object != null);
+        if (event?.pointerType === "touch" && placing && cell != null) {
             if (this.hover?.x !== cell.x || this.hover?.y !== cell.y) {
                 this.hover = cell;
                 this.updateFootprint();
@@ -621,7 +638,7 @@ class Game {
         this.select(null);
         const others = new Occupancy(this.city.objects.filter((o) => o.id !== object.id));
         this.setTool({mode: "move", object, rot: object.rot, others});
-        this.toast(t("tools.moveHint", {fee: formatNumber(moveFee(object))}));
+        this.toast(t(this.touch ? "tools.moveHintTouch" : "tools.moveHint", {fee: formatNumber(moveFee(object))}));
     }
 
     /**

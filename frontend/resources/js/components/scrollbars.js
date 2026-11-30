@@ -6,7 +6,13 @@
  */
 
 // scroll areas of the pages, more can be added to the list
-const SCROLLERS = [".side-panel", ".event-card", "#build-menu", ".classic-timetable", ".workshop-side .side-content"];
+const SCROLLERS = [
+    ".side-panel",
+    ".event-card",
+    "#build-menu .content",
+    ".classic-timetable",
+    ".workshop-side .side-content",
+];
 const SIZE = 16;
 const MIN_THUMB = 16;
 const ARROW_STEP = 40;

@@ -78,13 +78,17 @@
         "inspect": "Info",
         "demolish": "Demolish",
         "undo": "Undo ({seconds})",
-        "rotateHint": "R: rotate, Esc: cancel",
+        "rotateHint": "R or the arrow below rotates, Esc or the X cancels.",
         "rotate": "Rotate",
-        "rotateKey": "R",
         "drawHint": "Hold the mouse button and drag to build a stretch. The right mouse button moves the map.",
         "move": "Move",
         "movePick": "Click a building to move it. Holding the mouse on a building works without this tool too.",
-        "moveHint": "Click the new place, R turns, Esc cancels. Costs {fee}."
+        "moveHint": "Click the new place, R or the arrow below turns, Esc or the X cancels. Costs {fee}.",
+        "cancel": "Cancel",
+        "rotateHintTouch": "Tap a place to see the preview and tap again to build. The arrow below rotates, the X cancels.",
+        "drawHintTouch": "Tap a cell to see the preview and tap again to build. One finger moves the map, the X below cancels.",
+        "movePickTouch": "Tap a building to move it. Holding a finger on a building works without this tool too.",
+        "moveHintTouch": "Tap the new place to see the preview and tap again to put it there. The arrow below turns, the X cancels. Costs {fee}."
     },
     "object": {
         "level": "Level {level} / {max}",
