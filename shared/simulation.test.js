@@ -10,7 +10,7 @@ for (let y = 0; y <= GRID_SIZE; y++) {
         heights.push(30 + Math.sin(x / 9) * 3 + Math.cos(y / 11) * 2);
     }
 }
-const objects = generateCity(heights, 42).map((o, i) => ({...o, id: i + 1, level: 1}));
+const objects = generateCity({heights}, 42).map((o, i) => ({...o, id: i + 1, level: 1}));
 const city = {heights, objects, lines: [], vehicles: []};
 
 const corners = [
@@ -123,21 +123,21 @@ describe("simulation", () => {
 
 describe("validateInputs", () => {
     it("accepts valid groups", () => {
-        expect(validateInputs(groups("commuter", 50, 12), heights)).toBe(null);
+        expect(validateInputs(groups("commuter", 50, 12), city)).toBe(null);
         expect(inputCost(groups("commuter", 50, 12))).toBe(PASSENGER_BUDGET);
     });
 
     it("rejects too many passengers and broken groups", () => {
-        expect(validateInputs(groups("commuter", 50, 13), heights)).toBe("over_budget");
-        expect(validateInputs([{tick: 0, type: "alien", x: 1, y: 1, count: 10}], heights)).toBe("invalid_inputs");
-        expect(validateInputs([{tick: 0, type: "commuter", x: 1, y: 1, count: 11}], heights)).toBe("invalid_inputs");
-        expect(validateInputs([{tick: TEST_TICKS, type: "commuter", x: 1, y: 1, count: 10}], heights)).toBe(
+        expect(validateInputs(groups("commuter", 50, 13), city)).toBe("over_budget");
+        expect(validateInputs([{tick: 0, type: "alien", x: 1, y: 1, count: 10}], city)).toBe("invalid_inputs");
+        expect(validateInputs([{tick: 0, type: "commuter", x: 1, y: 1, count: 11}], city)).toBe("invalid_inputs");
+        expect(validateInputs([{tick: TEST_TICKS, type: "commuter", x: 1, y: 1, count: 10}], city)).toBe(
             "invalid_inputs",
         );
         const unsorted = [
             {tick: 10, type: "commuter", x: 1, y: 1, count: 10},
             {tick: 5, type: "commuter", x: 1, y: 1, count: 10},
         ];
-        expect(validateInputs(unsorted, heights)).toBe("invalid_inputs");
+        expect(validateInputs(unsorted, city)).toBe("invalid_inputs");
     });
 });

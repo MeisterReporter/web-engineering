@@ -1,7 +1,9 @@
 import {
     BUILDINGS,
+    CITYGEN_COMMERCIAL_CHANCE,
     CITYGEN_COMMERCIAL_RADIUS,
     CITYGEN_MAIN_ROAD,
+    CITYGEN_PLANT_DISTANCE,
     CITYGEN_SIDE_ROAD,
     CITYGEN_SIDE_ROAD_GAP,
     CITYGEN_ZONE_CHANCE,
@@ -18,14 +20,14 @@ const DIRECTIONS = [
     {x: -1, y: 0},
 ];
 
-function findCenter(heights, occupancy) {
+function findCenter(field, occupancy) {
     // spiral search for the buildable cell closest to the middle
     const mid = GRID_SIZE / 2;
     for (let r = 0; r < GRID_SIZE / 2; r++) {
         for (let y = mid - r; y <= mid + r; y++) {
             for (let x = mid - r; x <= mid + r; x++) {
                 if (Math.max(Math.abs(x - mid), Math.abs(y - mid)) !== r) continue;
-                if (checkPlacement({heights, occupancy, type: "residential", x, y, rot: 0}).error == null) {
+                if (checkPlacement({field, occupancy, type: "residential", x, y, rot: 0}).error == null) {
                     return {x, y};
                 }
             }
@@ -36,19 +38,19 @@ function findCenter(heights, occupancy) {
 
 /**
  * Generates the start of a city: roads, residential and commercial zones along them and one power plant
- * that supplies them. Only depends on heights and seed, so the same place and seed gives the same city.
+ * that supplies them. Only depends on the field and the seed, so the same place and seed gives the same city.
  *
- * @param {number[]} heights - Corner heights of the field.
+ * @param {import("./terrain.js").Field} field
  * @param {number} seed
  * @returns {{type: string, x: number, y: number, rot: number}[]} Objects without ids.
  */
-export function generateCity(heights, seed) {
+export function generateCity(field, seed) {
     const random = createRandom(seed);
     const occupancy = new Occupancy();
     const objects = [];
 
     const place = (type, x, y, rot = 0) => {
-        if (checkPlacement({heights, occupancy, type, x, y, rot}).error != null) return false;
+        if (checkPlacement({field, occupancy, type, x, y, rot}).error != null) return false;
         // no generated bridges, the player has to build them
         const object = {type, x, y, rot};
         occupancy.add(object);
@@ -56,11 +58,11 @@ export function generateCity(heights, seed) {
         return true;
     };
     const canRoad = (x, y) => {
-        const check = checkPlacement({heights, occupancy, type: "road", x, y, rot: 0});
+        const check = checkPlacement({field, occupancy, type: "road", x, y, rot: 0});
         return check.error == null && check.bridges === 0;
     };
 
-    const center = findCenter(heights, occupancy);
+    const center = findCenter(field, occupancy);
     if (center == null) return objects;
 
     const roadEnds = [];
@@ -100,7 +102,7 @@ export function generateCity(heights, seed) {
         }
     }
 
-    // Power plant next to the road end that is closest to a distance of ~8 cells from the center
+    // Power plant next to the road that is closest to the preferred distance from the center
     const [pw, ph] = BUILDINGS.power_plant.size;
     const plantSpots = [];
     for (const road of objects.filter((o) => o.type === "road")) {
@@ -113,7 +115,11 @@ export function generateCity(heights, seed) {
             [1, -1],
             [-pw, -1],
         ]) {
-            plantSpots.push({x: road.x + dx, y: road.y + dy, score: Math.abs(distance - 8) + random()});
+            plantSpots.push({
+                x: road.x + dx,
+                y: road.y + dy,
+                score: Math.abs(distance - CITYGEN_PLANT_DISTANCE) + random(),
+            });
         }
     }
     plantSpots.sort((a, b) => a.score - b.score);
@@ -130,7 +136,10 @@ export function generateCity(heights, seed) {
             const y = road.y + direction.y;
             if (occupancy.get(x, y) != null || random() > CITYGEN_ZONE_CHANCE) continue;
             const distance = Math.hypot(x - center.x, y - center.y);
-            const commercialChance = distance < CITYGEN_COMMERCIAL_RADIUS ? 0.75 : 0.15;
+            const commercialChance =
+                distance < CITYGEN_COMMERCIAL_RADIUS
+                    ? CITYGEN_COMMERCIAL_CHANCE.center
+                    : CITYGEN_COMMERCIAL_CHANCE.outside;
             // rotation 0 faces south, so this way the building always faces the road
             const rot = DIRECTIONS.indexOf(direction);
             const type = random() < commercialChance ? "commercial" : "residential";

@@ -3,11 +3,11 @@ import {createTestApp, loginAs} from "./testapp.js";
 import {DEFENSE_MONEY, GRID_SIZE, PVP_LOSS_RATING, PVP_WIN_MONEY, PVP_WIN_RATING} from "../shared/balancing.js";
 import {isWater} from "../shared/terrain.js";
 
-function landCells(heights, count) {
+function landCells(field, count) {
     const cells = [];
     for (let y = 5; y < GRID_SIZE && cells.length < count; y += 7) {
         for (let x = 20; x < GRID_SIZE && cells.length < count; x += 9) {
-            if (!isWater(heights, x, y)) cells.push({x, y});
+            if (!isWater(field, x, y)) cells.push({x, y});
         }
     }
     return cells;
@@ -16,8 +16,8 @@ function landCells(heights, count) {
 /**
  * Impatient business travellers, a generated city without train or airport can't handle them.
  */
-function bigAttack(heights) {
-    return landCells(heights, 6).map((cell, i) => ({tick: i * 8, type: "business", count: 25, ...cell}));
+function bigAttack(field) {
+    return landCells(field, 6).map((cell, i) => ({tick: i * 8, type: "business", count: 25, ...cell}));
 }
 
 describe("pvp api", () => {
@@ -53,7 +53,7 @@ describe("pvp api", () => {
 
         const res = await anna
             .post(`/api/pvp/${attack.id}/finish`)
-            .send({inputs: bigAttack(attack.city.heights)})
+            .send({inputs: bigAttack(attack.city)})
             .expect(200);
         expect(res.body.defenderWon).toBe(false);
         expect(res.body.attackerRating).toBe(PVP_WIN_RATING);
@@ -91,7 +91,7 @@ describe("pvp api", () => {
         const attack = (await anna.post("/api/pvp/opponent")).body;
         await anna
             .post(`/api/pvp/${attack.id}/finish`)
-            .send({inputs: bigAttack(attack.city.heights)})
+            .send({inputs: bigAttack(attack.city)})
             .expect(200);
         expect((await bert.get("/api/city")).body.objects).toEqual(before);
     });

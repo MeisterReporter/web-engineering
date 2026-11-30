@@ -1,11 +1,8 @@
 import express from "express";
 import crypto from "crypto";
-import {PASSENGER_BUDGET} from "../shared/balancing.js";
+import {PASSENGER_BUDGET, TEST_TIMEOUT_MINUTES} from "../shared/balancing.js";
 import {runSimulation, validateInputs} from "../shared/simulation.js";
 import {cityContent} from "./city.js";
-
-// A started test has to be finished within this time
-const TEST_TIMEOUT = 15 * 60 * 1000;
 
 /**
  * Everything the simulation needs from a city, saved when a test starts.
@@ -14,7 +11,7 @@ export function citySnapshot(db, userId) {
     const city = db.prepare("SELECT * FROM cities WHERE user_id = ?").get(userId);
     if (city == null) return null;
     const {objects, lines, vehicles} = cityContent(db, city.id);
-    return {heights: JSON.parse(city.heights), objects, lines, vehicles};
+    return {heights: JSON.parse(city.heights), water: JSON.parse(city.water ?? "null"), objects, lines, vehicles};
 }
 
 /**
@@ -40,10 +37,10 @@ export function finishTest(db, testId, userId, inputs, rewards) {
     const test = db.prepare("SELECT * FROM tests WHERE id = ? AND attacker_id = ?").get(testId, userId);
     if (test == null) return {error: "not_found", status: 404};
     if (test.status !== "running") return {error: "test_finished", status: 409};
-    if (Date.now() - test.created_at > TEST_TIMEOUT) return {error: "test_expired", status: 409};
+    if (Date.now() - test.created_at > TEST_TIMEOUT_MINUTES * 60000) return {error: "test_expired", status: 409};
 
     const city = JSON.parse(test.snapshot);
-    const error = validateInputs(inputs, city.heights);
+    const error = validateInputs(inputs, city);
     if (error != null) return {error, status: 400};
 
     const result = runSimulation({city, seed: test.seed, inputs});

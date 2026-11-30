@@ -1,4 +1,4 @@
-import {CELL_METERS, GRID_SIZE, SEA_LEVEL} from "./balancing.js";
+import {CELL_METERS, GRID_SIZE, SEA_LEVEL, WATER_SHARE} from "./balancing.js";
 
 const EARTH_CIRCUMFERENCE = 40075016.686;
 
@@ -101,8 +101,61 @@ export function cellSlope(heights, x, y) {
     return (Math.max(...c) - Math.min(...c)) / CELL_METERS;
 }
 
-export function isWater(heights, x, y) {
-    return cellHeight(heights, x, y) <= SEA_LEVEL;
+/**
+ * @typedef {Object} Field
+ * @property {number[]} heights - Corner heights, see sampleHeights.
+ * @property {number[]|null} [water] - 1 for every cell that is a river or lake, see detectWater.
+ */
+
+/**
+ * A cell is water if it is below the sea level or was detected as river or lake.
+ *
+ * @param {Field} field
+ * @param {number} x
+ * @param {number} y
+ * @returns {boolean}
+ */
+export function isWater(field, x, y) {
+    return field.water?.[y * GRID_SIZE + x] === 1 || cellHeight(field.heights, x, y) <= SEA_LEVEL;
+}
+
+/** Water color of the OpenStreetMap tiles */
+const MAP_WATER = [170, 211, 223];
+const SAMPLES = 4;
+
+/**
+ * Finds rivers and lakes with the map tiles: a cell is water if most of its pixels have the water color.
+ * The height data alone can't tell a river from a flat field.
+ *
+ * @param {Object} options
+ * @param {number} options.lat
+ * @param {number} options.lon
+ * @param {number} options.zoom - Zoom of the map tiles.
+ * @param {(px: number, py: number) => number[]} options.colorAt - RGB of a global pixel.
+ * @returns {number[]} 0 or 1 per cell, row by row.
+ */
+export function detectWater({lat, lon, zoom, colorAt}) {
+    const center = lonLatToPixel(lat, lon, zoom);
+    const step = CELL_METERS / metersPerPixel(lat, zoom);
+    const water = [];
+    for (let y = 0; y < GRID_SIZE; y++) {
+        for (let x = 0; x < GRID_SIZE; x++) {
+            let hits = 0;
+            for (let sy = 0; sy < SAMPLES; sy++) {
+                for (let sx = 0; sx < SAMPLES; sx++) {
+                    const px = center.x + (x - GRID_SIZE / 2 + (sx + 0.5) / SAMPLES) * step;
+                    const py = center.y + (y - GRID_SIZE / 2 + (sy + 0.5) / SAMPLES) * step;
+                    const [r, g, b] = colorAt(Math.floor(px), Math.floor(py));
+                    // the tiles are antialiased, so the color is compared with a small tolerance
+                    if (Math.abs(r - MAP_WATER[0]) + Math.abs(g - MAP_WATER[1]) + Math.abs(b - MAP_WATER[2]) < 12) {
+                        hits++;
+                    }
+                }
+            }
+            water.push(hits >= SAMPLES * SAMPLES * WATER_SHARE ? 1 : 0);
+        }
+    }
+    return water;
 }
 
 export function inBounds(x, y) {

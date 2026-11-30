@@ -15,6 +15,10 @@ export const HEIGHT_EXAGGERATION = 2.5;
 export const MAX_RELIEF = 16;
 /** Cells with an average height at or below this are water. */
 export const SEA_LEVEL = 0;
+/** Zoom of the map tiles that are used to find rivers and lakes (one pixel is about 6-10 m). */
+export const WATER_MAP_ZOOM = 14;
+/** A cell is water if at least this share of its map pixels has the water color. */
+export const WATER_SHARE = 0.5;
 /** Max. slope (height difference / cell size) of a cell that can carry a building. */
 export const MAX_SLOPE_BUILDING = 0.25;
 export const MAX_SLOPE_ROAD = 0.3;
@@ -240,7 +244,15 @@ export const BUILDINGS = {
 /** Upgrade price = cost * factor * current level */
 export const UPGRADE_COST_FACTOR = 0.8;
 /** Bonus per level above 1, relative to the level 1 value. */
-export const LEVEL_BONUS = {capacity: 0.5, fun: 0.1, health: 0.4, upkeep: 0.5, income: 0.3, vehicles: 0.5};
+export const LEVEL_BONUS = {
+    capacity: 0.5,
+    fun: 0.1,
+    health: 0.4,
+    upkeep: 0.5,
+    income: 0.3,
+    vehicles: 0.5,
+    supply: 0.25,
+};
 /** The player level goes up every LEVEL_STEP of city value. */
 export const LEVEL_STEP = 25000;
 
@@ -284,6 +296,12 @@ export const WALK_SPEED = 0.6;
 export const TRANSFER_SECONDS = 4;
 /** How long a vehicle stays at a stop. */
 export const STOP_SECONDS = 2;
+/** Passengers start to get annoyed after waiting this long at a stop. */
+export const WAIT_GRACE_SECONDS = 10;
+/** Max. number of groups an attacker can place in one test. */
+export const MAX_GROUPS = 200;
+/** A started test has to be finished within this many minutes. */
+export const TEST_TIMEOUT_MINUTES = 15;
 
 // Health loss
 /** Per second and passenger above the capacity of a building. */
@@ -317,6 +335,8 @@ export const DEFENSE_MONEY = 1000;
 export const ATTACK_COOLDOWN_HOURS = 12;
 /** Max. rating difference for the matchmaking, it is widened if nobody is found. */
 export const MATCH_RATING_RANGE = 200;
+/** The opponent is picked randomly from this many players with the closest city value. */
+export const MATCH_POOL_SIZE = 5;
 
 // City generation
 
@@ -329,3 +349,7 @@ export const CITYGEN_SIDE_ROAD = [3, 8];
 export const CITYGEN_ZONE_CHANCE = 0.75;
 /** Zones closer to the center than this are mostly commercial. */
 export const CITYGEN_COMMERCIAL_RADIUS = 7;
+/** Chance for a commercial zone inside and outside of the radius above. */
+export const CITYGEN_COMMERCIAL_CHANCE = {center: 0.75, outside: 0.15};
+/** Preferred distance of the power plant from the center. */
+export const CITYGEN_PLANT_DISTANCE = 8;

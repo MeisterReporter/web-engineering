@@ -11,7 +11,7 @@ function field(heightAt) {
             heights.push(heightAt(x, y));
         }
     }
-    return heights;
+    return {heights};
 }
 
 const hills = field((x, y) => 30 + Math.sin(x / 5) * 4 + Math.cos(y / 7) * 3);

@@ -68,7 +68,7 @@ describe("build api", () => {
         for (let i = 0; i < GRID_SIZE * GRID_SIZE && water == null; i++) {
             const x = i % GRID_SIZE;
             const y = Math.floor(i / GRID_SIZE);
-            if (isWater(city.heights, x, y) && occupancy.get(x, y) == null) water = {x, y};
+            if (isWater(city, x, y) && occupancy.get(x, y) == null) water = {x, y};
         }
         const park = await agent.post("/api/city/objects").send({type: "park", ...water});
         expect(park.body.error).toBe("water");

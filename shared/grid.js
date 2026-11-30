@@ -70,7 +70,7 @@ export class Occupancy {
  * Checks if an object can be placed. Roads and rails may cross water as bridge.
  *
  * @param {Object} options
- * @param {number[]} options.heights
+ * @param {import("./terrain.js").Field} options.field
  * @param {Occupancy} options.occupancy
  * @param {string} options.type
  * @param {number} options.x
@@ -78,7 +78,7 @@ export class Occupancy {
  * @param {number} options.rot
  * @returns {{error: string|null, bridges: number}} error code and the number of bridge cells.
  */
-export function checkPlacement({heights, occupancy, type, x, y, rot}) {
+export function checkPlacement({field, occupancy, type, x, y, rot}) {
     const building = BUILDINGS[type];
     if (building == null) return {error: "unknown_type", bridges: 0};
     const maxSlope = building.maxSlope ?? MAX_SLOPE_BUILDING;
@@ -86,13 +86,13 @@ export function checkPlacement({heights, occupancy, type, x, y, rot}) {
     for (const cell of footprint(type, x, y, rot)) {
         if (!inBounds(cell.x, cell.y)) return {error: "out_of_bounds", bridges};
         if (occupancy.get(cell.x, cell.y) != null) return {error: "occupied", bridges};
-        if (isWater(heights, cell.x, cell.y)) {
+        if (isWater(field, cell.x, cell.y)) {
             if (building.track == null) return {error: "water", bridges};
             bridges++;
             // the slope of the sea floor doesn't matter for a bridge
             continue;
         }
-        if (cellSlope(heights, cell.x, cell.y) > maxSlope) return {error: "too_steep", bridges};
+        if (cellSlope(field.heights, cell.x, cell.y) > maxSlope) return {error: "too_steep", bridges};
     }
     return {error: null, bridges};
 }

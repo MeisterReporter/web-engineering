@@ -35,6 +35,19 @@ async function setupBusLine(agent, city) {
     return {stops, objects};
 }
 
+async function buildDepot(agent, objects) {
+    const occupancy = new Occupancy(objects);
+    for (let y = 0; y < 60; y++) {
+        for (let x = 45; x < 60; x++) {
+            if ([0, 1].every((dx) => [0, 1].every((dy) => occupancy.get(x + dx, y + dy) == null))) {
+                const res = await agent.post("/api/city/objects").send({type: "bus_depot", x, y});
+                if (res.status === 201) return true;
+            }
+        }
+    }
+    return false;
+}
+
 describe("lines api", () => {
     let agent, db, city;
 
@@ -69,17 +82,7 @@ describe("lines api", () => {
         const noDepot = await agent.post(`/api/city/lines/${line.id}/vehicles`).expect(409);
         expect(noDepot.body.error).toBe("no_depot_space");
 
-        const occupancy = new Occupancy(objects);
-        let depot = null;
-        for (let y = 0; y < 60 && depot == null; y++) {
-            for (let x = 45; x < 60 && depot == null; x++) {
-                if ([0, 1].every((dx) => [0, 1].every((dy) => occupancy.get(x + dx, y + dy) == null))) {
-                    const res = await agent.post("/api/city/objects").send({type: "bus_depot", x, y});
-                    if (res.status === 201) depot = {x, y};
-                }
-            }
-        }
-        expect(depot).not.toBe(null);
+        expect(await buildDepot(agent, objects)).toBe(true);
 
         const bought = await agent.post(`/api/city/lines/${line.id}/vehicles`).expect(201);
         expect(bought.body.vehicles).toHaveLength(1);
@@ -88,6 +91,23 @@ describe("lines api", () => {
         const before = bought.body.money;
         const sold = await agent.delete(`/api/city/vehicles/${bought.body.vehicles[0].id}`).expect(200);
         expect(sold.body.money).toBeCloseTo(before + VEHICLES.bus.cost * VEHICLE_REFUND, 0);
+    });
+
+    it("deletes a line and sells its vehicles", async () => {
+        const {stops, objects} = await setupBusLine(agent, city);
+        const line = (await agent.post("/api/city/lines").send({type: "bus", stops})).body.lines[0];
+        expect(await buildDepot(agent, objects)).toBe(true);
+        await agent.post(`/api/city/lines/${line.id}/vehicles`).expect(201);
+        const bought = (await agent.post(`/api/city/lines/${line.id}/vehicles`).expect(201)).body;
+
+        const res = await agent.delete(`/api/city/lines/${line.id}`).expect(200);
+        expect(res.body.lines).toHaveLength(0);
+        expect(res.body.vehicles).toHaveLength(0);
+        expect(res.body.money).toBeCloseTo(bought.money + 2 * VEHICLES.bus.cost * VEHICLE_REFUND, 0);
+        await agent.delete(`/api/city/lines/${line.id}`).expect(404);
+
+        // the stops can be demolished again
+        await agent.delete(`/api/city/objects/${stops[0]}`).expect(200);
     });
 
     it("pays offline income for max. 24 hours", async () => {

@@ -4,6 +4,7 @@ import {
     cellHeight,
     cellSlope,
     decodeTerrarium,
+    detectWater,
     isWater,
     lonLatToPixel,
     sampleHeights,
@@ -42,9 +43,23 @@ describe("terrain", () => {
         const flat = sampleHeights({lat: 50, lon: 8, zoom: 13, heightAt: () => 42});
         expect(cellHeight(flat, 5, 5)).toBe(42);
         expect(cellSlope(flat, 5, 5)).toBe(0);
-        expect(isWater(flat, 5, 5)).toBe(false);
+        expect(isWater({heights: flat}, 5, 5)).toBe(false);
 
         const sea = sampleHeights({lat: 50, lon: 8, zoom: 13, heightAt: () => -3});
-        expect(isWater(sea, 0, 0)).toBe(true);
+        expect(isWater({heights: sea}, 0, 0)).toBe(true);
+    });
+
+    it("finds rivers on the map tiles", () => {
+        const river = lonLatToPixel(50, 8, 14).x;
+        // a river a few pixels wide going north to south through the middle of the field
+        const colorAt = (px) => (Math.abs(px - river) < 12 ? [170, 211, 223] : [242, 239, 233]);
+        const water = detectWater({lat: 50, lon: 8, zoom: 14, colorAt});
+        expect(water).toHaveLength(GRID_SIZE * GRID_SIZE);
+        expect(water[10 * GRID_SIZE + GRID_SIZE / 2]).toBe(1);
+        expect(water[10 * GRID_SIZE + 5]).toBe(0);
+
+        const flat = sampleHeights({lat: 50, lon: 8, zoom: 13, heightAt: () => 42});
+        expect(isWater({heights: flat, water}, GRID_SIZE / 2, 10)).toBe(true);
+        expect(isWater({heights: flat, water}, 5, 10)).toBe(false);
     });
 });

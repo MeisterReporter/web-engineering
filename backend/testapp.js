@@ -26,6 +26,15 @@ export function fakeTile() {
 }
 
 /**
+ * Map tile without any water.
+ */
+export function fakeMapTile() {
+    const png = new PNG({width: 256, height: 256});
+    png.data.fill(240);
+    return PNG.sync.write(png);
+}
+
+/**
  * Creates the app with an in-memory database. Mails are collected in `mails` instead of being sent.
  */
 export function createTestApp(options = {}) {
@@ -36,7 +45,10 @@ export function createTestApp(options = {}) {
         sendMail: async (mail) => {
             mails.push(mail);
         },
-        tiles: new TileLoader({cacheDir: null, download: async () => fakeTile()}),
+        tiles: new TileLoader({
+            cacheDir: null,
+            download: async (url) => (url.includes("openstreetmap") ? fakeMapTile() : fakeTile()),
+        }),
         ...options,
     });
     return {app, db, mails};

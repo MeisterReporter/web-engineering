@@ -66,11 +66,11 @@ export class TransportNetwork {
 
     /**
      * @param {Object} options
-     * @param {number[]} options.heights
+     * @param {import("./terrain.js").Field} options.field
      * @param {Object[]} options.objects
      * @param {{type: string, stops: number[], route: import("./lines.js").LineRoute, vehicles: number}[]} options.lines
      */
-    constructor({heights, objects, lines}) {
+    constructor({field, objects, lines}) {
         this.lines = lines;
         this.objects = objects;
 
@@ -81,7 +81,7 @@ export class TransportNetwork {
             if (object.type === "road" || object.type === "rail") bridges.add(object.y * GRID_SIZE + object.x);
         }
         for (let i = 0; i < CELLS; i++) {
-            this.walkable[i] = !isWater(heights, i % GRID_SIZE, Math.floor(i / GRID_SIZE)) || bridges.has(i) ? 1 : 0;
+            this.walkable[i] = !isWater(field, i % GRID_SIZE, Math.floor(i / GRID_SIZE)) || bridges.has(i) ? 1 : 0;
         }
 
         // stop nodes come after the cell nodes

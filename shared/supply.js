@@ -1,4 +1,4 @@
-import {BUILDINGS} from "./balancing.js";
+import {BUILDINGS, LEVEL_BONUS} from "./balancing.js";
 import {objectSize} from "./grid.js";
 
 function center(object) {
@@ -20,6 +20,6 @@ export function isSupplied(objects, object) {
         const range = BUILDINGS[other.type].supply;
         if (range == null) return false;
         const o = center(other);
-        return Math.hypot(o.x - c.x, o.y - c.y) <= range * (1 + 0.25 * ((other.level ?? 1) - 1));
+        return Math.hypot(o.x - c.x, o.y - c.y) <= range * (1 + LEVEL_BONUS.supply * ((other.level ?? 1) - 1));
     });
 }

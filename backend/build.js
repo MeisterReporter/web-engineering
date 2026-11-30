@@ -48,7 +48,7 @@ export function buildRoutes({db, prepareCity}) {
             return;
         }
         const placement = checkPlacement({
-            heights: city.heights,
+            field: city,
             occupancy: new Occupancy(objects),
             type,
             x,

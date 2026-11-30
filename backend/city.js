@@ -56,6 +56,7 @@ export function loadCity(db, userId) {
         lon: city.lon,
         seed: city.seed,
         heights: JSON.parse(city.heights),
+        water: JSON.parse(city.water ?? "null"),
         money,
         rates: cityRates(content.objects, content.vehicles),
         ...content,
@@ -73,6 +74,7 @@ function cityPreparer(db) {
             return null;
         }
         city.heights = JSON.parse(city.heights);
+        city.water = JSON.parse(city.water ?? "null");
         city.money = settleMoney(db, city.id);
         return city;
     };
@@ -99,13 +101,20 @@ export function cityRoutes({db, tiles}) {
 
     const createCity = async (userId, location) => {
         const heights = await tiles.field(location.lat, location.lon);
+        let water = null;
+        try {
+            water = await tiles.water(location.lat, location.lon);
+        } catch (e) {
+            // without the map only the sea is water, the city still works
+            console.warn("createCity: no water map, " + e.message);
+        }
         const seed = crypto.randomInt(0, 2 ** 31);
-        const objects = generateCity(heights, seed);
+        const objects = generateCity({heights, water}, seed);
         db.transaction(() => {
             db.prepare("DELETE FROM cities WHERE user_id = ?").run(userId);
             const info = db
                 .prepare(
-                    "INSERT INTO cities (user_id, lat, lon, seed, heights, money, last_tick, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO cities (user_id, lat, lon, seed, heights, water, money, last_tick, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 )
                 .run(
                     userId,
@@ -113,6 +122,7 @@ export function cityRoutes({db, tiles}) {
                     location.lon,
                     seed,
                     JSON.stringify(heights),
+                    JSON.stringify(water),
                     START_MONEY,
                     Date.now(),
                     Date.now(),

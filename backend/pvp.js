@@ -2,6 +2,7 @@ import express from "express";
 import {
     ATTACK_COOLDOWN_HOURS,
     DEFENSE_MONEY,
+    MATCH_POOL_SIZE,
     MATCH_RATING_RANGE,
     PVP_LOSS_RATING,
     PVP_WIN_MONEY,
@@ -41,7 +42,7 @@ export function findOpponent(db, user) {
         if (close.length === 0) continue;
         // among the players in range, the ones with a similar city value are preferred
         close.sort((a, b) => Math.abs(a.value - own.value) - Math.abs(b.value - own.value));
-        const best = close.slice(0, 5);
+        const best = close.slice(0, MATCH_POOL_SIZE);
         return best[Math.floor(Math.random() * best.length)];
     }
 }

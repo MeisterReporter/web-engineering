@@ -4,10 +4,10 @@ import {GRID_SIZE} from "../shared/balancing.js";
 import {isWater} from "../shared/terrain.js";
 import {runSimulation} from "../shared/simulation.js";
 
-function landCell(heights) {
+function landCell(field) {
     for (let y = 10; y < GRID_SIZE; y++) {
         for (let x = 20; x < GRID_SIZE; x++) {
-            if (!isWater(heights, x, y)) return {x, y};
+            if (!isWater(field, x, y)) return {x, y};
         }
     }
     return null;
@@ -27,7 +27,7 @@ describe("solo test api", () => {
         const started = (await agent.post("/api/solo").expect(201)).body;
         expect(started.city.objects).toHaveLength(city.objects.length);
 
-        const inputs = [{tick: 0, type: "commuter", count: 50, ...landCell(city.heights)}];
+        const inputs = [{tick: 0, type: "commuter", count: 50, ...landCell(city)}];
         const res = await agent.post(`/api/solo/${started.id}/finish`).send({inputs}).expect(200);
         const local = runSimulation({city: started.city, seed: started.seed, inputs});
         expect(res.body.defenderWon).toBe(local.defenderWon);
@@ -45,7 +45,7 @@ describe("solo test api", () => {
 
     it("checks the budget on the server", async () => {
         const started = (await agent.post("/api/solo").expect(201)).body;
-        const cell = landCell(city.heights);
+        const cell = landCell(city);
         const inputs = [];
         for (let i = 0; i < 13; i++) inputs.push({tick: i, type: "commuter", count: 50, ...cell});
         const res = await agent.post(`/api/solo/${started.id}/finish`).send({inputs}).expect(400);

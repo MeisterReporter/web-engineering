@@ -6,6 +6,7 @@ import {
     HEALTH_THRESHOLD,
     HEALTH_WEIGHTS,
     LATE_DAMAGE,
+    MAX_GROUPS,
     NETWORK_HEALTH_SHARE,
     OVERLOAD_DAMAGE,
     PASSENGER_BUDGET,
@@ -15,6 +16,7 @@ import {
     TEST_SECONDS,
     VEHICLES,
     WAIT_DAMAGE,
+    WAIT_GRACE_SECONDS,
     WALK_SPEED,
 } from "./balancing.js";
 import {buildingStats} from "./buildings.js";
@@ -26,8 +28,6 @@ import {isWater} from "./terrain.js";
 
 export const TEST_TICKS = Math.round(TEST_SECONDS / SIM_TICK);
 const TICKS_PER_SECOND = Math.round(1 / SIM_TICK);
-// passengers start to get annoyed after waiting this long at a stop
-const WAIT_GRACE = 10;
 
 /**
  * @typedef {Object} PassengerGroup
@@ -59,11 +59,11 @@ export function inputCost(inputs) {
  * Checks the attacker inputs before they are simulated on the server.
  *
  * @param {PassengerGroup[]} inputs
- * @param {number[]} heights
+ * @param {import("./terrain.js").Field} field
  * @returns {string|null} Error code.
  */
-export function validateInputs(inputs, heights) {
-    if (!Array.isArray(inputs) || inputs.length > 200) return "invalid_inputs";
+export function validateInputs(inputs, field) {
+    if (!Array.isArray(inputs) || inputs.length > MAX_GROUPS) return "invalid_inputs";
     let lastTick = 0;
     for (const input of inputs) {
         if (input == null || PASSENGERS[input.type] == null || !GROUP_SIZES.includes(input.count)) {
@@ -72,7 +72,7 @@ export function validateInputs(inputs, heights) {
         if (![input.tick, input.x, input.y].every(Number.isInteger)) return "invalid_inputs";
         if (input.tick < lastTick || input.tick >= TEST_TICKS) return "invalid_inputs";
         if (input.x < 0 || input.y < 0 || input.x >= GRID_SIZE || input.y >= GRID_SIZE) return "invalid_inputs";
-        if (isWater(heights, input.x, input.y)) return "invalid_inputs";
+        if (isWater(field, input.x, input.y)) return "invalid_inputs";
         lastTick = input.tick;
     }
     if (inputCost(inputs) > PASSENGER_BUDGET) return "over_budget";
@@ -101,7 +101,7 @@ export class Simulation {
 
     /**
      * @param {Object} options
-     * @param {{heights: number[], objects: Object[], lines: Object[], vehicles: Object[]}} options.city
+     * @param {{heights: number[], water: number[], objects: Object[], lines: Object[], vehicles: Object[]}} options.city
      * @param {number} options.seed
      */
     constructor({city, seed}) {
@@ -163,7 +163,7 @@ export class Simulation {
             }
         }
 
-        this.routes = new TransportNetwork({heights: city.heights, objects: city.objects, lines: this.lines});
+        this.routes = new TransportNetwork({field: city, objects: city.objects, lines: this.lines});
     }
 
     /**
@@ -398,7 +398,7 @@ export class Simulation {
             line.queues.forEach((queue) => {
                 for (const passenger of queue) {
                     const waited = (this.tick - passenger.since) * SIM_TICK;
-                    if (waited <= WAIT_GRACE) continue;
+                    if (waited <= WAIT_GRACE_SECONDS) continue;
                     const station = passenger.station;
                     waitDamage.set(station, (waitDamage.get(station) ?? 0) + PASSENGERS[passenger.type].impatience);
                 }
