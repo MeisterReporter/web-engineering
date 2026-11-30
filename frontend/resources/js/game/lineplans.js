@@ -3,6 +3,7 @@ import {buildingCenter} from "@shared/buildings.js";
 import {nextDeparture, timetableOrDefault} from "@shared/timetable.js";
 import {formatNumber, t} from "../i18n.js";
 import {formatTime, lineName, lineSchedule, routeColorVar} from "./network.js";
+import {GAP, schematic} from "./schematic.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 const INTERVALS = [5, 10, 15, 20, 30, 60, 120].filter((i) => i >= TIMETABLE_INTERVAL[0] && i <= TIMETABLE_INTERVAL[1]);
@@ -176,48 +177,163 @@ export function classicTimetable(city, line, names, fromMinute, count = TABLE_DE
     return box;
 }
 
+// width of a letter of the names compared with their height, to find a free place for them
+const LETTER = 0.9;
+const NAME_SIZE = 0.95;
+
+/** Points along the drawn lines every half step, a name shouldn't lie on them. */
+function linePoints(paths) {
+    const result = [];
+    for (const {points} of paths) {
+        for (let i = 1; i < points.length; i++) {
+            const p = points[i - 1];
+            const q = points[i];
+            const steps = Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) * 2);
+            for (let k = 0; k <= steps; k++) {
+                result.push({x: p.x + ((q.x - p.x) * k) / steps, y: p.y + ((q.y - p.y) * k) / steps});
+            }
+        }
+    }
+    return result;
+}
+
 /**
- * All lines on one plan: the stations where they are in the city, the lines straight from stop to stop
- * next to each other where they share the way.
+ * The name of a station where it is free: right, left, at an angle above or below. Other stations, the
+ * names that are placed already and the lines count as taken, a name or station more than a piece of line.
+ */
+function placeName(station, name, stations, placed, onLines) {
+    const width = name.length * NAME_SIZE * LETTER;
+    const shift = (station.lines.length - 1) * (GAP / 2) + 0.9;
+    const candidates = [
+        {
+            x: station.x + shift,
+            y: station.y + 0.35,
+            anchor: "start",
+            box: [station.x + shift, station.y - 0.6, width, 1.2],
+        },
+        {
+            x: station.x - shift,
+            y: station.y + 0.35,
+            anchor: "end",
+            box: [station.x - shift - width, station.y - 0.6, width, 1.2],
+        },
+        {
+            x: station.x + 0.5,
+            y: station.y - shift,
+            anchor: "start",
+            angle: -45,
+            box: [station.x, station.y - shift - width * 0.7, width * 0.75, width * 0.7],
+        },
+        {
+            x: station.x + 0.3,
+            y: station.y + shift + 0.8,
+            anchor: "start",
+            box: [station.x, station.y + shift, width, 1.2],
+        },
+    ];
+    const inside = (x, y, w, h) => (p) => p.x > x && p.x < x + w && p.y > y && p.y < y + h;
+    const overlap = ([x, y, w, h]) =>
+        placed.filter(([px, py, pw, ph]) => x < px + pw && px < x + w && y < py + ph && py < y + h).length * 10 +
+        [...stations.values()].filter((s) => s !== station && inside(x, y, w, h)(s)).length * 10 +
+        onLines.filter(inside(x, y, w, h)).length;
+    const best = candidates.reduce((a, b) => (overlap(b.box) < overlap(a.box) ? b : a));
+    placed.push(best.box);
+    return svg(
+        "text",
+        {
+            x: best.x,
+            y: best.y,
+            class: "plan-name",
+            "text-anchor": best.anchor,
+            transform: best.angle == null ? "" : `rotate(${best.angle} ${best.x} ${best.y})`,
+        },
+        name,
+    );
+}
+
+/**
+ * The network plan like the printed ones at the stops: every way horizontal, vertical or at 45°, lines on
+ * the same way next to each other, a white mark where lines meet, the names next to the stations and the
+ * number of the line at its ends.
  */
 export function networkPlan(city, names) {
-    const stations = new Map();
+    const points = new Map();
     for (const line of city.lines) {
         for (const id of line.stops) {
             const object = city.objects.find((o) => o.id === id);
-            if (object != null) stations.set(id, buildingCenter(object));
+            if (object != null) points.set(id, buildingCenter(object));
         }
     }
     const box = svg("svg", {class: "network-plan"});
-    if (stations.size === 0) return box;
-    const xs = [...stations.values()].map((p) => p.x);
-    const ys = [...stations.values()].map((p) => p.y);
-    const margin = 6;
-    const minX = Math.min(...xs) - margin;
-    const minY = Math.min(...ys) - margin;
-    const width = Math.max(Math.max(...xs) - minX + margin, 20);
-    const height = Math.max(Math.max(...ys) - minY + margin, 12);
-    box.setAttribute("viewBox", `${minX} ${minY} ${width} ${height}`);
-    city.lines.forEach((line, index) => {
-        // lines on the same way lie next to each other
-        const shift = (index - (city.lines.length - 1) / 2) * 0.35;
-        const points = line.stops.filter((id) => stations.has(id)).map((id) => stations.get(id));
-        if (points.length < 2) return;
-        const path = [...points, points[0]].map((p) => `${p.x + shift},${p.y + shift}`).join(" ");
+    if (points.size === 0) return box;
+    const {stations, paths} = schematic(points, city.lines);
+    for (const {index, points: path} of paths) {
+        if (path.length < 2) continue;
+        const line = city.lines[index];
         box.appendChild(
             svg("polyline", {
-                points: path,
-                fill: "none",
+                points: path.map((p) => `${p.x},${p.y}`).join(" "),
                 stroke: `var(${routeColorVar(city, line)})`,
-                "stroke-width": 0.5,
-                "stroke-linejoin": "round",
-                class: line.type === "plane" ? "flight" : "",
+                class: `plan-line ${line.type === "plane" ? "flight" : ""}`,
             }),
         );
-    });
-    for (const [id, p] of stations) {
-        box.appendChild(svg("circle", {cx: p.x, cy: p.y, r: 0.7, class: "plan-station"}));
-        box.appendChild(svg("text", {x: p.x + 1, y: p.y - 1, class: "plan-name"}, names.get(id) ?? ""));
     }
+    const placed = [];
+    const onLines = linePoints(paths);
+    for (const [id, station] of stations) {
+        const direction = station.direction ?? {x: 1, y: 0};
+        const across = Math.atan2(direction.y, direction.x) * (180 / Math.PI) + 90;
+        if (station.lines.length > 1) {
+            // a white mark across all lines where people can change
+            const length = (station.lines.length - 1) * GAP + 0.9;
+            box.appendChild(
+                svg("rect", {
+                    x: station.x - length / 2,
+                    y: station.y - 0.45,
+                    width: length,
+                    height: 0.9,
+                    rx: 0.45,
+                    class: "plan-change",
+                    transform: `rotate(${across} ${station.x} ${station.y})`,
+                }),
+            );
+        } else {
+            box.appendChild(svg("circle", {cx: station.x, cy: station.y, r: 0.38, class: "plan-stop"}));
+        }
+        box.appendChild(placeName(station, names.get(id) ?? "", stations, placed, onLines));
+    }
+    // the plan shows the stations with their names
+    const xs = [...stations.values()].flatMap((p) => [p.x - 2, p.x + 2]);
+    const ys = [...stations.values()].flatMap((p) => [p.y - 2, p.y + 3]);
+    for (const [x, y, w, h] of placed) {
+        xs.push(x, x + w);
+        ys.push(y, y + h);
+    }
+    const margin = 1;
+    const minX = Math.min(...xs) - margin;
+    const minY = Math.min(...ys) - margin;
+    const width = Math.max(Math.max(...xs) - minX + margin, 24);
+    const height = Math.max(Math.max(...ys) - minY + margin, 14);
+    box.setAttribute("viewBox", `${minX} ${minY} ${width} ${height}`);
+    // the number of a line at both of its ends
+    city.lines.forEach((line, index) => {
+        const ends = [line.stops[0], line.stops.at(-1)].filter((id) => stations.has(id));
+        for (const [n, id] of ends.entries()) {
+            const station = stations.get(id);
+            const x = station.x - 1.4 - n * 0.2;
+            const y = station.y + 0.7 + station.lines.indexOf(index) * 1.25;
+            box.append(
+                svg("rect", {
+                    x,
+                    y,
+                    width: 1.1,
+                    height: 1.1,
+                    fill: `var(${routeColorVar(city, line)})`,
+                    class: "plan-badge",
+                }),
+                svg("text", {x: x + 0.55, y: y + 0.85, class: "plan-number"}, String(index + 1)),
+            );
+        }
+    });
     return box;
 }

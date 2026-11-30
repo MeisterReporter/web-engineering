@@ -1249,30 +1249,49 @@ canvas.blueprint {
     gap: 1rem;
 }
 
+/* network plan on paper, like the printed ones */
 .network-plan {
     width: 100%;
-    max-height: 28rem;
-    background: var(--color-black);
+    max-height: 32rem;
+    background: #f4f1e8;
     box-shadow: inset 0 0 0 4px var(--color-line);
 }
 
-.network-plan .flight {
-    stroke-dasharray: 1 0.6;
+.plan-line {
+    fill: none;
+    stroke-width: 0.45;
+    stroke-linejoin: miter;
+    stroke-linecap: square;
 }
 
-.plan-station {
-    fill: var(--color-ink);
+.network-plan .flight {
+    stroke-dasharray: 0.8 0.5;
+}
+
+.plan-stop,
+.plan-change {
+    fill: #ffffff;
     stroke: var(--color-black);
-    stroke-width: 0.3;
+    stroke-width: 0.18;
 }
 
 .plan-name {
     font-family: var(--font-pixel);
-    font-size: 1.2px;
-    fill: var(--color-ink);
+    font-size: 0.95px;
+    fill: var(--color-black);
+}
+
+.plan-badge {
     stroke: var(--color-black);
-    stroke-width: 0.3px;
-    paint-order: stroke;
+    stroke-width: 0.08;
+}
+
+.plan-number {
+    font-family: var(--font-pixel);
+    font-size: 0.8px;
+    font-weight: 700;
+    text-anchor: middle;
+    fill: var(--color-black);
 }
 
 .vehicle-cards {
