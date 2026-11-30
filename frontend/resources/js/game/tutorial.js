@@ -1,5 +1,7 @@
-import {BUILDINGS, START_YEAR} from "@shared/balancing.js";
+import {BUILDINGS, EVENTS, START_YEAR} from "@shared/balancing.js";
+import {accessibleBuildings, needsAccess} from "@shared/access.js";
 import {unlockConditions, unmetConditions} from "@shared/buildings.js";
+import {PowerGrid} from "@shared/powergrid.js";
 import {driveOf} from "@shared/vehicles.js";
 import {t} from "../i18n.js";
 
@@ -11,34 +13,100 @@ const GUIDES = {transport: "kalle", destination: "mayor", city: "mayor", infrast
 const count = (state, type) => state.city.objects.filter((o) => o.type === type).length;
 const buildItem = (type) =>
     `#build-menu .tab[for=build-${BUILDINGS[type].category}], #build-menu [data-type="${type}"]`;
+const visible = (selector) => {
+    const element = document.querySelector(selector);
+    return element != null && !element.classList.contains("hidden");
+};
+// after a tutorial the next one waits this long, so they don't come all at once. The first steps come
+// one after another.
+const PAUSE_MS = 90 * 1000;
 
 /**
  * The tutorials: `when` decides if it is time for one, the texts are shown one after another, a text with
- * `until` waits until the player has done it. Keys of the texts: tutorial.<key>.<number>.
+ * `until` waits until the player has done it. `start` remembers how the city was when it started, `until`
+ * gets it as second value. The first steps (intro) explain the game piece by piece, each after the one
+ * before. Keys of the texts: tutorial.<key>.<number>.
  */
-const TUTORIALS = [
+const INTRO = [
     {
         key: "welcome",
-        when: () => true,
+        steps: [{character: "mayor"}, {character: "mayor", target: "#hud-money, #hud-satisfaction, #hud-power"}],
+    },
+    {key: "camera", steps: [{character: "kalle"}]},
+    {
+        key: "roads",
+        start: (s) => count(s, "road"),
         steps: [
-            {character: "mayor"},
-            {character: "mayor", target: "#hud-money, #hud-satisfaction, #hud-power"},
-            {character: "kalle", target: buildItem("bus_stop"), until: (s) => count(s, "bus_stop") >= 2},
-            {character: "kalle", target: buildItem("bus_depot"), until: (s) => count(s, "bus_depot") >= 1},
-            {character: "kalle", target: "#fleet-button", until: (s) => s.city.lines.length >= 1},
-            {
-                character: "kalle",
-                target: "#fleet-window .vehicles button.rounded",
-                until: (s) => s.city.vehicles.length > 0,
-            },
-            {character: "kalle", target: "#fleet-window .timetable-editor"},
-            {character: "mayor"},
+            {character: "kalle", target: "#build-menu .tab[for=build-transport]"},
+            {character: "kalle", target: buildItem("road"), until: (s, roads) => count(s, "road") >= roads + 3},
         ],
     },
+    {
+        key: "stops",
+        steps: [{character: "kalle", target: buildItem("bus_stop"), until: (s) => count(s, "bus_stop") >= 2}],
+    },
+    {
+        key: "line",
+        steps: [
+            {character: "kalle", target: "#fleet-button", until: () => visible("#fleet-window")},
+            {character: "kalle", target: ".new-line button[vehicle=bus]", until: () => visible("#line-draft")},
+            {character: "kalle", target: "#line-draft .finish", until: (s) => s.city.lines.length >= 1},
+        ],
+    },
+    {
+        key: "depot",
+        steps: [{character: "kalle", target: buildItem("bus_depot"), until: (s) => count(s, "bus_depot") >= 1}],
+    },
+    {
+        key: "order",
+        steps: [
+            {
+                character: "kalle",
+                target: "#fleet-button, #fleet-window .tab[for=fleet-market]",
+                until: () => visible("#fleet-window"),
+            },
+            {
+                character: "kalle",
+                target: "#fleet-window .design-card button.rounded",
+                until: (s) => (s.city.orders ?? []).length + s.city.vehicles.length > 0,
+            },
+            {character: "moneta"},
+        ],
+    },
+    {
+        key: "crew",
+        steps: [
+            {character: "kalle", target: "#staff-button", until: () => visible("#staff-window")},
+            {character: "kalle"},
+        ],
+    },
+    {key: "timetable", steps: [{character: "kalle", target: "#fleet-button"}, {character: "mayor"}]},
+].map((tutorial, index, list) => ({...tutorial, intro: true, after: list[index - 1]?.key ?? null}));
+
+const LATER = [
     {
         key: "events",
         when: (s) => (s.city.events ?? []).some((e) => e.kind !== "tech"),
         steps: [{character: "rita", target: "#events-button"}],
+    },
+    {
+        key: "newspaper",
+        when: (s) => (s.city.events ?? []).some((e) => EVENTS[e.kind]?.newspaper),
+        steps: [{character: "rita"}, {character: "rita"}],
+    },
+    {
+        key: "grid",
+        when: (s) =>
+            s.city.objects.length > 0 && !s.city.objects.every((o) => new PowerGrid(s.city.objects).supplied(o)),
+        steps: [
+            {character: "ada", target: buildItem("substation")},
+            {character: "ada", target: buildItem("power_line")},
+        ],
+    },
+    {
+        key: "access",
+        when: (s) => s.city.objects.some((o) => needsAccess(o.type) && !accessibleBuildings(s.city.objects).has(o)),
+        steps: [{character: "kalle", target: buildItem("footpath")}],
     },
     {
         key: "network",
@@ -60,7 +128,7 @@ const TUTORIALS = [
         steps: [{character: "ada", target: buildItem("fuel_depot")}],
     },
     {
-        key: "depot",
+        key: "stored",
         when: (s) => s.city.vehicles.some((v) => v.line_id == null),
         steps: [{character: "kalle"}],
     },
@@ -75,12 +143,28 @@ const TUTORIALS = [
         steps: [{character: "ada", target: "#hud-year"}],
     },
     {
+        key: "lab",
+        when: (s) => count(s, "tech_lab") > 0,
+        steps: [{character: "ada", target: "#fleet-button"}, {character: "ada"}],
+    },
+    {
+        key: "hotel",
+        when: (s) => s.city.objects.some((o) => o.type.startsWith("hotel")),
+        steps: [{character: "mayor"}],
+    },
+    {
+        key: "politics",
+        when: (s) => s.opened.has("politics") || (s.city.rates.public?.opinion ?? 0.5) < 0.4,
+        steps: [{character: "moneta", target: "#politics-button"}, {character: "rita"}],
+    },
+    {
         // shown when the tenders are opened the first time
         key: "tenders",
         when: (s) => s.opened.has("tenders"),
         steps: [{character: "ada"}, {character: "ada"}],
     },
 ];
+const TUTORIALS = [...INTRO, ...LATER];
 
 /**
  * Runs the tutorials with the characters. Every tutorial is shown once per player, new buildings are
@@ -89,6 +173,7 @@ const TUTORIALS = [
 export class Tutorials {
     running = false;
     opened = new Set();
+    lastEnd = 0;
 
     /**
      * @param {Object} options
@@ -119,13 +204,21 @@ export class Tutorials {
         if (this.running || state.paused || state.city == null || state.user == null) return;
         this.seen ??= new Set(state.user.tutorials ?? []);
         const context = {...state, opened: this.opened};
-        const next = TUTORIALS.find((tutorial) => !this.seen.has(tutorial.key) && tutorial.when(context));
+        // the first steps come one after another, the others with a pause in between
+        // players who knew the old welcome and run lines already don't need the first steps again
+        const veteran = this.seen.has("welcome") && state.city.lines.length > 0;
+        const introDone = veteran || INTRO.every((tutorial) => this.seen.has(tutorial.key));
+        if (introDone && Date.now() - this.lastEnd < PAUSE_MS) return;
+        const due = (tutorial) =>
+            tutorial.intro
+                ? tutorial.after == null || this.seen.has(tutorial.after)
+                : introDone && tutorial.when(context);
+        const next = TUTORIALS.find((tutorial) => !this.seen.has(tutorial.key) && due(tutorial));
         if (next != null) {
-            await this.run(next.key, next.steps);
+            await this.run(next.key, next.steps, next.start?.(state));
             return;
         }
-        // the tutorial of the first start comes before the new buildings
-        if (!this.seen.has("welcome")) return;
+        if (!introDone) return;
         const unlocked = Object.keys(BUILDINGS).filter(
             (type) =>
                 BUILDINGS[type].unlock != null &&
@@ -152,25 +245,34 @@ export class Tutorials {
      *
      * @param {string|string[]} keys - Saved as seen afterwards.
      */
-    async run(keys, steps) {
+    async run(keys, steps, start = null) {
         this.running = true;
         const key = Array.isArray(keys) ? null : keys;
+        let skipped = false;
         for (let i = 0; i < steps.length; i++) {
             const step = steps[i];
             // steps that wait for something already done are left out
-            if (step.until?.(this.state())) continue;
+            if (step.until?.(this.state(), start)) continue;
             const result = await this.dialog.say({
                 ...step,
                 text: step.text ?? t(`tutorial.${key}.${i + 1}`),
-                until: step.until == null ? null : () => step.until(this.state()),
+                until: step.until == null ? null : () => step.until(this.state(), start),
             });
-            if (result === "skip") break;
+            if (result === "skip") {
+                skipped = true;
+                break;
+            }
         }
         this.dialog.hide();
-        for (const seen of Array.isArray(keys) ? keys : [keys]) {
+        // skipping the first steps skips all of them
+        const done = Array.isArray(keys) ? keys : [keys];
+        if (skipped && INTRO.some((tutorial) => tutorial.key === key))
+            done.push(...INTRO.map((tutorial) => tutorial.key));
+        for (const seen of new Set(done)) {
             this.seen.add(seen);
             await this.onSeen(seen);
         }
+        this.lastEnd = Date.now();
         this.running = false;
         this.check();
     }

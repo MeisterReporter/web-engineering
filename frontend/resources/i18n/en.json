@@ -907,16 +907,6 @@
         "next": "Continue",
         "skip": "Skip",
         "waiting": "Do it in the game, then it goes on.",
-        "welcome": {
-            "1": "Welcome to our city! I'm Hilde Kranz, the mayor. The people here need buses and trains, and you are going to bring them.",
-            "2": "Up here you see your money, how satisfied the passengers are and how much power the city needs. Buildings bring money, lines too if enough people ride.",
-            "3": "Hi, Kalle here, I run the operations. First build two bus stops at a road. Tip: roads are drawn by holding the mouse button.",
-            "4": "Buses need a home. Build a bus depot under Supply, best right at a road.",
-            "5": "Now a line! Open the company and click the bus under New line. You pick the stops on the map, they are framed.",
-            "6": "A line without a bus doesn't run. Buy a bus for your line.",
-            "7": "In the timetable you set how often the line runs, every bar is one hour. In the morning and afternoon most people want to ride, at night hardly anyone. Driving around empty only costs money.",
-            "8": "Very good! Over time new buildings and new technology come along, we'll let you know. Good luck!"
-        },
         "events": {
             "1": "Rita Rasant from the City Gazette! There is always something going on: protests, festivals, investors. Here you find everything that is running and the tasks you can solve for it."
         },
@@ -931,9 +921,6 @@
         "fuel": {
             "1": "Diesel, kerosene and coal are getting short: the public filling station only manages a few vehicles. Build a fuel depot, otherwise vehicles stay where they are."
         },
-        "depot": {
-            "1": "A vehicle is in the depot. There it costs less, and you can put it on another line any time, in the depot itself or at the line."
-        },
         "satisfaction": {
             "1": "The passengers are grumbling! Loud and dirty vehicles, full buses and high prices spoil the mood.",
             "2": "Satisfied passengers ride more often. Electric vehicles, air condition, a fair price and a kiosk at the stop help."
@@ -946,7 +933,67 @@
             "2": "The manufacturers answer after a short while with their own designs. Economical vehicles cost more, but save money when running."
         },
         "unlock": "New: {building}. {info}",
-        "unlockMany": "There are new things to build: {names}. Move the mouse over a building in the build menu to see what it does."
+        "unlockMany": "There are new things to build: {names}. Move the mouse over a building in the build menu to see what it does.",
+        "welcome": {
+            "1": "Welcome, I'm Mayor Hilde Kranz! Our city needs buses, trains and planes, and you shall bring them. I'll show you everything step by step.",
+            "2": "At the top you see your money, how happy the passengers are and the power. Keep an eye on them and nothing goes wrong."
+        },
+        "camera": {
+            "1": "Kalle Kurbel, operations manager. First look around: dragging with the mouse button (the right one while building) or two fingers moves the map, the wheel zooms. Q and E turn the view."
+        },
+        "roads": {
+            "1": "Buses need roads. Down in the build menu everything for it is under Transport.",
+            "2": "Pick the road and drag a route of at least three cells with the mouse button held, best at a road that is already there."
+        },
+        "stops": {
+            "1": "Now put two bus stops right at the road, not too close to each other. Homes nearby bring passengers."
+        },
+        "line": {
+            "1": "Great! Lines are planned in the company window. Open it up here.",
+            "2": "Under Lines you start a new bus line.",
+            "3": "Click the stops with a yellow frame on the map one after another, then finish the line."
+        },
+        "depot": {
+            "1": "Buses need a depot where they stay at night and are looked after. Build one at a road."
+        },
+        "order": {
+            "1": "Time for the first bus! The manufacturers are in the vehicle market of the company window.",
+            "2": "Pick your line at the top and order a bus.",
+            "3": "Gustav Moneta here, I give the company money. Ordered vehicles are built and delivered first, they are paid on delivery. The money has to be there already though."
+        },
+        "crew": {
+            "1": "No bus drives without a driver. The staff window shows your people and the applicants.",
+            "2": "To start you have two bus drivers. Every bus more needs one more person, good people want more money."
+        },
+        "timetable": {
+            "1": "In the company window you set the timetable and the price of every line. More trips in the rush hour bring more passengers.",
+            "2": "That was the most important part! I'll explain everything else when it's time. Good luck!"
+        },
+        "newspaper": {
+            "1": "Rita Rasant of the City Herald! When I write about your company you can answer. Every answer has consequences, saying nothing too.",
+            "2": "With money you can buy a counter story. It helps the opinion, but don't overdo it."
+        },
+        "grid": {
+            "1": "Dr. Ada Volt, energy. Some buildings have no power: the power plant only supplies its surroundings. Substations bring the power further into the city.",
+            "2": "Connect substations, power plants and storage with power lines or cables. Cables may lie under roads too."
+        },
+        "access": {
+            "1": "A building has no way to it: people only get there when it is at a road or at a footpath that leads to a road. Build a footpath to it."
+        },
+        "stored": {
+            "1": "Vehicles in the depot only cost part of their upkeep. You can send them on a line again later without buying new ones."
+        },
+        "lab": {
+            "1": "An own lab! In the company window under Lab you research new parts.",
+            "2": "In the design office you build your own vehicles from them: wheels, engine, doors and seats in the right place and it drives. You can even sell them to other companies."
+        },
+        "hotel": {
+            "1": "A hotel! Click it to set the room prices. Guests rate friendliness, cleanliness and price, for that you need reception and cleaning staff."
+        },
+        "politics": {
+            "1": "Gustav Moneta. Five people sit in the city council and can be won over: with donations, gifts or promises. With the majority you push laws through.",
+            "2": "Rita here. But careful: if I find out, I'll write about it!"
+        }
     },
     "grid": {
         "title": "Power grid",

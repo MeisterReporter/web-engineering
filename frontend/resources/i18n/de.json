@@ -907,16 +907,6 @@
         "next": "Weiter",
         "skip": "Überspringen",
         "waiting": "Mach das im Spiel, dann geht es weiter.",
-        "welcome": {
-            "1": "Willkommen in unserer Stadt! Ich bin Hilde Kranz, die Bürgermeisterin. Die Leute hier brauchen Busse und Bahnen, und du sollst sie ihnen bringen.",
-            "2": "Hier oben siehst du dein Geld, wie zufrieden die Fahrgäste sind und wie viel Strom die Stadt braucht. Gebäude bringen Geld, Linien auch, wenn genug Leute mitfahren.",
-            "3": "Moin, Kalle hier, ich kümmere mich um den Betrieb. Bau zuerst zwei Bushaltestellen an eine Straße. Tipp: Straßen ziehst du mit gedrückter Maustaste.",
-            "4": "Busse brauchen ein Zuhause. Bau unter Versorgung ein Busdepot, am besten direkt an eine Straße.",
-            "5": "Jetzt eine Linie! Öffne den Verkehrsbetrieb und klick unter Neue Linie auf den Bus. Die Haltestellen wählst du dann auf der Karte, sie sind umrandet.",
-            "6": "Eine Linie ohne Bus fährt nicht. Kauf für deine Linie einen Bus.",
-            "7": "Im Fahrplan legst du fest, wie oft die Linie fährt, jeder Balken ist eine Stunde. Morgens und nachmittags wollen die meisten mit, nachts kaum jemand. Leer herumfahren kostet nur Geld.",
-            "8": "Sehr gut! Mit der Zeit kommen neue Gebäude und neue Technik dazu, wir sagen dir dann Bescheid. Viel Erfolg!"
-        },
         "events": {
             "1": "Rita Rasant vom Stadtanzeiger! In der Stadt passiert immer etwas: Proteste, Feste, Investoren. Hier findest du alles, was gerade läuft, und die Aufgaben, die du dafür lösen kannst."
         },
@@ -931,9 +921,6 @@
         "fuel": {
             "1": "Diesel, Kerosin und Kohle werden knapp: Die öffentliche Tankstelle schafft nur ein paar Fahrzeuge. Bau ein Tanklager, sonst bleiben Fahrzeuge stehen."
         },
-        "depot": {
-            "1": "Ein Fahrzeug steht im Depot. Dort kostet es weniger, und du kannst es jederzeit auf eine andere Linie setzen, im Depot selbst oder bei der Linie."
-        },
         "satisfaction": {
             "1": "Die Fahrgäste meckern! Laute und schmutzige Fahrzeuge, volle Busse und hohe Preise drücken die Laune.",
             "2": "Zufriedene Fahrgäste fahren öfter mit. Elektrofahrzeuge, Klimaanlagen, ein fairer Preis und ein Kiosk an der Haltestelle helfen."
@@ -946,7 +933,67 @@
             "2": "Die Hersteller antworten nach kurzer Zeit mit eigenen Entwürfen. Sparsame Fahrzeuge kosten mehr, sparen im Betrieb aber Geld."
         },
         "unlock": "Neu freigeschaltet: {building}. {info}",
-        "unlockMany": "Es gibt Neues zu bauen: {names}. Fahr mit der Maus über ein Gebäude im Baumenü, dann siehst du, was es kann."
+        "unlockMany": "Es gibt Neues zu bauen: {names}. Fahr mit der Maus über ein Gebäude im Baumenü, dann siehst du, was es kann.",
+        "welcome": {
+            "1": "Willkommen, ich bin Bürgermeisterin Hilde Kranz! Unsere Stadt braucht Busse, Bahnen und Flugzeuge, und du sollst sie bringen. Ich zeige dir alles Schritt für Schritt.",
+            "2": "Oben siehst du dein Geld, die Zufriedenheit der Fahrgäste und den Strom. Behalte sie im Blick, dann geht nichts schief."
+        },
+        "camera": {
+            "1": "Kalle Kurbel, Betriebsleiter. Erst mal umschauen: Mit gedrückter Maustaste (beim Bauen mit der rechten) oder zwei Fingern verschiebst du die Karte, mit dem Mausrad zoomst du. Q und E drehen die Ansicht."
+        },
+        "roads": {
+            "1": "Busse brauchen Straßen. Unten im Baumenü findest du unter Verkehr alles dafür.",
+            "2": "Wähl die Straße und zieh mit gedrückter Maustaste eine Strecke von mindestens drei Feldern, am besten an eine vorhandene Straße."
+        },
+        "stops": {
+            "1": "Jetzt zwei Bushaltestellen direkt an die Straße setzen, nicht zu nah beieinander. Wohnhäuser in der Nähe bringen Fahrgäste."
+        },
+        "line": {
+            "1": "Super! Im Firmenfenster planst du Linien. Öffne es hier oben.",
+            "2": "Unter Linien startest du eine neue Buslinie.",
+            "3": "Klick auf der Karte nacheinander die Haltestellen an, die gelb umrahmt sind, und schließ die Linie dann ab."
+        },
+        "depot": {
+            "1": "Busse brauchen ein Depot, in dem sie übernachten und gewartet werden. Bau eins an eine Straße."
+        },
+        "order": {
+            "1": "Zeit für den ersten Bus! Im Fahrzeugmarkt des Firmenfensters findest du die Hersteller.",
+            "2": "Wähl oben deine Linie und bestell einen Bus.",
+            "3": "Gustav Moneta hier, ich gebe der Firma Geld. Bestellte Fahrzeuge werden erst gebaut und geliefert, bezahlt wird bei der Lieferung. Das Geld muss aber schon da sein."
+        },
+        "crew": {
+            "1": "Ohne Fahrer fährt kein Bus. Im Personalfenster siehst du deine Leute und die Bewerber.",
+            "2": "Für den Anfang hast du zwei Busfahrer. Für jeden weiteren Bus brauchst du jemanden mehr, gute Leute wollen mehr Lohn."
+        },
+        "timetable": {
+            "1": "Im Firmenfenster stellst du bei jeder Linie den Fahrplan und den Preis ein. Mehr Fahrten zur Hauptverkehrszeit bringen mehr Fahrgäste.",
+            "2": "Das war das Wichtigste! Alles Weitere erkläre ich dir, wenn es so weit ist. Viel Erfolg!"
+        },
+        "newspaper": {
+            "1": "Rita Rasant vom Stadtboten! Wenn ich über deine Firma schreibe, kannst du antworten. Jede Antwort hat Folgen, auch Schweigen.",
+            "2": "Mit Geld kannst du eine Gegendarstellung kaufen. Das hilft der Meinung, aber übertreib es nicht."
+        },
+        "grid": {
+            "1": "Dr. Ada Volt, Energie. Manche Gebäude haben keinen Strom: Das Kraftwerk versorgt nur seine Umgebung. Umspannwerke bringen den Strom weiter in die Stadt.",
+            "2": "Verbinde Umspannwerke, Kraftwerke und Speicher mit Freileitungen oder Erdkabeln. Kabel dürfen auch unter Straßen liegen."
+        },
+        "access": {
+            "1": "Ein Gebäude hat keinen Weg: Leute kommen nur hin, wenn es an einer Straße oder einem Fußweg liegt, der zur Straße führt. Bau einen Fußweg hin."
+        },
+        "stored": {
+            "1": "Fahrzeuge im Depot kosten nur einen Teil des Unterhalts. Du kannst sie später wieder auf eine Linie schicken, ohne neue zu kaufen."
+        },
+        "lab": {
+            "1": "Ein eigenes Labor! Im Firmenfenster unter Labor forschst du an neuen Teilen.",
+            "2": "Im Konstruktionsbüro baust du daraus eigene Fahrzeuge: Räder, Motor, Türen und Sitze an die richtige Stelle, dann fährt es. Du kannst sie sogar an andere Firmen verkaufen."
+        },
+        "hotel": {
+            "1": "Ein Hotel! Klick es an, dort stellst du die Zimmerpreise ein. Die Gäste bewerten Freundlichkeit, Sauberkeit und Preis, dafür brauchst du Rezeption und Reinigung im Personal."
+        },
+        "politics": {
+            "1": "Gustav Moneta. Im Stadtrat sitzen fünf Leute, die man für sich gewinnen kann: mit Spenden, Geschenken oder Versprechen. Mit der Mehrheit setzt du Gesetze durch.",
+            "2": "Rita hier. Aber Vorsicht: Wenn ich davon erfahre, schreibe ich darüber!"
+        }
     },
     "grid": {
         "title": "Stromnetz",

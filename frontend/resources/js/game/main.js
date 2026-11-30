@@ -176,6 +176,9 @@ class Game {
             onAction: (method, url, body) => this.action(method, url, null, body),
             quests: document.getElementById("quest-panel"),
         });
+        document
+            .getElementById("politics-window")
+            .addEventListener("panel-open", () => this.tutorials.notify("politics"));
         this.politicsView = new PoliticsView(document.getElementById("politics-window"), {
             getCity: () => this.city,
             onAction: (method, url, body) => this.action(method, url, null, body),
