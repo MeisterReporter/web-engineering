@@ -38,6 +38,9 @@ function driveName(drive) {
     return t(`drives.${type}.${drive}`);
 }
 
+// an event comes again when its task is done or failed
+const popupKey = (event) => `${event.id}:${event.quest?.state ?? ""}`;
+
 function hoursLeft(until, now) {
     // one real minute is one game hour
     return Math.max(Math.ceil((until - now) / MINUTE), 0);
@@ -94,6 +97,8 @@ function questValue(goal, value) {
 export class EventsView {
     shown = null;
     city = null;
+    // the regular status update brings new event objects, so closed popups are remembered by id
+    closed = new Set();
 
     /**
      * @param {Object} elements
@@ -129,7 +134,9 @@ export class EventsView {
     }
 
     showNext() {
-        const next = (this.city?.events ?? []).filter((e) => !e.seen).sort((a, b) => a.id - b.id)[0];
+        const next = (this.city?.events ?? [])
+            .filter((e) => !e.seen && !this.closed.has(popupKey(e)))
+            .sort((a, b) => a.id - b.id)[0];
         if (next != null) this.show(next);
     }
 
@@ -150,13 +157,14 @@ export class EventsView {
         const event = this.shown;
         this.popup.classList.add("hidden");
         this.shown = null;
-        if (event == null || event.seen) return;
-        event.seen = true;
-        try {
-            await api("POST", `/city/events/${event.id}/seen`);
-        } catch {
-            // shown again with the next update, that's fine
-            event.seen = false;
+        if (event == null) return;
+        if (!event.seen && !this.closed.has(popupKey(event))) {
+            this.closed.add(popupKey(event));
+            try {
+                await api("POST", `/city/events/${event.id}/seen`);
+            } catch {
+                // shown again after the next start, that's fine
+            }
         }
         this.update(this.city);
     }
