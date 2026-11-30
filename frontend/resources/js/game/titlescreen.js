@@ -847,8 +847,6 @@ export class TitleScreen {
         }
         this.last = time;
         if (playing) this.fade(Math.min(clamp(time / FADE_IN), clamp((SONG - time) / FADE_OUT)));
-        // the fireworks write the name, the one on top makes room for it
-        this.element.classList.toggle("finale", time >= SCENES.length * SCENE + TITLE_ROCKETS);
         drawMontage(this.ctx, time);
     }
 }
