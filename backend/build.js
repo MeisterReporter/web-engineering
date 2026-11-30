@@ -26,7 +26,7 @@ export function buildRoutes({db, prepareCity}) {
         const content = cityContent(db, city.id);
         response
             .status(status)
-            .json({money: row.money, rates: cityRates(content.objects, content.vehicles), ...content});
+            .json({money: row.money, rates: cityRates(content.objects, content.vehicles, content.lines), ...content});
     };
 
     router.post("/objects", (request, response) => {

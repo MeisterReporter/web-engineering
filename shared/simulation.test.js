@@ -3,6 +3,7 @@ import {GRID_SIZE, PASSENGER_BUDGET} from "./balancing.js";
 import {generateCity} from "./citygen.js";
 import {Occupancy} from "./grid.js";
 import {inputCost, runSimulation, Simulation, TEST_TICKS, validateInputs} from "./simulation.js";
+import {catalogDesign} from "./vehicles.js";
 
 const heights = [];
 for (let y = 0; y <= GRID_SIZE; y++) {
@@ -12,6 +13,8 @@ for (let y = 0; y <= GRID_SIZE; y++) {
 }
 const objects = generateCity({heights}, 42).map((o, i) => ({...o, id: i + 1, level: 1}));
 const city = {heights, objects, lines: [], vehicles: []};
+
+const RUSH_HOUR = 8 * 60;
 
 const corners = [
     {x: 5, y: 5},
@@ -68,7 +71,9 @@ function cityWithBuses() {
             type: "bus",
             stops: [stops[l * 3].id, stops[l * 3 + 1].id, stops[l * 3 + 2].id, stops[9].id],
         });
-        for (let k = 0; k < 4; k++) vehicles.push({line_id: l + 1, type: "bus"});
+        for (let k = 0; k < 4; k++) {
+            vehicles.push({line_id: l + 1, type: "bus", design: catalogDesign("catalog:citara"), cars: 1});
+        }
     }
     return {heights, objects: [...objects, ...stops], lines, vehicles};
 }
@@ -108,8 +113,8 @@ describe("simulation", () => {
 
     it("does a lot better with bus lines", () => {
         const inputs = groups("commuter", 50, 10);
-        const without = runSimulation({city, seed: 7, inputs});
-        const result = runSimulation({city: cityWithBuses(), seed: 7, inputs});
+        const without = runSimulation({city, seed: 7, inputs, startMinute: RUSH_HOUR});
+        const result = runSimulation({city: cityWithBuses(), seed: 7, inputs, startMinute: RUSH_HOUR});
         expect(result.defenderWon).toBe(true);
         expect(result.health).toBeGreaterThan(without.health);
     });

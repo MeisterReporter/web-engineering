@@ -109,7 +109,7 @@ export function pvpRoutes({db}) {
     router.get("/log", (request, response) => {
         const attacks = db
             .prepare(
-                `SELECT tests.id, users.username AS attacker, tests.finished_at AS date, tests.defender_won AS defended,
+                `SELECT tests.id, users.username AS attacker, users.company, tests.finished_at AS date, tests.defender_won AS defended,
                         tests.defender_money AS money, tests.health
                  FROM tests LEFT JOIN users ON users.id = tests.attacker_id
                  WHERE tests.mode = 'pvp' AND tests.status = 'done' AND tests.defender_id = ?
@@ -130,7 +130,9 @@ export function leaderboardRoutes({db}) {
 
     router.get("/", (request, response) => {
         const top = db
-            .prepare("SELECT id, username, rating FROM users WHERE verified = 1 ORDER BY rating DESC, id ASC LIMIT ?")
+            .prepare(
+                "SELECT id, username, company, rating FROM users WHERE verified = 1 ORDER BY rating DESC, id ASC LIMIT ?",
+            )
             .all(LEADERBOARD_SIZE);
         const rank =
             db
@@ -141,10 +143,11 @@ export function leaderboardRoutes({db}) {
             top: top.map((user, index) => ({
                 rank: index + 1,
                 username: user.username,
+                company: user.company,
                 rating: user.rating,
                 own: user.id === request.user.id,
             })),
-            own: {rank, username: request.user.username, rating: request.user.rating},
+            own: {rank, username: request.user.username, company: request.user.company, rating: request.user.rating},
         });
     });
 

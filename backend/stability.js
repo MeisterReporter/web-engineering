@@ -2,6 +2,7 @@ import express from "express";
 import crypto from "crypto";
 import {PASSENGER_BUDGET, TEST_TIMEOUT_MINUTES} from "../shared/balancing.js";
 import {runSimulation, validateInputs} from "../shared/simulation.js";
+import {gameMinute} from "../shared/timetable.js";
 import {cityContent} from "./city.js";
 
 /**
@@ -11,7 +12,16 @@ export function citySnapshot(db, userId) {
     const city = db.prepare("SELECT * FROM cities WHERE user_id = ?").get(userId);
     if (city == null) return null;
     const {objects, lines, vehicles} = cityContent(db, city.id);
-    return {heights: JSON.parse(city.heights), water: JSON.parse(city.water ?? "null"), objects, lines, vehicles};
+    const user = db.prepare("SELECT username, company, logo FROM users WHERE id = ?").get(userId);
+    return {
+        heights: JSON.parse(city.heights),
+        water: JSON.parse(city.water ?? "null"),
+        objects,
+        lines,
+        vehicles,
+        company: user.company ?? user.username,
+        logo: user.logo,
+    };
 }
 
 /**
@@ -19,12 +29,14 @@ export function citySnapshot(db, userId) {
  */
 export function startTest(db, {mode, attackerId, defenderId, snapshot}) {
     const seed = crypto.randomInt(0, 2 ** 31);
+    // the timetables of the defender count at the current time of the day
+    const startMinute = gameMinute(Date.now());
     const info = db
         .prepare(
-            "INSERT INTO tests (mode, attacker_id, defender_id, seed, snapshot, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO tests (mode, attacker_id, defender_id, seed, snapshot, start_minute, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
         )
-        .run(mode, attackerId, defenderId, seed, JSON.stringify(snapshot), Date.now());
-    return {id: Number(info.lastInsertRowid), seed, budget: PASSENGER_BUDGET, city: snapshot};
+        .run(mode, attackerId, defenderId, seed, JSON.stringify(snapshot), startMinute, Date.now());
+    return {id: Number(info.lastInsertRowid), seed, startMinute, budget: PASSENGER_BUDGET, city: snapshot};
 }
 
 /**
@@ -43,7 +55,7 @@ export function finishTest(db, testId, userId, inputs, rewards) {
     const error = validateInputs(inputs, city);
     if (error != null) return {error, status: 400};
 
-    const result = runSimulation({city, seed: test.seed, inputs});
+    const result = runSimulation({city, seed: test.seed, inputs, startMinute: test.start_minute});
     const reward = rewards(test, result);
     db.prepare(
         `UPDATE tests SET status = 'done', inputs = ?, defender_won = ?, health = ?, history = ?,

@@ -1,6 +1,9 @@
 import {beforeEach, describe, expect, it} from "vitest";
 import {createTestApp, loginAs} from "./testapp.js";
-import {MAX_OFFLINE_HOURS, VEHICLE_REFUND, VEHICLES} from "../shared/balancing.js";
+import {MAX_OFFLINE_HOURS, VEHICLE_REFUND} from "../shared/balancing.js";
+import {catalogDesign, vehiclePrice} from "../shared/vehicles.js";
+
+const BUS_PRICE = vehiclePrice(catalogDesign("catalog:citara"));
 import {Occupancy} from "../shared/grid.js";
 
 /**
@@ -90,7 +93,7 @@ describe("lines api", () => {
 
         const before = bought.body.money;
         const sold = await agent.delete(`/api/city/vehicles/${bought.body.vehicles[0].id}`).expect(200);
-        expect(sold.body.money).toBeCloseTo(before + VEHICLES.bus.cost * VEHICLE_REFUND, 0);
+        expect(sold.body.money).toBeCloseTo(before + BUS_PRICE * VEHICLE_REFUND, 0);
     });
 
     it("deletes a line and sells its vehicles", async () => {
@@ -103,11 +106,62 @@ describe("lines api", () => {
         const res = await agent.delete(`/api/city/lines/${line.id}`).expect(200);
         expect(res.body.lines).toHaveLength(0);
         expect(res.body.vehicles).toHaveLength(0);
-        expect(res.body.money).toBeCloseTo(bought.money + 2 * VEHICLES.bus.cost * VEHICLE_REFUND, 0);
+        expect(res.body.money).toBeCloseTo(bought.money + 2 * BUS_PRICE * VEHICLE_REFUND, 0);
         await agent.delete(`/api/city/lines/${line.id}`).expect(404);
 
         // the stops can be demolished again
         await agent.delete(`/api/city/objects/${stops[0]}`).expect(200);
+    });
+
+    it("changes timetable and ticket price of a line", async () => {
+        const {stops} = await setupBusLine(agent, city);
+        const line = (await agent.post("/api/city/lines").send({type: "bus", stops})).body.lines[0];
+        const timetable = [
+            {from: 0, interval: 60},
+            {from: 7, interval: 5},
+        ];
+        const res = await agent.patch(`/api/city/lines/${line.id}`).send({timetable, price: 3.5}).expect(200);
+        expect(res.body.lines[0].timetable).toEqual(timetable);
+        expect(res.body.lines[0].price).toBe(3.5);
+        await agent
+            .patch(`/api/city/lines/${line.id}`)
+            .send({timetable: [{from: 3, interval: 5}]})
+            .expect(400);
+        await agent.patch(`/api/city/lines/${line.id}`).send({price: 1000}).expect(400);
+    });
+
+    it("buys vehicles of a design with colors and changes them", async () => {
+        const {stops, objects} = await setupBusLine(agent, city);
+        const line = (await agent.post("/api/city/lines").send({type: "bus", stops})).body.lines[0];
+        expect(await buildDepot(agent, objects)).toBe(true);
+
+        const colors = ["#112233", "#445566", "#778899"];
+        await agent.post(`/api/city/lines/${line.id}/vehicles`).send({design: "catalog:desira"}).expect(400);
+        await agent
+            .post(`/api/city/lines/${line.id}/vehicles`)
+            .send({design: "catalog:envira", colors: ["red"]})
+            .expect(400);
+        const bought = (
+            await agent
+                .post(`/api/city/lines/${line.id}/vehicles`)
+                .send({design: "catalog:envira", colors, showLogo: false})
+                .expect(201)
+        ).body;
+        const vehicle = bought.vehicles[0];
+        expect(vehicle.design.name).toBe("Envira 400");
+        expect(vehicle.colors).toEqual(colors);
+        expect(vehicle.show_logo).toBe(false);
+        expect(bought.money).toBeCloseTo(
+            city.money - 2 * 300 - 2000 - vehiclePrice(catalogDesign("catalog:envira")),
+            -1,
+        );
+
+        const changed = await agent
+            .patch(`/api/city/vehicles/${vehicle.id}`)
+            .send({colors: ["#ffffff", "#000000", "#ff0000"], showLogo: true})
+            .expect(200);
+        expect(changed.body.vehicles[0].colors[2]).toBe("#ff0000");
+        expect(changed.body.vehicles[0].show_logo).toBe(true);
     });
 
     it("pays offline income for max. 24 hours", async () => {

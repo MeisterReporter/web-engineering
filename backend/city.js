@@ -5,6 +5,7 @@ import {generateCity} from "../shared/citygen.js";
 import {accrue, cityRates} from "../shared/economy.js";
 import {buildRoutes} from "./build.js";
 import {lineRoutes} from "./lines.js";
+import {vehicleWithDesign} from "./designs.js";
 
 function parseLocation(body) {
     const lat = Number(body?.lat);
@@ -25,8 +26,11 @@ export function cityContent(db, cityId) {
         lines: db
             .prepare("SELECT * FROM lines WHERE city_id = ? ORDER BY id")
             .all(cityId)
-            .map((line) => ({...line, stops: JSON.parse(line.stops)})),
-        vehicles: db.prepare("SELECT * FROM vehicles WHERE city_id = ? ORDER BY id").all(cityId),
+            .map((line) => ({...line, stops: JSON.parse(line.stops), timetable: JSON.parse(line.timetable ?? "null")})),
+        vehicles: db
+            .prepare("SELECT * FROM vehicles WHERE city_id = ? ORDER BY id")
+            .all(cityId)
+            .map((row) => vehicleWithDesign(db, row)),
     };
 }
 
@@ -35,9 +39,9 @@ export function cityContent(db, cityId) {
  */
 export function settleMoney(db, cityId) {
     const city = db.prepare("SELECT money, last_tick FROM cities WHERE id = ?").get(cityId);
-    const {objects, vehicles} = cityContent(db, cityId);
+    const {objects, vehicles, lines} = cityContent(db, cityId);
     const now = Date.now();
-    const money = accrue(city.money, city.last_tick, now, cityRates(objects, vehicles));
+    const money = accrue(city.money, city.last_tick, now, cityRates(objects, vehicles, lines));
     db.prepare("UPDATE cities SET money = ?, last_tick = ? WHERE id = ?").run(money, now, cityId);
     return money;
 }
@@ -58,7 +62,7 @@ export function loadCity(db, userId) {
         heights: JSON.parse(city.heights),
         water: JSON.parse(city.water ?? "null"),
         money,
-        rates: cityRates(content.objects, content.vehicles),
+        rates: cityRates(content.objects, content.vehicles, content.lines),
         ...content,
     };
 }

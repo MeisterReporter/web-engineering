@@ -266,18 +266,371 @@ export const DEMOLISH_REFUND = 0.5;
 export const UNDO_SECONDS = 10;
 
 // Vehicles
-// speed in cells per second, income: ticket sales per minute, depot: building that maintains the vehicle.
+// Everything per vehicle type. The single vehicles (capacity, speed, price...) come from their design,
+// see the catalog below and shared/vehicles.js.
+// speedScale: cells per second for 1 km/h. energyPrice: money per consumption unit.
+// ticketPrice: default and allowed range of the ticket price of a line.
 
 export const VEHICLES = {
-    bus: {cost: 1500, upkeep: 1.5, income: 3.5, capacity: 30, speed: 3, depot: "bus_depot", station: "bus"},
-    train: {cost: 6000, upkeep: 5, income: 10, capacity: 150, speed: 6, depot: "train_depot", station: "train"},
-    plane: {cost: 25000, upkeep: 16, income: 30, capacity: 80, speed: 14, depot: "airport", station: "plane"},
+    bus: {
+        defaultDesign: "citara",
+        depot: "bus_depot",
+        station: "bus",
+        speedScale: 0.0375,
+        energyPrice: 1.6,
+        ticketPrice: {default: 2.5, min: 0.5, max: 10},
+        basePrice: 2000,
+        refCapacity: 70,
+        refSpeed: 80,
+        refConsumption: 0.38,
+        cars: {min: 1, max: 1},
+    },
+    train: {
+        defaultDesign: "desira",
+        depot: "train_depot",
+        station: "train",
+        speedScale: 0.0375,
+        energyPrice: 0.25,
+        ticketPrice: {default: 6, min: 1, max: 30},
+        basePrice: 5000,
+        refCapacity: 80,
+        refSpeed: 140,
+        refConsumption: 10,
+        cars: {min: 2, max: 8},
+        /** Price of every car above the minimum, as share of the base price. */
+        carPrice: 0.35,
+    },
+    plane: {
+        defaultDesign: "e197",
+        depot: "airport",
+        station: "plane",
+        speedScale: 0.0175,
+        energyPrice: 0.9,
+        ticketPrice: {default: 60, min: 10, max: 300},
+        basePrice: 24000,
+        refCapacity: 120,
+        refSpeed: 820,
+        refConsumption: 4,
+        cars: {min: 1, max: 1},
+    },
 };
 
+/** Upkeep per minute as share of the vehicle price. */
+export const VEHICLE_UPKEEP_SHARE = 0.0008;
 /** Max. number of stops of one line. */
 export const MAX_LINE_STOPS = 8;
 /** Share of the vehicle price that is paid back when it is sold. */
 export const VEHICLE_REFUND = 0.5;
+
+// Manufacturers. quality makes vehicles faster and more economical, priceFactor more expensive.
+// series: names for new designs from tenders.
+
+export const MANUFACTURERS = {
+    mercedas: {
+        name: "Mercedas-Benz",
+        types: ["bus"],
+        quality: 1.1,
+        priceFactor: 1.2,
+        series: ["Citara", "Intouro"],
+        colors: ["#e8ecff", "#2c3a63", "#8c97c2"],
+        fronts: [2, 3],
+    },
+    mam: {
+        name: "MAM",
+        types: ["bus"],
+        quality: 1.0,
+        priceFactor: 1.05,
+        series: ["Lion's Town", "Lion's Intercity"],
+        colors: ["#e8ecff", "#e8534a", "#05060c"],
+        fronts: [1, 2],
+    },
+    solarix: {
+        name: "Solarix",
+        types: ["bus"],
+        quality: 0.95,
+        priceFactor: 0.9,
+        series: ["Urbina", "Trollina"],
+        colors: ["#5be8c4", "#e8ecff", "#2f6fb5"],
+        fronts: [3],
+    },
+    adk: {
+        name: "ADK",
+        types: ["bus"],
+        quality: 0.95,
+        priceFactor: 1.0,
+        series: ["Envira", "Envira City"],
+        colors: ["#e8534a", "#ffbf3c", "#05060c"],
+        fronts: [1],
+    },
+    volvu: {
+        name: "Volvu",
+        types: ["bus"],
+        quality: 1.05,
+        priceFactor: 1.1,
+        series: ["7900", "8900"],
+        colors: ["#4aa8ff", "#e8ecff", "#2c3a63"],
+        fronts: [2],
+    },
+    siemenz: {
+        name: "Siemenz",
+        types: ["train"],
+        quality: 1.1,
+        priceFactor: 1.2,
+        series: ["Desira", "Velara", "Mireo"],
+        colors: ["#e8ecff", "#e8534a", "#4a5d96"],
+        fronts: [1, 3],
+    },
+    alstrom: {
+        name: "Alstrom",
+        types: ["train"],
+        quality: 1.0,
+        priceFactor: 1.05,
+        series: ["Coradio", "Avelio"],
+        colors: ["#e8ecff", "#4aa8ff", "#2c3a63"],
+        fronts: [2, 3],
+    },
+    stadtler: {
+        name: "Stadtler",
+        types: ["train"],
+        quality: 1.05,
+        priceFactor: 0.95,
+        series: ["FLIRK", "KISZ"],
+        colors: ["#ffbf3c", "#e8ecff", "#05060c"],
+        fronts: [2],
+    },
+    bombardiere: {
+        name: "Bombardiere",
+        types: ["train"],
+        quality: 0.95,
+        priceFactor: 0.9,
+        series: ["Talant", "Twindex"],
+        colors: ["#e8534a", "#e8ecff", "#8c97c2"],
+        fronts: [1],
+    },
+    airbuzz: {
+        name: "Airbuzz",
+        types: ["plane"],
+        quality: 1.05,
+        priceFactor: 1.1,
+        series: ["A322", "A222"],
+        colors: ["#e8ecff", "#2c3a63", "#4aa8ff"],
+        fronts: [1],
+    },
+    boeling: {
+        name: "Boeling",
+        types: ["plane"],
+        quality: 1.0,
+        priceFactor: 1.05,
+        series: ["738", "788"],
+        colors: ["#e8ecff", "#4aa8ff", "#8c97c2"],
+        fronts: [1],
+    },
+    embraero: {
+        name: "Embraero",
+        types: ["plane"],
+        quality: 1.0,
+        priceFactor: 0.9,
+        series: ["E197", "E177"],
+        colors: ["#e8ecff", "#5be8c4", "#2c3a63"],
+        fronts: [1, 2],
+    },
+    atb: {
+        name: "ATB",
+        types: ["plane"],
+        quality: 0.95,
+        priceFactor: 0.8,
+        series: ["72", "42"],
+        colors: ["#e8ecff", "#ffbf3c", "#e8534a"],
+        fronts: [2],
+    },
+};
+
+// Vehicles on the market from the start, based on real vehicles.
+// bus layout: segments from back to front (w = window, d = door, r = wheel), roof parts per segment index.
+// train layout: front style, double deck, roof part. plane layout: fuselage, nose, wing, engine, fin.
+
+export const VEHICLE_CATALOG = {
+    citara: {
+        type: "bus",
+        manufacturer: "mercedas",
+        name: "Citara",
+        maxSpeed: 80,
+        consumption: 0.38,
+        price: 2300,
+        layout: {front: 2, rear: 1, segments: "rwwdwwrwd", roof: {3: "ac"}},
+    },
+    lions_town: {
+        type: "bus",
+        manufacturer: "mam",
+        name: "Lion's Town",
+        maxSpeed: 82,
+        consumption: 0.36,
+        price: 2150,
+        layout: {front: 1, rear: 2, segments: "rwdwwrwd", roof: {2: "ac", 5: "ac"}},
+    },
+    urbina: {
+        type: "bus",
+        manufacturer: "solarix",
+        name: "Urbina 12 electric",
+        maxSpeed: 75,
+        consumption: 0.3,
+        price: 2400,
+        layout: {front: 3, rear: 1, segments: "rwdwwrwd", roof: {1: "battery", 4: "battery"}},
+    },
+    envira: {
+        type: "bus",
+        manufacturer: "adk",
+        name: "Envira 400",
+        maxSpeed: 72,
+        consumption: 0.45,
+        price: 2900,
+        layout: {front: 1, rear: 2, segments: "rwwwrd", doubleDecker: true, roof: {}},
+    },
+    volvu_7900: {
+        type: "bus",
+        manufacturer: "volvu",
+        name: "7900 Hybrid",
+        maxSpeed: 80,
+        consumption: 0.31,
+        price: 2250,
+        layout: {front: 2, rear: 1, segments: "rwdwrwd", roof: {3: "battery"}},
+    },
+    desira: {
+        type: "train",
+        manufacturer: "siemenz",
+        name: "Desira",
+        maxSpeed: 140,
+        consumption: 9.5,
+        price: 5200,
+        layout: {front: 1, roof: "pantograph"},
+    },
+    coradio: {
+        type: "train",
+        manufacturer: "alstrom",
+        name: "Coradio Lynt",
+        maxSpeed: 120,
+        consumption: 8.5,
+        price: 4500,
+        layout: {front: 2, roof: "ac"},
+    },
+    flirk: {
+        type: "train",
+        manufacturer: "stadtler",
+        name: "FLIRK",
+        maxSpeed: 160,
+        consumption: 10,
+        price: 5600,
+        layout: {front: 2, roof: "pantograph"},
+    },
+    twindex: {
+        type: "train",
+        manufacturer: "bombardiere",
+        name: "Twindex",
+        maxSpeed: 160,
+        consumption: 12.5,
+        price: 6400,
+        layout: {front: 1, roof: "pantograph", doubleDecker: true},
+    },
+    velara: {
+        type: "train",
+        manufacturer: "siemenz",
+        name: "Velara",
+        maxSpeed: 300,
+        consumption: 18,
+        price: 14000,
+        layout: {front: 3, roof: "pantograph"},
+    },
+    atb_72: {
+        type: "plane",
+        manufacturer: "atb",
+        name: "72-600",
+        maxSpeed: 510,
+        consumption: 2.4,
+        price: 15000,
+        layout: {fuselage: 1, nose: 2, wing: 2, engine: "prop", fin: 2},
+    },
+    e197: {
+        type: "plane",
+        manufacturer: "embraero",
+        name: "E197-E2",
+        maxSpeed: 830,
+        consumption: 3.6,
+        price: 22000,
+        layout: {fuselage: 2, nose: 1, wing: 1, engine: "jet", fin: 1},
+    },
+    a322: {
+        type: "plane",
+        manufacturer: "airbuzz",
+        name: "A322neo",
+        maxSpeed: 840,
+        consumption: 4.4,
+        price: 31000,
+        layout: {fuselage: 3, nose: 1, wing: 1, engine: "jet", fin: 1},
+    },
+    boeling_738: {
+        type: "plane",
+        manufacturer: "boeling",
+        name: "738-800",
+        maxSpeed: 840,
+        consumption: 4.7,
+        price: 29000,
+        layout: {fuselage: 3, nose: 1, wing: 1, engine: "jet", fin: 1},
+    },
+};
+
+// Capacity of the vehicle parts
+export const BUS_SEGMENT_CAPACITY = {w: 12, d: 6, r: 9};
+export const DOUBLE_DECK_FACTOR = 1.8;
+export const TRAIN_CAR_CAPACITY = {single: 80, double: 140};
+export const PLANE_CAPACITY = {1: 70, 2: 120, 3: 180};
+
+// Tenders
+
+/** Fee for a tender. */
+export const TENDER_FEE = 500;
+/** Seconds until the manufacturers answer a tender. */
+export const TENDER_SECONDS = 60;
+/** Number of offers per tender (at most one per manufacturer of the type). */
+export const TENDER_OFFERS = 3;
+/** Allowed wishes per vehicle type. */
+export const TENDER_LIMITS = {
+    bus: {capacity: [40, 160], maxSpeed: [50, 120], consumption: [0.2, 0.6], price: [800, 8000]},
+    train: {capacity: [60, 180], maxSpeed: [80, 320], consumption: [5, 25], price: [2000, 25000]},
+    plane: {capacity: [50, 220], maxSpeed: [400, 900], consumption: [1.5, 7], price: [8000, 60000]},
+};
+
+// Timetables and passengers in normal play
+
+/** Game minutes per real second, a game day takes 24 real minutes. */
+export const GAME_MINUTES_PER_SECOND = 1;
+/** Default timetable of a new line: from hour, departure interval in game minutes. */
+export const DEFAULT_TIMETABLE = [
+    {from: 0, interval: 30},
+    {from: 6, interval: 10},
+    {from: 20, interval: 20},
+];
+export const TIMETABLE_INTERVAL = [2, 120];
+export const MAX_TIMETABLE_ROWS = 8;
+/** Demand per hour of the day, as factor (rush hours in the morning and afternoon). */
+export const HOURLY_DEMAND = [
+    0.1, 0.05, 0.05, 0.05, 0.1, 0.3, 0.8, 1.4, 1.5, 0.9, 0.7, 0.7, 0.8, 0.8, 0.7, 0.8, 1.2, 1.5, 1.3, 0.9, 0.6, 0.4,
+    0.3, 0.2,
+];
+/** Riders per hour per capacity point of the buildings near the stops (at the default price). */
+export const RIDERSHIP = 0.03;
+/** Fewer people take a line that runs rarely: (reference / interval) ^ 0.5, at most 1. */
+export const FREQUENCY_REFERENCE = 15;
+/** Buildings within this many cells of a stop use the line. */
+export const CATCHMENT_RADIUS = 5;
+/** How strong the demand reacts to the ticket price: (default / price) ^ elasticity. */
+export const PRICE_ELASTICITY = 0.9;
+/** Length of one cell in km, for the running costs. */
+export const CELL_KM = 0.03;
+
+// Company logo
+export const LOGO_SIZE = 16;
+/** Number of colors of the logo, the colors are in theme.css (--color-logo-0 ...). */
+export const LOGO_COLORS = 16;
 
 // Stability test
 

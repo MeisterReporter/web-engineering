@@ -1,8 +1,11 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import {checkPassword} from "../shared/validation.js";
+import {LOGO_COLORS, LOGO_SIZE} from "../shared/balancing.js";
 
 const LANGUAGES = ["de", "en"];
+const COMPANY = /^[\p{L}\p{N} .,&'-]{2,32}$/u;
+const LOGO = new RegExp(`^[.0-9a-${(LOGO_COLORS - 1).toString(16)}]{${LOGO_SIZE * LOGO_SIZE}}$`);
 
 /**
  * Routes for the own account: read, change language/password and delete.
@@ -18,6 +21,8 @@ export function accountRoutes({db}) {
             email: user.email,
             language: user.language,
             rating: user.rating,
+            company: user.company,
+            logo: user.logo,
         });
     });
 
@@ -54,7 +59,21 @@ export function accountRoutes({db}) {
     });
 
     router.patch("/", async (request, response) => {
-        const {language, oldPassword, newPassword} = request.body ?? {};
+        const {language, oldPassword, newPassword, company, logo} = request.body ?? {};
+        if (company !== undefined) {
+            if (typeof company !== "string" || !COMPANY.test(company.trim())) {
+                response.status(400).json({error: "invalid_company"});
+                return;
+            }
+            db.prepare("UPDATE users SET company = ? WHERE id = ?").run(company.trim(), request.user.id);
+        }
+        if (logo !== undefined) {
+            if (logo !== null && (typeof logo !== "string" || !LOGO.test(logo))) {
+                response.status(400).json({error: "invalid_logo"});
+                return;
+            }
+            db.prepare("UPDATE users SET logo = ? WHERE id = ?").run(logo, request.user.id);
+        }
         if (language !== undefined) {
             if (!LANGUAGES.includes(language)) {
                 response.status(400).json({error: "invalid_language"});

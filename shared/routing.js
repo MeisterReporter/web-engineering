@@ -1,4 +1,4 @@
-import {GRID_SIZE, STOP_SECONDS, TRANSFER_SECONDS, VEHICLES, WALK_SPEED} from "./balancing.js";
+import {GRID_SIZE, STOP_SECONDS, TRANSFER_SECONDS, WALK_SPEED} from "./balancing.js";
 import {footprint} from "./grid.js";
 import {isWater} from "./terrain.js";
 
@@ -68,7 +68,7 @@ export class TransportNetwork {
      * @param {Object} options
      * @param {import("./terrain.js").Field} options.field
      * @param {Object[]} options.objects
-     * @param {{type: string, stops: number[], route: import("./lines.js").LineRoute, vehicles: number}[]} options.lines
+     * @param {Object[]} options.lines - Lines of the Fleet, with route, speed, headway and vehicles.
      */
     constructor({field, objects, lines}) {
         this.lines = lines;
@@ -89,10 +89,8 @@ export class TransportNetwork {
         this.boardAt = new Map();
         const byId = new Map(objects.map((o) => [o.id, o]));
         lines.forEach((line, lineIndex) => {
-            if (line.vehicles <= 0) return;
-            const speed = VEHICLES[line.type].speed;
-            const total = line.route.lengths.reduce((a, b) => a + b, 0);
-            const headway = total / speed / line.vehicles;
+            if (line.vehicles.length === 0) return;
+            const {speed, headway} = line;
             line.stops.forEach((stopId, stopIndex) => {
                 const node = CELLS + this.stopNodes.length;
                 const cells = footprint(
@@ -116,7 +114,7 @@ export class TransportNetwork {
                 }
             });
         });
-        this.maxSpeed = Math.max(WALK_SPEED, ...lines.filter((l) => l.vehicles > 0).map((l) => VEHICLES[l.type].speed));
+        this.maxSpeed = Math.max(WALK_SPEED, ...lines.filter((l) => l.vehicles.length > 0).map((l) => l.speed));
     }
 
     neighbours(node, visit) {

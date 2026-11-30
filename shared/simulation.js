@@ -12,16 +12,15 @@ import {
     PASSENGER_BUDGET,
     PASSENGERS,
     SIM_TICK,
-    STOP_SECONDS,
     TEST_SECONDS,
-    VEHICLES,
     WAIT_DAMAGE,
     WAIT_GRACE_SECONDS,
     WALK_SPEED,
 } from "./balancing.js";
 import {buildingStats} from "./buildings.js";
 import {objectSize} from "./grid.js";
-import {planLine, routePoint} from "./lines.js";
+import {Fleet} from "./fleet.js";
+import {planLine} from "./lines.js";
 import {createRandom, pick} from "./random.js";
 import {TransportNetwork} from "./routing.js";
 import {isWater} from "./terrain.js";
@@ -103,8 +102,9 @@ export class Simulation {
      * @param {Object} options
      * @param {{heights: number[], water: number[], objects: Object[], lines: Object[], vehicles: Object[]}} options.city
      * @param {number} options.seed
+     * @param {number} [options.startMinute] - Game minute of the day when the test starts, matters for the timetables.
      */
-    constructor({city, seed}) {
+    constructor({city, seed, startMinute}) {
         this.random = createRandom(seed);
         this.objects = city.objects;
 
@@ -132,36 +132,16 @@ export class Simulation {
         this.network = {max: weightedMax * NETWORK_HEALTH_SHARE, health: weightedMax * NETWORK_HEALTH_SHARE};
         this.weightedMax = weightedMax + this.network.max;
 
-        this.lines = [];
+        const lines = [];
         for (const line of city.lines) {
             const {route} = planLine(city.objects, line.type, line.stops);
             if (route == null) continue;
-            const total = route.lengths.reduce((a, b) => a + b, 0);
-            const stopDistances = [0];
-            for (let i = 1; i < route.lengths.length; i++) {
-                stopDistances.push(stopDistances[i - 1] + route.lengths[i - 1]);
-            }
-            const vehicles = city.vehicles.filter((v) => v.line_id === line.id).length;
-            this.lines.push({...line, route, total, stopDistances, vehicles, queues: line.stops.map(() => [])});
+            const vehicles = city.vehicles.filter((v) => v.line_id === line.id);
+            lines.push({...line, route, vehicles, queues: line.stops.map(() => [])});
         }
-
-        this.vehicles = [];
-        for (const line of this.lines) {
-            for (let k = 0; k < line.vehicles; k++) {
-                const distance = (k / line.vehicles) * line.total;
-                let nextStop = line.stopDistances.findIndex((d) => d >= distance);
-                if (nextStop === -1) nextStop = 0;
-                this.vehicles.push({
-                    line,
-                    distance,
-                    nextStop,
-                    dwell: 0,
-                    passengers: [],
-                    type: line.type,
-                    ...routePoint(line.route, distance),
-                });
-            }
-        }
+        this.fleet = new Fleet({lines, startMinute: startMinute ?? 0});
+        this.lines = this.fleet.lines;
+        this.vehicles = this.fleet.vehicles;
 
         this.routes = new TransportNetwork({field: city, objects: city.objects, lines: this.lines});
     }
@@ -344,24 +324,8 @@ export class Simulation {
     }
 
     moveVehicles() {
+        this.fleet.step(SIM_TICK, (vehicle, stop) => this.stopAt(vehicle, stop));
         for (const vehicle of this.vehicles) {
-            const line = vehicle.line;
-            if (vehicle.dwell > 0) {
-                vehicle.dwell -= SIM_TICK;
-                continue;
-            }
-            const speed = VEHICLES[line.type].speed;
-            const stopDistance = line.stopDistances[vehicle.nextStop];
-            const left = (stopDistance - vehicle.distance + line.total) % line.total;
-            if (speed * SIM_TICK >= left) {
-                vehicle.distance = stopDistance;
-                this.stopAt(vehicle, vehicle.nextStop);
-                vehicle.nextStop = (vehicle.nextStop + 1) % line.stops.length;
-                vehicle.dwell = STOP_SECONDS;
-            } else {
-                vehicle.distance = (vehicle.distance + speed * SIM_TICK) % line.total;
-            }
-            Object.assign(vehicle, routePoint(line.route, vehicle.distance));
             for (const passenger of vehicle.passengers) {
                 passenger.x = vehicle.x;
                 passenger.y = vehicle.y;
@@ -382,8 +346,7 @@ export class Simulation {
         vehicle.passengers = staying;
 
         const queue = line.queues[stop];
-        const capacity = VEHICLES[line.type].capacity;
-        while (queue.length > 0 && vehicle.passengers.length < capacity) {
+        while (queue.length > 0 && vehicle.passengers.length < vehicle.capacity) {
             const passenger = queue.shift();
             passenger.station.waiting--;
             passenger.station = null;
@@ -449,10 +412,11 @@ export class Simulation {
  * @param {Object} options.city
  * @param {number} options.seed
  * @param {PassengerGroup[]} options.inputs
+ * @param {number} [options.startMinute]
  * @returns {SimulationResult}
  */
-export function runSimulation({city, seed, inputs}) {
-    const simulation = new Simulation({city, seed});
+export function runSimulation({city, seed, inputs, startMinute}) {
+    const simulation = new Simulation({city, seed, startMinute});
     for (const input of inputs) simulation.addGroup(input);
     while (!simulation.done) simulation.step();
     return simulation.result;

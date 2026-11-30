@@ -2,7 +2,16 @@ import express from "express";
 import {VEHICLE_REFUND, VEHICLES} from "../shared/balancing.js";
 import {cityRates} from "../shared/economy.js";
 import {freeDepotSlots, planLine} from "../shared/lines.js";
+import {checkTimetable} from "../shared/timetable.js";
+import {clampCars, defaultColors, vehiclePrice} from "../shared/vehicles.js";
 import {cityContent} from "./city.js";
+import {findDesign} from "./designs.js";
+
+const COLOR = /^#[0-9a-f]{6}$/i;
+
+function checkColors(colors) {
+    return Array.isArray(colors) && colors.length === 3 && colors.every((c) => typeof c === "string" && COLOR.test(c));
+}
 
 /**
  * Routes for lines and their vehicles.
@@ -13,7 +22,12 @@ export function lineRoutes({db, prepareCity}) {
     const answer = (response, cityId, status = 200) => {
         const money = db.prepare("SELECT money FROM cities WHERE id = ?").pluck().get(cityId);
         const content = cityContent(db, cityId);
-        response.status(status).json({money, rates: cityRates(content.objects, content.vehicles), ...content});
+        response
+            .status(status)
+            .json({money, rates: cityRates(content.objects, content.vehicles, content.lines), ...content});
+    };
+    const pay = (cityId, amount) => {
+        db.prepare("UPDATE cities SET money = money - ? WHERE id = ?").run(amount, cityId);
     };
 
     router.post("/lines", (request, response) => {
@@ -42,6 +56,31 @@ export function lineRoutes({db, prepareCity}) {
         return line;
     };
 
+    router.patch("/lines/:id", (request, response) => {
+        const city = prepareCity(request, response);
+        if (city == null) return;
+        const line = findLine(request, response, city);
+        if (line == null) return;
+        const {timetable, price} = request.body ?? {};
+        if (timetable !== undefined) {
+            const error = checkTimetable(timetable);
+            if (error != null) {
+                response.status(400).json({error});
+                return;
+            }
+            db.prepare("UPDATE lines SET timetable = ? WHERE id = ?").run(JSON.stringify(timetable), line.id);
+        }
+        if (price !== undefined) {
+            const {min, max} = VEHICLES[line.type].ticketPrice;
+            if (typeof price !== "number" || !(price >= min && price <= max)) {
+                response.status(400).json({error: "invalid_price"});
+                return;
+            }
+            db.prepare("UPDATE lines SET price = ? WHERE id = ?").run(Math.round(price * 100) / 100, line.id);
+        }
+        answer(response, city.id);
+    });
+
     router.delete("/lines/:id", (request, response) => {
         const city = prepareCity(request, response);
         if (city == null) return;
@@ -49,7 +88,7 @@ export function lineRoutes({db, prepareCity}) {
         if (line == null) return;
         const refund = db.prepare("SELECT SUM(cost) FROM vehicles WHERE line_id = ?").pluck().get(line.id) ?? 0;
         db.prepare("DELETE FROM lines WHERE id = ?").run(line.id);
-        db.prepare("UPDATE cities SET money = money + ? WHERE id = ?").run(refund * VEHICLE_REFUND, city.id);
+        pay(city.id, -refund * VEHICLE_REFUND);
         answer(response, city.id);
     });
 
@@ -58,38 +97,94 @@ export function lineRoutes({db, prepareCity}) {
         if (city == null) return;
         const line = findLine(request, response, city);
         if (line == null) return;
+        const body = request.body ?? {};
+        const design = findDesign(db, body.design ?? `catalog:${VEHICLES[line.type].defaultDesign}`, request.user.id);
+        if (design == null || design.type !== line.type) {
+            response.status(400).json({error: "invalid_design"});
+            return;
+        }
+        if (body.colors !== undefined && !checkColors(body.colors)) {
+            response.status(400).json({error: "invalid_colors"});
+            return;
+        }
         const {objects, vehicles} = cityContent(db, city.id);
         if (freeDepotSlots(objects, vehicles, line.type) <= 0) {
             response.status(409).json({error: "no_depot_space"});
             return;
         }
-        const cost = VEHICLES[line.type].cost;
+        const cars = clampCars(design, body.cars);
+        const cost = vehiclePrice(design, cars);
         if (city.money < cost) {
             response.status(402).json({error: "not_enough_money"});
             return;
         }
-        db.prepare("INSERT INTO vehicles (city_id, line_id, type, cost) VALUES (?, ?, ?, ?)").run(
+        db.prepare(
+            "INSERT INTO vehicles (city_id, line_id, type, cost, design, colors, cars, show_logo) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        ).run(
             city.id,
             line.id,
             line.type,
             cost,
+            design.id,
+            JSON.stringify(body.colors ?? defaultColors(design)),
+            cars,
+            body.showLogo === false ? 0 : 1,
         );
-        db.prepare("UPDATE cities SET money = money - ? WHERE id = ?").run(cost, city.id);
+        pay(city.id, cost);
         answer(response, city.id, 201);
+    });
+
+    const findVehicle = (request, response, city) => {
+        const vehicle = db
+            .prepare("SELECT * FROM vehicles WHERE id = ? AND city_id = ?")
+            .get(Number(request.params.id), city.id);
+        if (vehicle == null) response.status(404).json({error: "not_found"});
+        return vehicle;
+    };
+
+    // colors, logo and the number of cars (more cars cost money, fewer are sold like vehicles)
+    router.patch("/vehicles/:id", (request, response) => {
+        const city = prepareCity(request, response);
+        if (city == null) return;
+        const vehicle = findVehicle(request, response, city);
+        if (vehicle == null) return;
+        const {colors, showLogo, cars} = request.body ?? {};
+        if (colors !== undefined && !checkColors(colors)) {
+            response.status(400).json({error: "invalid_colors"});
+            return;
+        }
+        if (cars !== undefined) {
+            const design = findDesign(db, vehicle.design);
+            const wanted = clampCars(design, cars);
+            const difference = vehiclePrice(design, wanted) - vehiclePrice(design, vehicle.cars);
+            if (difference > city.money) {
+                response.status(402).json({error: "not_enough_money"});
+                return;
+            }
+            const charged = difference > 0 ? difference : difference * VEHICLE_REFUND;
+            db.prepare("UPDATE vehicles SET cars = ?, cost = cost + ? WHERE id = ?").run(
+                wanted,
+                difference,
+                vehicle.id,
+            );
+            pay(city.id, charged);
+        }
+        if (colors !== undefined) {
+            db.prepare("UPDATE vehicles SET colors = ? WHERE id = ?").run(JSON.stringify(colors), vehicle.id);
+        }
+        if (showLogo !== undefined) {
+            db.prepare("UPDATE vehicles SET show_logo = ? WHERE id = ?").run(showLogo ? 1 : 0, vehicle.id);
+        }
+        answer(response, city.id);
     });
 
     router.delete("/vehicles/:id", (request, response) => {
         const city = prepareCity(request, response);
         if (city == null) return;
-        const vehicle = db
-            .prepare("SELECT * FROM vehicles WHERE id = ? AND city_id = ?")
-            .get(Number(request.params.id), city.id);
-        if (vehicle == null) {
-            response.status(404).json({error: "not_found"});
-            return;
-        }
+        const vehicle = findVehicle(request, response, city);
+        if (vehicle == null) return;
         db.prepare("DELETE FROM vehicles WHERE id = ?").run(vehicle.id);
-        db.prepare("UPDATE cities SET money = money + ? WHERE id = ?").run(vehicle.cost * VEHICLE_REFUND, city.id);
+        pay(city.id, -vehicle.cost * VEHICLE_REFUND);
         answer(response, city.id);
     });
 
