@@ -57,6 +57,9 @@ export function cityFacts({objects, vehicles, lines, policy: raw}, rates) {
         // the security that is there, as many people as needed or less
         security: Math.round(policy.security * (rates.staff?.securityShare ?? 1)),
         bans: banCount(policy),
+        stops: objects.filter((o) => BUILDINGS[o.type].station != null).length,
+        parks: objects.filter((o) => o.type === "park").length,
+        staff: rates.staff == null ? 0 : Object.values(rates.staff.have).reduce((a, b) => a + b, 0),
     };
 }
 
@@ -86,6 +89,9 @@ const GOALS = {
     riders: {},
     satisfaction: {},
     steam: {},
+    stops: {},
+    parks: {},
+    staff: {},
 };
 
 /**

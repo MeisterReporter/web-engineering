@@ -195,7 +195,10 @@
         "already_researched": "That is researched already or running.",
         "invalid_layout": "The vehicle can't be built like this.",
         "maker_no_lab": "The company has no lab right now that can build this vehicle.",
-        "incomplete": "The vehicle still misses something to drive."
+        "incomplete": "The vehicle still misses something to drive.",
+        "no_majority": "Not enough politicians are on your side for that.",
+        "law_active": "This law applies already.",
+        "promise_open": "A promise to this person is still open."
     },
     "lines": {
         "title": "Lines",
@@ -605,7 +608,10 @@
             "cleanBuses": "At least {target} of the buses without exhaust",
             "riders": "{target} passengers per day",
             "satisfaction": "Satisfaction at least {target}",
-            "steam": "A steam train on a line"
+            "steam": "A steam train on a line",
+            "stops": "At least {target} stops and stations",
+            "parks": "At least {target} parks",
+            "staff": "At least {target} people in the staff"
         },
         "progress": "Now: {value}",
         "reward": "Reward: {money} coins",
@@ -706,6 +712,14 @@
             "ban_debate": {
                 "title": "Argument about all the bans",
                 "text": "No smoking, no eating, no dogs: many think the company overdoes it."
+            },
+            "lobby_report": {
+                "title": "Does the transport company buy politics?",
+                "text": "Research shows money and gifts to council members. {law}"
+            },
+            "promise": {
+                "title": "Promise to {name}",
+                "text": "You promised something. Keep it in time, or the favor is gone and people talk."
             }
         },
         "countries": {
@@ -1245,5 +1259,49 @@
         },
         "hint": "Low wages lower the mood until there is a strike. People like some bans, too many annoy them. Without security there are thefts, too much feels like being watched. Every level needs security people.",
         "save": "Apply"
+    },
+    "politics": {
+        "title": "Politics",
+        "influence": "{influence} of 5 politicians are on your side. From {majority} on you can make laws.",
+        "people": "City council",
+        "hint": "Donations work well, but the public doesn't like them and the newspaper may find out. Promises cost nothing, but have to be kept. The favor fades over time.",
+        "favor": "Favor: {value} %",
+        "greedy": "Likes money a lot",
+        "modest": "Hard to buy",
+        "donation": "Donation ({cost})",
+        "gift": "Gift ({cost})",
+        "promise": "Promise",
+        "laws": "Laws",
+        "pass": "Push through ({cost})",
+        "active": "Applies {minutes} min more",
+        "party": {
+            "green": "Green List",
+            "business": "Business Party",
+            "people": "People's Union",
+            "citizens": "Citizens' League"
+        },
+        "law": {
+            "ev_bonus": {
+                "name": "Electric vehicle bonus",
+                "info": "Electric, battery and hydrogen vehicles cost 20 % less."
+            },
+            "fuel_tax_cut": {
+                "name": "Lower fuel tax",
+                "info": "Diesel and kerosene get 20 % cheaper."
+            },
+            "transit_fund": {
+                "name": "Transit fund",
+                "info": "The city adds 15 % to all income."
+            },
+            "wage_subsidy": {
+                "name": "Wage subsidy",
+                "info": "The city pays 10 % of the costs."
+            }
+        }
+    },
+    "quests": {
+        "title": "Tasks",
+        "hint": "Tasks from events and promises to politicians. Done they bring money or reputation, missed they cost.",
+        "none": "No open tasks right now."
     }
 }

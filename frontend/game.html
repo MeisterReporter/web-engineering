@@ -112,6 +112,24 @@
                 </button>
                 <button
                     class="icon-button panel-toggle"
+                    for="quest-panel"
+                    id="quest-button"
+                    data-i18n="quests.title"
+                    data-i18n-attr="title"
+                >
+                    <img src="/img/icons/quest.png" alt="" />
+                </button>
+                <button
+                    class="icon-button panel-toggle"
+                    for="politics-window"
+                    id="politics-button"
+                    data-i18n="politics.title"
+                    data-i18n-attr="title"
+                >
+                    <img src="/img/icons/politics.png" alt="" />
+                </button>
+                <button
+                    class="icon-button panel-toggle"
                     for="staff-window"
                     id="staff-button"
                     data-i18n="staff.title"
@@ -224,6 +242,19 @@
                 </button>
                 <button class="rounded bus demolish danger"><span></span></button>
             </div>
+        </div>
+
+        <div id="politics-window" class="side-panel window hidden" group="left">
+            <button class="icon-button close"><img src="/img/icons/close.png" alt="" /></button>
+            <h2 class="font-bold" data-i18n="politics.title"></h2>
+            <div class="politics-content flex flex-col gap-4"></div>
+        </div>
+
+        <div id="quest-panel" class="side-panel right hidden" group="right">
+            <button class="icon-button close"><img src="/img/icons/close.png" alt="" /></button>
+            <h2 class="font-bold" data-i18n="quests.title"></h2>
+            <p class="text-mute hint" data-i18n="quests.hint"></p>
+            <div class="quest-list flex flex-col gap-3"></div>
         </div>
 
         <div id="staff-window" class="side-panel window hidden" group="left">

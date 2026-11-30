@@ -1803,3 +1803,12 @@ canvas.blueprint {
     width: 100%;
     accent-color: var(--color-bus);
 }
+
+.quest-entry {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.6rem;
+    font-size: 12px;
+    background: var(--color-panel);
+}

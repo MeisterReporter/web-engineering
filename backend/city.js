@@ -11,6 +11,7 @@ import {vehicleWithDesign} from "./designs.js";
 import {checkQuests, currentEffects, eventRoutes, eventsSince, recentEvents, rollEvents} from "./events.js";
 import {labRoutes} from "./lab.js";
 import {cityStaff, ensureStaff, staffRoutes} from "./staff.js";
+import {politicsRoutes} from "./politics.js";
 import {cityOrders, deliverOrders} from "./orders.js";
 
 function parseLocation(body) {
@@ -159,6 +160,7 @@ export function cityRoutes({db, tiles}) {
     router.use(eventRoutes({db, prepareCity}));
     router.use(labRoutes({db, prepareCity}));
     router.use(staffRoutes({db, prepareCity}));
+    router.use(politicsRoutes({db, prepareCity}));
 
     router.get("/", (request, response) => {
         const city = loadCity(db, request.user.id);

@@ -5,6 +5,7 @@ import {cityRates} from "../shared/economy.js";
 import {gameYear, newTechnology, yearStart} from "../shared/era.js";
 import {activeEffects, cityFacts, createEvent, eventSlot, questState, rollEvent} from "../shared/events.js";
 import {cityAnswer} from "./city.js";
+import {settlePromise} from "./politics.js";
 
 /** Number of past events the client gets. */
 const RECENT_EVENTS = 30;
@@ -41,7 +42,10 @@ function addMoney(db, cityId, amount) {
     if (amount !== 0) db.prepare("UPDATE cities SET money = MAX(money + ?, 0) WHERE id = ?").run(amount, cityId);
 }
 
-function facts(db, city, content, now) {
+/**
+ * What events and quests look at in the city right now, see cityFacts.
+ */
+export function currentFacts(db, city, content, now) {
     const year = gameYear(city.created_at, now);
     const effects = currentEffects(db, city.id, now);
     const rates = cityRates(content.objects, content.vehicles, content.lines, {
@@ -72,7 +76,7 @@ export function rollEvents(db, city, content, now) {
 
     const slot = eventSlot(city.created_at, now);
     if (slot <= city.event_slot) return;
-    const known = facts(db, city, content, now);
+    const known = currentFacts(db, city, content, now);
     for (let s = Math.max(city.event_slot + 1, slot - EVENT_CATCH_UP + 1); s <= slot; s++) {
         const rolled = rollEvent(city.seed, s, known, year);
         if (rolled == null) continue;
@@ -101,7 +105,7 @@ export function checkQuests(db, city, content, now) {
         .map(parseEvent)
         .filter((event) => event.quest.state === "open");
     if (open.length === 0) return;
-    const known = facts(db, city, content, now);
+    const known = currentFacts(db, city, content, now);
     for (const event of open) {
         const state = questState(event.quest, known, now);
         if (state === "open") continue;
@@ -113,6 +117,7 @@ export function checkQuests(db, city, content, now) {
             event.id,
         );
         addMoney(db, city.id, state === "done" ? quest.reward : -quest.penalty);
+        if (event.kind === "promise") settlePromise(db, city, event, state, now);
     }
 }
 

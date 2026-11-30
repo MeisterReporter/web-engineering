@@ -195,7 +195,10 @@
         "already_researched": "Das ist schon erforscht oder läuft gerade.",
         "invalid_layout": "So lässt sich das Fahrzeug nicht bauen.",
         "maker_no_lab": "Die Firma hat gerade kein Labor, das dieses Fahrzeug bauen kann.",
-        "incomplete": "Dem Fahrzeug fehlt noch etwas, damit es fährt."
+        "incomplete": "Dem Fahrzeug fehlt noch etwas, damit es fährt.",
+        "no_majority": "Dafür stehen nicht genug Politiker auf deiner Seite.",
+        "law_active": "Dieses Gesetz gilt schon.",
+        "promise_open": "Ein Versprechen an diese Person ist noch offen."
     },
     "lines": {
         "title": "Linien",
@@ -605,7 +608,10 @@
             "cleanBuses": "Mindestens {target} der Busse ohne Abgase",
             "riders": "{target} Fahrgäste pro Tag",
             "satisfaction": "Zufriedenheit mindestens {target}",
-            "steam": "Eine Dampflok auf einer Linie"
+            "steam": "Eine Dampflok auf einer Linie",
+            "stops": "Mindestens {target} Haltestellen und Bahnhöfe",
+            "parks": "Mindestens {target} Parks",
+            "staff": "Mindestens {target} Leute im Personal"
         },
         "progress": "Stand: {value}",
         "reward": "Belohnung: {money} Taler",
@@ -706,6 +712,14 @@
             "ban_debate": {
                 "title": "Streit um die vielen Verbote",
                 "text": "Nicht rauchen, nicht essen, keine Hunde: Viele finden, die Firma übertreibt es."
+            },
+            "lobby_report": {
+                "title": "Kauft sich die Verkehrsfirma die Politik?",
+                "text": "Recherchen zeigen Geld und Geschenke an Stadträte. {law}"
+            },
+            "promise": {
+                "title": "Versprechen an {name}",
+                "text": "Du hast etwas versprochen. Halte es rechtzeitig, sonst ist die Gunst weg und die Leute reden."
             }
         },
         "countries": {
@@ -1245,5 +1259,49 @@
         },
         "hint": "Wenig Lohn senkt die Stimmung bis zum Streik. Manche Verbote gefallen den Leuten, zu viele nerven. Ohne Sicherheit gibt es Diebstähle, zu viel wirkt wie Überwachung. Für jede Stufe braucht es Sicherheitsleute.",
         "save": "Übernehmen"
+    },
+    "politics": {
+        "title": "Politik",
+        "influence": "{influence} von 5 Politikern stehen auf deiner Seite. Ab {majority} kannst du Gesetze durchsetzen.",
+        "people": "Stadtrat",
+        "hint": "Spenden wirken stark, aber die Öffentlichkeit mag das nicht und die Zeitung kann davon erfahren. Versprechen kosten nichts, müssen aber gehalten werden. Die Gunst lässt mit der Zeit nach.",
+        "favor": "Gunst: {value} %",
+        "greedy": "Mag Geld sehr",
+        "modest": "Ist schwer zu kaufen",
+        "donation": "Spende ({cost})",
+        "gift": "Geschenk ({cost})",
+        "promise": "Versprechen",
+        "laws": "Gesetze",
+        "pass": "Durchsetzen ({cost})",
+        "active": "Gilt noch {minutes} min",
+        "party": {
+            "green": "Grüne Liste",
+            "business": "Wirtschaftspartei",
+            "people": "Volksunion",
+            "citizens": "Bürgerbund"
+        },
+        "law": {
+            "ev_bonus": {
+                "name": "E-Fahrzeug-Bonus",
+                "info": "Elektro-, Akku- und Wasserstofffahrzeuge kosten 20 % weniger."
+            },
+            "fuel_tax_cut": {
+                "name": "Spritsteuer senken",
+                "info": "Diesel und Kerosin werden 20 % billiger."
+            },
+            "transit_fund": {
+                "name": "Nahverkehrsfonds",
+                "info": "Die Stadt legt 15 % auf alle Einnahmen drauf."
+            },
+            "wage_subsidy": {
+                "name": "Lohnzuschuss",
+                "info": "Die Stadt übernimmt 10 % der Kosten."
+            }
+        }
+    },
+    "quests": {
+        "title": "Aufgaben",
+        "hint": "Aufgaben aus Ereignissen und Versprechen an Politiker. Erfüllt bringen sie Geld oder Ansehen, verpasst kosten sie.",
+        "none": "Gerade keine offenen Aufgaben."
     }
 }

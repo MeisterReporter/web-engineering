@@ -1623,6 +1623,20 @@ export const EVENTS = {
             ignore: {effects: [{key: "opinion", value: -0.03}]},
         },
     },
+    // the newspaper finds out about the lobbying of the company, and promises to politicians: they only come
+    // from what the player does, not by chance
+    lobby_report: {
+        weight: 0,
+        minutes: 30,
+        newspaper: true,
+        effects: [{key: "opinion", value: -0.06}],
+        responses: {
+            counterStory: {cost: 3000, endsEvent: true, effects: [{key: "opinion", value: 0.03}]},
+            statement: {effects: [{key: "opinion", value: 0.02}]},
+            ignore: {effects: [{key: "opinion", value: -0.03}]},
+        },
+    },
+    promise: {weight: 0, minutes: 0},
     ban_debate: {
         weight: 1,
         minutes: 30,
@@ -1934,4 +1948,39 @@ export const HOTEL = {
     weights: {friendliness: 0.35, cleanliness: 0.35, value: 0.3},
     minPrice: 5,
     maxPrice: 5000,
+};
+
+// Politics: politicians of the city like the company more with donations, gifts and promises. With the
+// majority of them the company can make laws in its favour, the public doesn't like that.
+export const POLITICIANS = 5;
+export const PARTIES = ["green", "business", "people", "citizens"];
+export const POLITICS = {
+    // favor 0..1, it fades by this share per minute
+    fade: 0.004,
+    friend: 0.5,
+    donation: {cost: 2000, favor: 0.4, opinion: -0.02, scandal: 0.35},
+    gift: {cost: 800, favor: 0.15, opinion: 0, scandal: 0.1},
+    promise: {favor: 0.35, broken: -0.5, minutes: 30},
+};
+// what a promise can be: the fact of the city that has to get there, see shared/events.js
+export const PROMISES = [
+    {goal: "stops", growth: 1.25, plus: 2},
+    {goal: "parks", plus: 1},
+    {goal: "riders", growth: 1.2},
+    {goal: "staff", plus: 2},
+    {goal: "satisfaction", target: 0.55},
+];
+// laws: they need the majority, cost money and last LAW_MINUTES
+export const LAW_MINUTES = 120;
+export const LAWS = {
+    ev_bonus: {cost: 4000, effects: [{key: "vehiclePrice", value: 0.8, drives: ["electric", "battery", "hydrogen"]}]},
+    fuel_tax_cut: {
+        cost: 4000,
+        effects: [
+            {key: "energy", value: 0.8, energy: "diesel"},
+            {key: "energy", value: 0.8, energy: "kerosene"},
+        ],
+    },
+    transit_fund: {cost: 6000, effects: [{key: "income", value: 1.15}]},
+    wage_subsidy: {cost: 5000, effects: [{key: "upkeep", value: 0.9}]},
 };

@@ -47,6 +47,8 @@ const SPEAKERS = {
     security_protest: "rita",
     ban_debate: "rita",
 };
+// finished tasks that are still shown
+const ENDED_QUESTS = 5;
 // effects that change by points instead of a factor
 const POINTS = ["satisfaction", "opinion", "morale"];
 // a higher value of these is bad for the player
@@ -87,7 +89,11 @@ function eventTexts(event) {
         const values = {drive: t(`drives.${params.type}.${params.drive}`), type: t(`vehicles.${params.type}`)};
         return {title: t("events.kinds.tech.title", values), text: t("events.kinds.tech.text", values)};
     }
-    const values = {country: params.country != null ? t(`events.countries.${params.country}`) : ""};
+    const values = {
+        country: params.country != null ? t(`events.countries.${params.country}`) : "",
+        name: params.name ?? "",
+        law: params.law != null ? t(`politics.law.${params.law}.name`) : "",
+    };
     return {title: t(`events.kinds.${event.kind}.title`, values), text: t(`events.kinds.${event.kind}.text`, values)};
 }
 
@@ -142,8 +148,10 @@ export class EventsView {
      * @param {(method: string, url: string, body?: Object) => Promise} elements.onAction - For the answers to
      *        the newspaper.
      */
-    constructor({popup, panel, badge, onAction}) {
+    constructor({popup, panel, badge, onAction, quests}) {
         this.onAction = onAction;
+        this.quests = quests;
+        quests.addEventListener("panel-open", () => this.renderQuests());
         this.popup = popup;
         this.panel = panel;
         this.badge = badge;
@@ -167,6 +175,7 @@ export class EventsView {
         this.badge.textContent = count;
         this.badge.classList.toggle("hidden", count === 0);
         if (!this.panel.classList.contains("hidden")) this.renderPanel();
+        if (!this.quests.classList.contains("hidden")) this.renderQuests();
         if (!paused && this.shown == null) this.showNext();
     }
 
@@ -192,6 +201,24 @@ export class EventsView {
         quest.replaceChildren(...this.questItems(event, Date.now()));
         this.showPaper(event);
         this.popup.classList.remove("hidden");
+    }
+
+    /**
+     * All tasks: the open ones of events and promises first, then the last ones that ended.
+     */
+    renderQuests() {
+        const list = this.quests.querySelector(".quest-list");
+        const now = Date.now();
+        const withQuest = (this.city?.events ?? []).filter((e) => e.quest != null);
+        const open = withQuest.filter((e) => e.quest.state === "open");
+        const ended = withQuest.filter((e) => e.quest.state !== "open").slice(0, ENDED_QUESTS);
+        list.replaceChildren();
+        if (open.length === 0) list.appendChild(el("p", ["text-mute"], t("quests.none")));
+        for (const event of [...open, ...ended]) {
+            const box = el("div", ["quest-entry"]);
+            box.append(el("b", [], eventTexts(event).title), ...this.questItems(event, now));
+            list.appendChild(box);
+        }
     }
 
     /**

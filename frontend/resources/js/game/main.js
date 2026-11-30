@@ -26,6 +26,7 @@ import {SettingsPanel} from "./settingspanel.js";
 import {FleetWindow} from "./fleetwindow.js";
 import {Workshop} from "./workshop.js";
 import {StaffView} from "./staffview.js";
+import {PoliticsView} from "./politicsview.js";
 import {VehiclePreview} from "./vehiclepreview.js";
 import {drawLogo} from "./vehiclemodel.js";
 import {SidePanel} from "../components/panels.js";
@@ -172,6 +173,11 @@ class Game {
             popup: document.getElementById("event-popup"),
             panel: document.getElementById("events-panel"),
             badge: document.querySelector("#events-button .badge"),
+            onAction: (method, url, body) => this.action(method, url, null, body),
+            quests: document.getElementById("quest-panel"),
+        });
+        this.politicsView = new PoliticsView(document.getElementById("politics-window"), {
+            getCity: () => this.city,
             onAction: (method, url, body) => this.action(method, url, null, body),
         });
         this.settingsPanel = new SettingsPanel(document.getElementById("settings-panel"), {
