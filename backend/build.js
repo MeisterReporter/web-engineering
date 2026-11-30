@@ -1,8 +1,17 @@
 import express from "express";
 import {BUILDINGS, DEMOLISH_REFUND, UNDO_SECONDS} from "../shared/balancing.js";
-import {buildCost, cityStats, unlockConditions, unmetConditions, upgradeCost} from "../shared/buildings.js";
+import {
+    buildCost,
+    cityStats,
+    isMovable,
+    moveFee,
+    unlockConditions,
+    unmetConditions,
+    upgradeCost,
+} from "../shared/buildings.js";
 import {gameYear} from "../shared/era.js";
 import {checkPlacement, Occupancy} from "../shared/grid.js";
+import {planLine} from "../shared/lines.js";
 import {cityAnswer} from "./city.js";
 
 /**
@@ -95,6 +104,49 @@ export function buildRoutes({db, prepareCity}) {
         answer(response, city);
     });
 
+    // moves a building for a fee, the lines that stop there have to find their way from the new place
+    router.post("/objects/:id/move", (request, response) => {
+        const city = prepareCity(request, response);
+        if (city == null) return;
+        const object = findObject(request, response, city);
+        if (object == null) return;
+        const x = Number(request.body?.x);
+        const y = Number(request.body?.y);
+        const rot = Number(request.body?.rot ?? object.rot);
+        if (![x, y, rot].every(Number.isInteger) || rot < 0 || rot > 3) {
+            response.status(400).json({error: "invalid_request"});
+            return;
+        }
+        if (!isMovable(object.type)) {
+            response.status(409).json({error: "not_movable"});
+            return;
+        }
+        const others = objectsOf(city.id).filter((o) => o.id !== object.id);
+        const placement = checkPlacement({field: city, occupancy: new Occupancy(others), type: object.type, x, y, rot});
+        if (placement.error != null) {
+            response.status(409).json({error: placement.error});
+            return;
+        }
+        const moved = [...others, {...object, x, y, rot}];
+        const lines = db.prepare("SELECT type, stops FROM lines WHERE city_id = ?").all(city.id);
+        for (const line of lines) {
+            const stops = JSON.parse(line.stops);
+            if (stops.includes(object.id) && planLine(moved, line.type, stops).error != null) {
+                response.status(409).json({error: "line_broken"});
+                return;
+            }
+        }
+        const fee = moveFee(object);
+        if (city.money < fee) {
+            response.status(402).json({error: "not_enough_money"});
+            return;
+        }
+        db.prepare("UPDATE objects SET x = ?, y = ?, rot = ? WHERE id = ?").run(x, y, rot, object.id);
+        const from = {x: object.x, y: object.y, rot: object.rot};
+        setMoney(city, city.money - fee, {kind: "move", id: object.id, from, amount: fee});
+        answer(response, city);
+    });
+
     router.post("/objects/:id/upgrade", (request, response) => {
         const city = prepareCity(request, response);
         if (city == null) return;
@@ -139,6 +191,10 @@ export function buildRoutes({db, prepareCity}) {
                     action.amount,
                     action.id,
                 );
+                setMoney(city, city.money + action.amount, null);
+            } else if (action.kind === "move") {
+                const {x, y, rot} = action.from;
+                db.prepare("UPDATE objects SET x = ?, y = ?, rot = ? WHERE id = ?").run(x, y, rot, action.id);
                 setMoney(city, city.money + action.amount, null);
             } else if (action.kind === "demolish") {
                 const o = action.object;

@@ -1407,3 +1407,26 @@ canvas.blueprint {
     padding-left: 1rem;
     padding-right: 1rem;
 }
+
+/* fills while a building is held to pick it up */
+.press-meter {
+    position: fixed;
+    z-index: 40;
+    width: 40px;
+    height: 8px;
+    transform: translate(-50%, 16px);
+    background: var(--color-black);
+    box-shadow: 0 0 0 2px var(--color-line-hi);
+    pointer-events: none;
+}
+
+.press-meter .fill {
+    width: 0;
+    height: 100%;
+    background: var(--color-bus);
+}
+
+.press-meter.running .fill {
+    width: 100%;
+    transition: width 0.6s steps(10);
+}

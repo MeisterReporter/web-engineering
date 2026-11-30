@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {BUILDINGS} from "@shared/balancing.js";
 import {objectSize, Occupancy} from "@shared/grid.js";
+import {needsAccess} from "@shared/access.js";
 import {isGridPart} from "@shared/powergrid.js";
 import {curveGeometry, isCurve} from "@shared/tracks.js";
 import {themeColor} from "./theme.js";
@@ -57,7 +58,16 @@ function variantOf(object) {
     return 1 + (Math.abs((object.x * 73856093) ^ (object.y * 19349663)) % variants);
 }
 
-export const MODEL_NAMES = ["road_node", "road_arm", "rail_node", "rail_arm", "bridge"];
+export const MODEL_NAMES = [
+    "road_node",
+    "road_arm",
+    "rail_node",
+    "rail_arm",
+    "footpath_node",
+    "footpath_arm",
+    "footpath_curve_1",
+    "bridge",
+];
 for (const [type, building] of Object.entries(BUILDINGS)) {
     if (building.track != null) continue;
     for (let level = 1; level <= building.maxLevel; level++) {
@@ -260,7 +270,10 @@ export class CityView {
         if (track != null) {
             const arms = NEIGHBOURS.map((n) => {
                 const other = this.occupancy.get(object.x + n.x, object.y + n.y);
-                if (other == null || trackOf(other.type) !== track) return false;
+                if (other == null) return false;
+                // footpaths lead up to the road and to the doors of the buildings
+                if (track === "footpath" && (other.type === "road" || needsAccess(other.type))) return true;
+                if (trackOf(other.type) !== track) return false;
                 // a curve only connects at its ends
                 return !isCurve(other) || curveGeometry(other).ends.some((e) => e.x === object.x && e.y === object.y);
             });

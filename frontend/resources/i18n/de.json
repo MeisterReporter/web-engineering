@@ -68,7 +68,8 @@
         "power_line": "Frei\u00adleitung",
         "power_cable": "Erd\u00adkabel",
         "substation": "Umspann\u00adwerk",
-        "traction_substation": "Bahnstrom\u00adwerk"
+        "traction_substation": "Bahnstrom\u00adwerk",
+        "footpath": "Fußweg"
     },
     "tools": {
         "inspect": "Info",
@@ -77,7 +78,10 @@
         "rotateHint": "R: drehen, Esc: abbrechen",
         "rotate": "Drehen",
         "rotateKey": "R",
-        "drawHint": "Maustaste gedrückt halten und ziehen, um eine Strecke zu bauen. Rechte Maustaste verschiebt die Karte."
+        "drawHint": "Maustaste gedrückt halten und ziehen, um eine Strecke zu bauen. Rechte Maustaste verschiebt die Karte.",
+        "move": "Verschieben",
+        "movePick": "Klick auf ein Gebäude, um es zu verschieben. Lange auf ein Gebäude drücken geht auch ohne dieses Werkzeug.",
+        "moveHint": "Klick auf den neuen Platz, R dreht, Esc bricht ab. Kostet {fee}."
     },
     "object": {
         "level": "Level {level} / {max}",
@@ -109,7 +113,8 @@
         "afterUpgrade": "Nach Upgrade",
         "vehicleCount": "{count} Fz.",
         "unconnected": "Nicht am Netz: Leg eine Leitung oder ein Kabel zu einem Umspannwerk, sonst geht der Strom nirgends hin.",
-        "noPlant": "Kein Kraftwerk in diesem Netz, das Umspannwerk hat keinen Strom."
+        "noPlant": "Kein Kraftwerk in diesem Netz, das Umspannwerk hat keinen Strom.",
+        "noAccess": "Kein Weg hierher: Bau eine Straße oder einen Fußweg zu einer Straße daneben, sonst bringt das Gebäude nichts."
     },
     "conditions": {
         "level": "Spieler-Level {min}",
@@ -178,7 +183,9 @@
         "no_fuel": "Kein Treibstoff mehr frei. Baue ein Tanklager (bzw. Kohlebunker oder Wasserstoffspeicher).",
         "no_depot_power": "Elektrofahrzeuge laden im Depot (Flugzeuge am Flughafen), das hat keinen Strom. Bau ein Umspannwerk in der Nähe und schließ es ans Netz an.",
         "no_rail_power": "E-Züge brauchen Bahnstrom auf der ganzen Strecke. Bau Bahnstromwerke entlang der Schienen und schließ sie ans Netz an.",
-        "no_charging": "Akkuzüge brauchen an mindestens einem Halt Bahnstrom zum Laden."
+        "no_charging": "Akkuzüge brauchen an mindestens einem Halt Bahnstrom zum Laden.",
+        "not_movable": "Straßen, Schienen und Leitungen lassen sich nicht verschieben, nur neu bauen.",
+        "line_broken": "Dort findet eine Linie, die hier hält, keinen Weg mehr."
     },
     "lines": {
         "title": "Linien",
@@ -709,7 +716,8 @@
         "power_line": "Billige Leitung auf Masten, verbindet Kraftwerke, Speicher und Umspannwerke. Mit gedrückter Maustaste ziehen. Direkt daneben wohnt niemand gern.",
         "power_cable": "Teurer als eine Freileitung, liegt aber in der Erde und darf unter Straßen und Schienen verlegt werden. Mit gedrückter Maustaste ziehen.",
         "substation": "Bringt den Strom aus dem Netz in die Häuser im Umkreis. Ohne Umspannwerk bekommen Gebäude nur Strom, wenn sie nah am Kohlekraftwerk stehen. E-Busse laden im Depot, es muss also auch versorgt sein.",
-        "traction_substation": "Gibt Bahnstrom auf die Schienen im Umkreis. E-Züge brauchen ihn auf der ganzen Strecke, Akkuzüge nur an einem Halt zum Laden."
+        "traction_substation": "Gibt Bahnstrom auf die Schienen im Umkreis. E-Züge brauchen ihn auf der ganzen Strecke, Akkuzüge nur an einem Halt zum Laden.",
+        "footpath": "Ein Weg nur für Fußgänger. Häuser, Läden, Attraktionen und Stationen brauchen eine Straße oder einen Fußweg, der zu einer Straße führt. Mit gedrückter Maustaste ziehen."
     },
     "station": {
         "departures": "Abfahrten",

@@ -1,5 +1,6 @@
 import {BUILDINGS, DEMOLISH_REFUND, VEHICLE_REFUND, VEHICLES} from "@shared/balancing.js";
 import {buildingStats, incomeFactors, unlockConditions, unmetConditions, upgradeCost} from "@shared/buildings.js";
+import {accessibleBuildings, needsAccess} from "@shared/access.js";
 import {isGridPart, PowerGrid} from "@shared/powergrid.js";
 import {isUnderground, objectSize} from "@shared/grid.js";
 import {gameMinute, intervalAt} from "@shared/timetable.js";
@@ -108,6 +109,9 @@ export class ObjectPanel {
         this.grid = new PowerGrid(city.objects);
         const warnings = [];
         if (!this.grid.supplied(object)) warnings.push(t("object.unsupplied"));
+        if (needsAccess(object.type) && !accessibleBuildings(city.objects).has(object)) {
+            warnings.push(t("object.noAccess"));
+        }
         if (building.powerUse > 0 && city.rates.energy?.ratio.power < 1) warnings.push(t("object.noPower"));
         if ((building.production || building.storage) && !this.grid.connected(object)) {
             warnings.push(t("object.unconnected"));

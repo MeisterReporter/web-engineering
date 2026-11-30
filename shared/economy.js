@@ -18,6 +18,7 @@ import {
     TOURIST_CATEGORY,
     VEHICLES,
 } from "./balancing.js";
+import {accessibleBuildings, needsAccess} from "./access.js";
 import {buildingStats, incomeFactors, stopAuras} from "./buildings.js";
 import {effectBonus, effectFactor} from "./effects.js";
 import {energyBalance} from "./energy.js";
@@ -40,13 +41,15 @@ const average = (values) => (values.length === 0 ? 0 : sum(values) / values.leng
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
 /**
- * Capacity of the buildings near the stops: residents and tourists (destinations).
+ * Capacity of the buildings near the stops: residents and tourists (destinations). Buildings nobody can
+ * walk to bring no riders.
  */
-function catchment(objects, line, stops) {
+function catchment(objects, line, stops, access) {
     const result = {residents: 0, tourists: 0};
     for (const object of objects) {
         const category = BUILDINGS[object.type].category;
         if (!RIDER_CATEGORIES.includes(category)) continue;
+        if (needsAccess(object.type) && !access.has(object)) continue;
         let value = buildingStats(object.type, object.level).capacity;
         if (line.type === "plane") {
             value *= PLANE_CITY_SHARE;
@@ -94,7 +97,7 @@ function cityPollution(objects, lines, services) {
     return Math.min(exhaust / POLLUTION_SCALE, 1);
 }
 
-function rateLine(line, service, objects, {year, effects, pollution = 0, supply = {}} = {}) {
+function rateLine(line, service, objects, {year, effects, pollution = 0, supply = {}, access = null} = {}) {
     const empty = {income: 0, upkeep: 0, riders: 0, tourists: 0, satisfaction: null};
     if (service == null) return empty;
     const {stats, route, length, departures} = service;
@@ -126,8 +129,10 @@ function rateLine(line, service, objects, {year, effects, pollution = 0, supply 
         auras.satisfaction +
         average(targets.map((target) => effectBonus(effects, "satisfaction", target)));
 
-    const stops = stopObjects.map(stationCenter);
-    const people = catchment(objects, line, stops);
+    const reachable = access ?? accessibleBuildings(objects);
+    // people can't get to a stop without a way to it
+    const stops = stopObjects.filter((stop) => reachable.has(stop)).map(stationCenter);
+    const people = catchment(objects, line, stops, reachable);
     const priceFactor = (fairPrice / price) ** PRICE_ELASTICITY;
     const demand = fast * auras.demand * average(targets.map((target) => effectFactor(effects, "demand", target)));
     const touristFactor = average(
@@ -214,6 +219,7 @@ export function cityRates(objects, vehicles = [], lines = [], context = {}) {
         ),
     );
     const energy = energyBalance(objects, running, grid);
+    const access = accessibleBuildings(objects);
     const pollution = cityPollution(objects, lines, services);
     const neighbours = incomeFactors(objects);
     const eventFactor = effectFactor(context.effects, "income");
@@ -222,7 +228,8 @@ export function cityRates(objects, vehicles = [], lines = [], context = {}) {
     for (const object of objects) {
         const stats = buildingStats(object.type, object.level);
         upkeep += stats.upkeep;
-        if (stats.income > 0 && grid.supplied(object)) {
+        const reachable = !needsAccess(object.type) || access.has(object);
+        if (stats.income > 0 && grid.supplied(object) && reachable) {
             const air = 1 - POLLUTION_INCOME_MALUS * pollution * (BUILDINGS[object.type].sensitive ?? 1);
             const power = stats.powerUse > 0 ? energy.ratio.power : 1;
             income += stats.income * neighbours.get(object) * Math.max(air, 0) * power * eventFactor;
@@ -237,7 +244,7 @@ export function cityRates(objects, vehicles = [], lines = [], context = {}) {
     let riders = 0;
     let satisfied = 0;
     lines.forEach((line, index) => {
-        const rate = rateLine(line, services[index], objects, {...context, pollution, supply: energy.ratio});
+        const rate = rateLine(line, services[index], objects, {...context, pollution, supply: energy.ratio, access});
         rate.standing = vehicles.filter((v) => v.line_id === line.id && standing.has(v)).length;
         rates[line.id] = rate;
         income += rate.income;

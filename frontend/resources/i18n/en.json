@@ -68,7 +68,8 @@
         "power_line": "Power line",
         "power_cable": "Under\u00adground cable",
         "substation": "Sub\u00adstation",
-        "traction_substation": "Traction sub\u00adstation"
+        "traction_substation": "Traction sub\u00adstation",
+        "footpath": "Footpath"
     },
     "tools": {
         "inspect": "Info",
@@ -77,7 +78,10 @@
         "rotateHint": "R: rotate, Esc: cancel",
         "rotate": "Rotate",
         "rotateKey": "R",
-        "drawHint": "Hold the mouse button and drag to build a stretch. The right mouse button moves the map."
+        "drawHint": "Hold the mouse button and drag to build a stretch. The right mouse button moves the map.",
+        "move": "Move",
+        "movePick": "Click a building to move it. Holding the mouse on a building works without this tool too.",
+        "moveHint": "Click the new place, R turns, Esc cancels. Costs {fee}."
     },
     "object": {
         "level": "Level {level} / {max}",
@@ -109,7 +113,8 @@
         "afterUpgrade": "After upgrade",
         "vehicleCount": "{count} veh.",
         "unconnected": "Not on the grid: lay a line or a cable to a substation, otherwise the power goes nowhere.",
-        "noPlant": "No power plant in this grid, the substation has no power."
+        "noPlant": "No power plant in this grid, the substation has no power.",
+        "noAccess": "No way here: build a road or a footpath to a road next to it, otherwise the building brings nothing."
     },
     "conditions": {
         "level": "Player level {min}",
@@ -178,7 +183,9 @@
         "no_fuel": "No fuel left. Build a fuel depot (or a coal yard or hydrogen storage).",
         "no_depot_power": "Electric vehicles charge in the depot (planes at the airport), and it has no power. Build a substation nearby and connect it to the grid.",
         "no_rail_power": "Electric trains need power on the whole route. Build traction substations along the rails and connect them to the grid.",
-        "no_charging": "Battery trains need power at one stop at least to charge."
+        "no_charging": "Battery trains need power at one stop at least to charge.",
+        "not_movable": "Roads, rails and power lines can't be moved, only built again.",
+        "line_broken": "A line that stops here wouldn't find its way from there."
     },
     "lines": {
         "title": "Lines",
@@ -709,7 +716,8 @@
         "power_line": "Cheap line on masts, connects power plants, storage and substations. Drag with the mouse button held. Nobody likes to live right next to it.",
         "power_cable": "Costs more than a power line, but lies in the ground and may run under roads and rails. Drag with the mouse button held.",
         "substation": "Brings the power of the grid to the buildings around it. Without a substation only buildings close to the coal power plant get power. Electric buses charge in the depot, so it needs power too.",
-        "traction_substation": "Puts power on the rails around it. Electric trains need it on the whole route, battery trains only at one stop to charge."
+        "traction_substation": "Puts power on the rails around it. Electric trains need it on the whole route, battery trains only at one stop to charge.",
+        "footpath": "A path only for people on foot. Houses, shops, places to go and stations need a road or a footpath that leads to a road. Drag with the mouse button held."
     },
     "station": {
         "departures": "Departures",

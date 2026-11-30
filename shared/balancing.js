@@ -510,6 +510,18 @@ export const BUILDINGS = {
         emissions: 500,
         aura: [{radius: 3, key: "income", value: 0.9, targets: "homes"}],
     },
+    footpath: {
+        category: "transport",
+        size: [1, 1],
+        cost: 15,
+        upkeep: 0.02,
+        capacity: 0,
+        fun: 0,
+        health: 10,
+        maxLevel: 1,
+        // only for people on foot, it leads them from the roads to the buildings
+        track: "footpath",
+    },
     power_line: {
         category: "infrastructure",
         size: [1, 1],
@@ -588,6 +600,9 @@ export const BUILDINGS = {
 };
 
 // Levels
+
+/** Moving a building costs this share of what was paid for it (building and upgrades). */
+export const MOVE_FEE = 0.05;
 
 /** Upgrade price = cost * factor * current level */
 export const UPGRADE_COST_FACTOR = 0.8;

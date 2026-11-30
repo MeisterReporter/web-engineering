@@ -216,11 +216,20 @@ export class LineView {
                 // waiting vehicles stand in the depot
                 unit.visible = vehicle.running;
                 if (!vehicle.running) continue;
-                const point = routePoint(vehicle.line.route, vehicle.distance - offset - unit.userData.length / 2);
+                const length = unit.userData.length;
+                const middle = vehicle.distance - offset - length / 2;
+                const point = routePoint(vehicle.line.route, middle);
                 unit.position.set(point.x, this.heightAt(vehicle.type, point.x, point.y), point.y);
-                // the models look along -z (north)
-                unit.rotation.y = -point.angle - Math.PI / 2;
-                offset += unit.userData.length;
+                // the models look along -z (north), on a slope the front goes up or down with the ground
+                let pitch = 0;
+                if (vehicle.type !== "plane") {
+                    const front = routePoint(vehicle.line.route, middle + length / 2);
+                    const back = routePoint(vehicle.line.route, middle - length / 2);
+                    const rise = this.terrain.heightAt(front.x, front.y) - this.terrain.heightAt(back.x, back.y);
+                    pitch = Math.atan2(rise, length);
+                }
+                unit.rotation.set(pitch, -point.angle - Math.PI / 2, 0, "YXZ");
+                offset += length;
             }
         }
     }

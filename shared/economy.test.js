@@ -10,12 +10,16 @@ describe("economy", () => {
     const house = {type: "residential", x: 3, y: 0, rot: 0, level: 1};
     const farHouse = {type: "residential", x: 60, y: 60, rot: 0, level: 1};
 
-    it("only pays income for supplied buildings", () => {
-        const supplied = cityRates([plant, house]);
-        const unsupplied = cityRates([plant, farHouse]);
+    it("only pays income for supplied buildings that people can walk to", () => {
+        const street = {type: "road", x: 3, y: 1, rot: 0, level: 1};
+        const farStreet = {type: "road", x: 60, y: 61, rot: 0, level: 1};
+        const supplied = cityRates([plant, house, street]);
+        const unsupplied = cityRates([plant, farHouse, farStreet]);
         expect(supplied.income).toBeGreaterThan(0);
         expect(unsupplied.income).toBe(0);
         expect(unsupplied.upkeep).toBe(supplied.upkeep);
+        // without a way to it the house brings nothing either
+        expect(cityRates([plant, house]).income).toBe(0);
     });
 
     const objects = [plant, house];

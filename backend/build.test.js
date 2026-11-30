@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, it, vi} from "vitest";
 import {createTestApp, loginAs} from "./testapp.js";
-import {BRIDGE_COST_FACTOR, BUILDINGS, DEMOLISH_REFUND, GRID_SIZE} from "../shared/balancing.js";
+import {BRIDGE_COST_FACTOR, BUILDINGS, DEMOLISH_REFUND, GRID_SIZE, MOVE_FEE} from "../shared/balancing.js";
 import {isWater} from "../shared/terrain.js";
 import {Occupancy} from "../shared/grid.js";
 
@@ -88,6 +88,33 @@ describe("build api", () => {
         const res = await agent.delete(`/api/city/objects/${house.id}`).expect(200);
         expect(res.body.money).toBeCloseTo(upgraded.body.money + spent * DEMOLISH_REFUND, 0);
         await agent.delete(`/api/city/objects/${house.id}`).expect(404);
+    });
+
+    it("moves a building for a fee and can undo it", async () => {
+        const spot = freeSpot(city);
+        const built = await agent
+            .post("/api/city/objects")
+            .send({type: "kiosk", ...spot, rot: 0})
+            .expect(201);
+        const kiosk = built.body.objects.find((o) => o.type === "kiosk" && o.x === spot.x && o.y === spot.y);
+        const target = freeSpot(built.body);
+        const moved = await agent
+            .post(`/api/city/objects/${kiosk.id}/move`)
+            .send({...target, rot: 1})
+            .expect(200);
+        const after = moved.body.objects.find((o) => o.id === kiosk.id);
+        expect([after.x, after.y, after.rot]).toEqual([target.x, target.y, 1]);
+        expect(moved.body.money).toBeCloseTo(built.body.money - kiosk.spent * MOVE_FEE, 0);
+
+        const road = city.objects.find((o) => o.type === "road");
+        const blocked = await agent.post(`/api/city/objects/${kiosk.id}/move`).send({x: road.x, y: road.y});
+        expect(blocked.body.error).toBe("occupied");
+        const roadMove = await agent.post(`/api/city/objects/${road.id}/move`).send(target);
+        expect(roadMove.body.error).toBe("not_movable");
+
+        const undone = await agent.post("/api/city/undo").expect(200);
+        expect(undone.body.objects.find((o) => o.id === kiosk.id).x).toBe(spot.x);
+        expect(undone.body.money).toBeCloseTo(built.body.money, 0);
     });
 
     it("stops at the max level", async () => {

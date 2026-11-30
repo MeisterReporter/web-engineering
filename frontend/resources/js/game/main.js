@@ -2,8 +2,8 @@ import {api, ApiError} from "../api.js";
 import {applyTranslations, formatNumber, language, setLanguage, t} from "../i18n.js";
 import {initTabPane} from "../components/tabs.js";
 import {UNDO_SECONDS} from "@shared/balancing.js";
-import {buildCost, buildingStats, cityStats} from "@shared/buildings.js";
-import {checkPlacement, isUnderground, objectSize} from "@shared/grid.js";
+import {buildCost, buildingStats, cityStats, isMovable, moveFee} from "@shared/buildings.js";
+import {checkPlacement, isUnderground, objectSize, Occupancy} from "@shared/grid.js";
 import {GameScene} from "./scene.js";
 import {Terrain} from "./terrain.js";
 import {CityView, MODEL_NAMES} from "./cityview.js";
@@ -58,6 +58,9 @@ function gridSteps(a, b) {
 const STATUS_SECONDS = 20;
 /** Game minutes between two updates of the departure board of a selected station. */
 const STATION_REFRESH = 5;
+// holding the mouse this long on a building picks it up to move it
+const LONG_PRESS_MS = 600;
+const PRESS_SLOP = 8;
 
 class Game {
     city = null;
@@ -65,6 +68,7 @@ class Game {
     terrain = null;
     hover = null;
     // {mode: "build", type, rot} | {mode: "demolish"} | {mode: "inspect"} | {mode: "line", type, stops}
+    // | {mode: "move", object, rot, others}: others is the occupancy without the object
     tool = {mode: "inspect"};
     undoUntil = 0;
     // actions are sent one after another, so fast clicks (e.g. for a road) don't get lost
@@ -166,6 +170,20 @@ class Game {
 
         document.getElementById("tool-inspect").addEventListener("click", () => this.setTool({mode: "inspect"}));
         document.getElementById("tool-demolish").addEventListener("click", () => this.setTool({mode: "demolish"}));
+        document.getElementById("tool-move").addEventListener("click", () => {
+            this.setTool({mode: "move", object: null});
+            this.toast(t("tools.movePick"));
+        });
+        const canvas = document.getElementById("game-canvas");
+        canvas.addEventListener("pointerdown", (e) => this.pressStart(e));
+        canvas.addEventListener("pointermove", (e) => {
+            if (this.press != null && Math.hypot(e.clientX - this.press.x, e.clientY - this.press.y) > PRESS_SLOP) {
+                this.pressEnd();
+            }
+        });
+        for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
+            canvas.addEventListener(type, () => this.pressEnd());
+        }
         document.getElementById("undo-button").addEventListener("click", () => this.action("POST", "/city/undo"));
 
         // the panels start below the top bar, which gets higher when its values wrap
@@ -436,7 +454,7 @@ class Game {
     }
 
     rotate() {
-        if (this.tool.mode !== "build") return;
+        if (this.tool.mode !== "build" && this.tool.object == null) return;
         this.tool.rot = (this.tool.rot + 1) % 4;
         this.updateFootprint();
     }
@@ -460,7 +478,9 @@ class Game {
         }
         document.getElementById("tool-inspect").classList.toggle("active", tool.mode === "inspect");
         document.getElementById("tool-demolish").classList.toggle("active", tool.mode === "demolish");
-        document.getElementById("rotate-button").classList.toggle("hidden", tool.mode !== "build");
+        document.getElementById("tool-move").classList.toggle("active", tool.mode === "move");
+        const rotating = tool.mode === "build" || (tool.mode === "move" && tool.object != null);
+        document.getElementById("rotate-button").classList.toggle("hidden", !rotating);
         this.updateDraft();
         this.terrain?.showGrid(tool.mode === "build", (x, y) => this.cityView.occupancy.get(x, y) != null);
         this.updateFootprint();
@@ -475,6 +495,14 @@ class Game {
         if (cell == null) {
             this.terrain.clearFootprint();
             this.cityView.showReach(null);
+            return;
+        }
+        if (this.tool.mode === "move" && this.tool.object != null) {
+            const {object, rot, others} = this.tool;
+            const [w, h] = objectSize(object.type, rot);
+            const placement = checkPlacement({field: this.city, occupancy: others, type: object.type, ...cell, rot});
+            const valid = placement.error == null && moveFee(object) <= this.city.money;
+            this.terrain.setFootprint(cell.x, cell.y, w, h, valid);
             return;
         }
         if (this.tool.mode === "build") {
@@ -525,8 +553,15 @@ class Game {
             return;
         }
         if (cell == null || this.city == null) return;
+        // the button was held to pick up a building, that is no click
+        if (this.pickedUp) {
+            this.pickedUp = false;
+            return;
+        }
         const object = this.objectAt(cell);
-        if (this.tool.mode === "line") {
+        if (this.tool.mode === "move") {
+            this.moveClick(cell, object);
+        } else if (this.tool.mode === "line") {
             this.addStop(this.cityView.occupancy.get(cell.x, cell.y));
         } else if (this.tool.mode === "build") {
             const {type, rot} = this.tool;
@@ -536,6 +571,58 @@ class Game {
         } else {
             this.select(object);
         }
+    }
+
+    /**
+     * In the move tool the first click picks a building up, the second puts it down.
+     */
+    moveClick(cell, object) {
+        const {object: moving, rot} = this.tool;
+        if (moving == null) {
+            if (object != null && isMovable(object.type)) this.pickUp(object);
+            return;
+        }
+        this.setTool({mode: "inspect"});
+        this.action("POST", `/city/objects/${moving.id}/move`, moving.id, {x: cell.x, y: cell.y, rot});
+    }
+
+    pickUp(object) {
+        this.select(null);
+        const others = new Occupancy(this.city.objects.filter((o) => o.id !== object.id));
+        this.setTool({mode: "move", object, rot: object.rot, others});
+        this.toast(t("tools.moveHint", {fee: formatNumber(moveFee(object))}));
+    }
+
+    /**
+     * Holding the mouse (or a finger) on a building for a moment picks it up to move it. A small bar
+     * at the pointer fills meanwhile.
+     */
+    pressStart(event) {
+        if (this.tool.mode !== "inspect" || event.button !== 0 || this.testMode?.active || this.city == null) return;
+        const cell = this.scene.cellAt(event);
+        const object = cell == null ? null : this.cityView.occupancy.get(cell.x, cell.y);
+        if (object == null || !isMovable(object.type)) return;
+        const meter = document.getElementById("press-meter");
+        meter.style.left = `${event.clientX}px`;
+        meter.style.top = `${event.clientY}px`;
+        meter.classList.remove("hidden", "running");
+        requestAnimationFrame(() => meter.classList.add("running"));
+        this.press = {
+            x: event.clientX,
+            y: event.clientY,
+            timer: setTimeout(() => {
+                this.pressEnd();
+                this.pickedUp = true;
+                this.pickUp(object);
+            }, LONG_PRESS_MS),
+        };
+    }
+
+    pressEnd() {
+        if (this.press == null) return;
+        clearTimeout(this.press.timer);
+        this.press = null;
+        document.getElementById("press-meter").classList.add("hidden");
     }
 
     /**
