@@ -45,6 +45,15 @@ export function createMailer(env) {
         secure: env.SMTP_SECURE === "true",
         auth: env.SMTP_USER ? {user: env.SMTP_USER, pass: env.SMTP_PASS} : undefined,
     });
+    // the log of the server tells right at the start whether the mail server can be reached and the login works
+    transport.verify().then(
+        () => console.log(`Mail: connected to ${env.SMTP_HOST} as ${env.SMTP_USER ?? "-"}`),
+        (error) => {
+            // a refused connection comes as a group of errors (IPv4 and IPv6) without a message of its own
+            const reason = error.message || error.errors?.map((e) => e.message).join(", ") || error.code;
+            console.error(`Mail: no connection to ${env.SMTP_HOST}: ${reason}`);
+        },
+    );
     return async ({to, subject, text}) => {
         await transport.sendMail({from: env.MAIL_FROM ?? env.SMTP_USER, to, subject, text});
     };
