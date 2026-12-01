@@ -37,6 +37,19 @@ describe("events", () => {
         }
     });
 
+    it("doesn't roll a kind again that came a short time ago", () => {
+        let slot = 1;
+        while (rollEvent(7, slot, facts, 2030) == null) slot++;
+        const kind = rollEvent(7, slot, facts, 2030).kind;
+        expect(rollEvent(7, slot, facts, 2030, new Set([kind]))?.kind).not.toBe(kind);
+        const others = new Set(Object.keys(EVENTS).filter((k) => k !== "riot"));
+        for (let s = 1; s < 60; s++) {
+            const roll = rollEvent(7, s, facts, 2030, others);
+            if (roll != null) expect(roll.kind).toBe("riot");
+        }
+        expect(rollEvent(7, slot, facts, 2030, new Set(Object.keys(EVENTS)))).toBe(null);
+    });
+
     it("sets the quest target from the city", () => {
         const now = 1000;
         const protest = createEvent({kind: "noise_protest", params: {}}, facts, now);

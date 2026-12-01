@@ -54,6 +54,19 @@ describe("events api", () => {
         expect((await agent.get("/api/city/status")).body.events).toHaveLength(1);
     });
 
+    it("doesn't roll the same kind again while it came a short time ago", async () => {
+        const facts = cityFacts(city, city.rates);
+        let seed = 1;
+        while (rollEvent(seed, 3, facts, START_YEAR) == null) seed++;
+        const kind = rollEvent(seed, 3, facts, START_YEAR).kind;
+        insertEvent(kind, null, Date.now() - 60 * MINUTE);
+        const founded = Date.now() - 3.5 * EVENT_SLOT_MINUTES * MINUTE;
+        db.prepare("UPDATE cities SET seed = ?, created_at = ?, event_slot = 2").run(seed, founded);
+
+        const events = (await agent.get("/api/city/status")).body.events;
+        expect(events.filter((e) => e.kind === kind)).toHaveLength(1);
+    });
+
     it("announces new technology", async () => {
         const years = DRIVES.bus.electric.year - START_YEAR;
         db.prepare("UPDATE cities SET created_at = ?, event_slot = 9999").run(

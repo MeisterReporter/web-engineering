@@ -295,6 +295,7 @@
     "landing": {
         "title": "ÖPNV Empire",
         "login": "Anmelden",
+        "toGame": "Spielen",
         "tagline": "Stadt - Transport - Ansturm",
         "headline1": "Baue dein Netz.",
         "headline2": "Halte dem Ansturm stand.",
@@ -303,9 +304,7 @@
         "footer": "ÖPNV Empire - Immer im Aufbau",
         "language": "English",
         "features": {
-            "scene": "Spielszene",
             "nav": "Features",
-            "closing": "Bereit für den Ansturm?",
             "city": {
                 "short": "Stadt",
                 "eyebrow": "Echtes Gelände",
@@ -825,6 +824,16 @@
         },
         "paper": "Der Stadtbote",
         "answer": "Was sagt die Firma dazu?",
+        "answered": "Die Firma hat geantwortet: {answer}",
+        "consequences": {
+            "cost": "Kostet {money} Taler",
+            "wage": "Löhne dauerhaft {sign}{value} %: bessere Stimmung, aber höhere Lohnkosten",
+            "moreSecurity": "Sicherheitspersonal dauerhaft eine Stufe höher, dafür braucht es Sicherheitsleute in der Belegschaft",
+            "lessSecurity": "Sicherheitspersonal dauerhaft eine Stufe niedriger",
+            "ends": "Der Bericht ist sofort vorbei, seine Folgen enden",
+            "forHours": "{effect} für {hours} Std.",
+            "goesOn": "Die Folgen des Berichts laufen weiter"
+        },
         "responses": {
             "raise": "Löhne um 10 % erhöhen",
             "negotiate": "Verhandeln",
@@ -966,7 +975,9 @@
         "kalle": "Kalle Kurbel, Betriebsleiter",
         "ada": "Dr. Ada Volt, Ingenieurin",
         "rita": "Rita Rasant, Reporterin",
-        "moneta": "Gustav Moneta, Investor"
+        "moneta": "Gustav Moneta, Investor",
+        "kungel": "Konrad Kungel, Lobbyist",
+        "spin": "Vera Schönfärber, PR-Beraterin"
     },
     "tutorial": {
         "next": "Weiter",
@@ -1036,7 +1047,7 @@
         },
         "newspaper": {
             "1": "Rita Rasant vom Stadtboten! Wenn ich über deine Firma schreibe, kannst du antworten. Jede Antwort hat Folgen, auch Schweigen.",
-            "2": "Mit Geld kannst du eine Gegendarstellung kaufen. Das hilft der Meinung, aber übertreib es nicht."
+            "2": "Vera Schönfärber, PR. Unter uns: Eine Stellungnahme kostet nichts, und mit Geld kaufst du eine Gegendarstellung. Die Leute glauben, was sie zuletzt gelesen haben."
         },
         "grid": {
             "1": "Dr. Ada Volt, Energie. Manche Gebäude haben keinen Strom: Das Kraftwerk versorgt nur seine Umgebung. Umspannwerke bringen den Strom weiter in die Stadt.",
@@ -1056,14 +1067,57 @@
             "1": "Ein Hotel! Klick es an, dort stellst du die Zimmerpreise ein. Die Gäste bewerten Freundlichkeit, Sauberkeit und Preis, dafür brauchst du Rezeption und Reinigung im Personal."
         },
         "politics": {
-            "1": "Gustav Moneta. Deine Firma ist jetzt groß genug für den Stadtrat im Rathaus. Fünf Leute kann man mit Spenden, Geschenken oder Versprechen gewinnen, mit der Mehrheit setzt du Gesetze durch.",
-            "2": "Rita hier. Aber Vorsicht: Wenn ich davon erfahre, schreibe ich darüber!"
+            "1": "Konrad Kungel, sehr erfreut. Ich kenne im Rathaus jeden. Deine Firma ist jetzt groß genug für den Stadtrat: Fünf Leute sitzen da, wer drei davon auf seiner Seite hat, macht die Gesetze.",
+            "2": "Eine Spende wirkt stark, ein Geschenk ist billiger und fällt weniger auf. Die Gierigen wollen mehr. Ein Versprechen kostet nichts, aber halte es, sonst bist du unten durch. Und die Zuneigung verfliegt, also bleib dran.",
+            "3": "Rita hier. Und wenn ich davon erfahre, steht es am nächsten Morgen im Stadtboten!"
         },
         "company": {
             "1": "In der Firmenzentrale legst du die Löhne fest. Baust du sie aus, entscheidest du auch über Verbote und Sicherheitspersonal."
         },
         "headquarters": {
             "1": "Als Erstes braucht deine Firma eine Zentrale. Du findest sie unter Versorgung, stell sie irgendwo in die Stadt."
+        },
+        "opinion": {
+            "1": "Schätzchen, die Leute mögen deine Firma gerade gar nicht. Das merken auch die Fahrgäste, sie sind unzufriedener.",
+            "2": "Verbote, die gut ankommen, und genug Sicherheitspersonal polieren das Bild. Den Rest regeln wir mit Antworten im Stadtboten, notfalls mit gekauften."
+        },
+        "scandal": {
+            "1": "Ärgerlich. Da hat jemand im Rathaus geplaudert. Spenden fallen eher auf als Geschenke, merk dir das.",
+            "2": "Keine Panik, so etwas kriegen wir wieder hin. Eine Gegendarstellung im Stadtboten, und in einer Woche redet keiner mehr davon."
+        }
+    },
+    "tutorials": {
+        "title": "Tutorials",
+        "hint": "Hier siehst du dir die Tutorials noch einmal an, die im Spiel schon dran waren.",
+        "busy": "Erst das laufende Tutorial zu Ende ansehen.",
+        "names": {
+            "welcome": "Willkommen",
+            "camera": "Die Kamera",
+            "headquarters": "Die Firmenzentrale",
+            "roads": "Straßen bauen",
+            "stops": "Haltestellen",
+            "line": "Die erste Linie",
+            "depot": "Das Depot",
+            "order": "Fahrzeuge bestellen",
+            "crew": "Personal",
+            "timetable": "Der Fahrplan",
+            "events": "Ereignisse",
+            "newspaper": "Der Stadtbote",
+            "grid": "Das Stromnetz",
+            "access": "Wege zu den Gebäuden",
+            "network": "Der Netzplan",
+            "energy": "Strom und Energie",
+            "fuel": "Treibstoff",
+            "stored": "Abgestellte Fahrzeuge",
+            "satisfaction": "Zufriedenheit",
+            "opinion": "Die öffentliche Meinung",
+            "year": "Die Jahre vergehen",
+            "lab": "Das Labor",
+            "company": "Die Firmenpolitik",
+            "hotel": "Hotels",
+            "politics": "Der Stadtrat",
+            "scandal": "Skandale",
+            "tenders": "Ausschreibungen"
         }
     },
     "grid": {

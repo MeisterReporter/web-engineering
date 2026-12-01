@@ -5,6 +5,7 @@ import {politicsOpen} from "@shared/politics.js";
 import {PowerGrid} from "@shared/powergrid.js";
 import {driveOf} from "@shared/vehicles.js";
 import {t} from "../i18n.js";
+import {portraitSrc} from "./dialog.js";
 
 // more new buildings than this at once are introduced together
 const MAX_SINGLE_UNLOCKS = 2;
@@ -103,7 +104,7 @@ const LATER = [
     {
         key: "newspaper",
         when: (s) => (s.city.events ?? []).some((e) => EVENTS[e.kind]?.newspaper),
-        steps: [{character: "rita"}, {character: "rita"}],
+        steps: [{character: "rita"}, {character: "spin"}],
     },
     {
         key: "grid",
@@ -149,6 +150,12 @@ const LATER = [
         steps: [{character: "rita", target: "#hud-satisfaction"}, {character: "rita"}],
     },
     {
+        // the good characters don't help with the dirty side of the business, these two do
+        key: "opinion",
+        when: (s) => (s.city.rates.public?.opinion ?? 0.5) < 0.4,
+        steps: [{character: "spin"}, {character: "spin"}],
+    },
+    {
         key: "year",
         when: (s) => s.city.year > START_YEAR + 1,
         steps: [{character: "ada", target: "#hud-year"}],
@@ -172,7 +179,12 @@ const LATER = [
     {
         key: "politics",
         when: (s) => politicsOpen(s.city.staff?.length ?? 0),
-        steps: [{character: "moneta"}, {character: "rita"}],
+        steps: [{character: "kungel"}, {character: "kungel"}, {character: "rita"}],
+    },
+    {
+        key: "scandal",
+        when: (s) => (s.city.events ?? []).some((e) => e.kind === "lobby_report"),
+        steps: [{character: "kungel"}, {character: "spin"}],
     },
     {
         // shown when the tenders are opened the first time
@@ -216,15 +228,22 @@ export class Tutorials {
     /**
      * Starts the next tutorial that is due. Has to be called when the city changed.
      */
+    /**
+     * Whether the first steps are behind the player. Players who knew the old welcome and run lines already
+     * don't need them again.
+     */
+    introDone(state) {
+        const veteran = this.seen.has("welcome") && state.city.lines.length > 0;
+        return veteran || INTRO.every((tutorial) => this.seen.has(tutorial.key));
+    }
+
     async check() {
         const state = this.state();
         if (this.running || state.paused || state.city == null || state.user == null) return;
         this.seen ??= new Set(state.user.tutorials ?? []);
         const context = {...state, opened: this.opened};
         // the first steps come one after another, the others with a pause in between
-        // players who knew the old welcome and run lines already don't need the first steps again
-        const veteran = this.seen.has("welcome") && state.city.lines.length > 0;
-        const introDone = veteran || INTRO.every((tutorial) => this.seen.has(tutorial.key));
+        const introDone = this.introDone(state);
         if (introDone && Date.now() - this.lastEnd < PAUSE_MS) return;
         const due = (tutorial) =>
             tutorial.intro
@@ -255,6 +274,80 @@ export class Tutorials {
                 {character: GUIDES[BUILDINGS[type].category], text, target: buildItem(type)},
             ]);
         }
+    }
+
+    /**
+     * The tutorials the player can look at again: the ones that were shown already and the ones the game
+     * has come to, in the order of the game.
+     */
+    available() {
+        const state = this.state();
+        if (state.city == null || state.user == null) return [];
+        this.seen ??= new Set(state.user.tutorials ?? []);
+        const context = {...state, opened: this.opened};
+        const introDone = this.introDone(state);
+        return TUTORIALS.filter((tutorial) => {
+            if (this.seen.has(tutorial.key)) return true;
+            if (tutorial.intro) return introDone || tutorial.after == null || this.seen.has(tutorial.after);
+            return introDone && tutorial.when(context);
+        });
+    }
+
+    /**
+     * Fills the list of the tutorials to look at again. Each shows its first character.
+     *
+     * @param {HTMLElement} list
+     * @param {() => void} onPick - Called before the tutorial starts, e.g. to close the panel.
+     */
+    fillList(list, onPick) {
+        list.replaceChildren();
+        if (this.running) {
+            const busy = document.createElement("li");
+            busy.className = "text-mute";
+            busy.textContent = t("tutorials.busy");
+            list.appendChild(busy);
+        }
+        for (const tutorial of this.available()) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "tutorial-entry";
+            button.disabled = this.running;
+            const portrait = document.createElement("img");
+            portrait.src = portraitSrc(tutorial.steps[0].character);
+            portrait.alt = "";
+            const name = document.createElement("b");
+            name.textContent = t(`tutorials.names.${tutorial.key}`);
+            button.append(portrait, name);
+            button.addEventListener("click", () => {
+                onPick();
+                this.replay(tutorial.key);
+            });
+            const item = document.createElement("li");
+            item.appendChild(button);
+            list.appendChild(item);
+        }
+    }
+
+    /**
+     * Shows a tutorial again. Every text waits for a click, nothing has to be done this time.
+     */
+    async replay(key) {
+        const tutorial = TUTORIALS.find((entry) => entry.key === key);
+        if (tutorial == null || this.running) return;
+        this.running = true;
+        for (let i = 0; i < tutorial.steps.length; i++) {
+            const step = tutorial.steps[i];
+            const result = await this.dialog.say({...step, until: null, text: t(`tutorial.${key}.${i + 1}`)});
+            if (result === "skip") break;
+        }
+        this.dialog.hide();
+        if (!this.seen.has(key)) {
+            this.seen.add(key);
+            await this.onSeen(key);
+        }
+        this.lastEnd = Date.now();
+        this.running = false;
+        this.check();
     }
 
     /**

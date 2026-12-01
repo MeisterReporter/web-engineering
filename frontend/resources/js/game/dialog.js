@@ -45,7 +45,7 @@ export class Dialog {
      * Shows one text of a character.
      *
      * @param {Object} line
-     * @param {string} line.character - mayor, kalle, ada, rita or moneta.
+     * @param {string} line.character - mayor, kalle, ada, rita, moneta, kungel or spin.
      * @param {string} line.text
      * @param {string} [line.target] - CSS selector of what the text is about, it is highlighted.
      * @param {() => boolean} [line.until] - Waits until this is true instead of a click on "next".

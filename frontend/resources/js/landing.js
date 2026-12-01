@@ -1,5 +1,7 @@
 // The features on the homepage: the clips only play while they are on screen, and the navigation at the edge
 // marks the feature that is in the middle of the screen. At the very top of the page it is gone.
+// Someone who is still logged in gets a button into the game instead of the login.
+import {t} from "./i18n.js";
 
 // the navigation comes when this much of the first screen is scrolled away
 const SHOW_AFTER = 0.5;
@@ -58,5 +60,23 @@ function setUp() {
     });
 }
 
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setUp);
-else setUp();
+async function offerGame() {
+    const response = await fetch("/api/me", {credentials: "same-origin"}).catch(() => null);
+    if (!response?.ok) return;
+    const button = document.getElementById("login-button");
+    if (button == null) return;
+    button.removeAttribute("onclick");
+    button.removeAttribute("for");
+    button.addEventListener("click", () => (location.href = "/game.html"));
+    const label = button.querySelector("span");
+    label.dataset.i18n = "landing.toGame";
+    label.textContent = t("landing.toGame");
+}
+
+function start() {
+    setUp();
+    offerGame();
+}
+
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+else start();

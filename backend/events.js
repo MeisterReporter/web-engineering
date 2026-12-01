@@ -1,5 +1,5 @@
 import express from "express";
-import {EVENT_CATCH_UP, EVENTS, RESPONSE_MINUTES} from "../shared/balancing.js";
+import {EVENT_CATCH_UP, EVENT_REPEAT_MINUTES, EVENTS, RESPONSE_MINUTES} from "../shared/balancing.js";
 import {allowedPolicy, changePolicy, checkPolicy, headquartersLevel} from "../shared/policy.js";
 import {cityRates} from "../shared/economy.js";
 import {gameYear, newTechnology, yearStart} from "../shared/era.js";
@@ -77,9 +77,17 @@ export function rollEvents(db, city, content, now) {
     const slot = eventSlot(city.created_at, now);
     if (slot <= city.event_slot) return;
     const known = currentFacts(db, city, content, now);
+    // the same report three times in a row is boring, a kind waits a while before it comes again
+    const recent = new Set(
+        db
+            .prepare("SELECT kind FROM events WHERE city_id = ? AND starts_at > ?")
+            .all(city.id, now - EVENT_REPEAT_MINUTES * 60000)
+            .map((row) => row.kind),
+    );
     for (let s = Math.max(city.event_slot + 1, slot - EVENT_CATCH_UP + 1); s <= slot; s++) {
-        const rolled = rollEvent(city.seed, s, known, year);
+        const rolled = rollEvent(city.seed, s, known, year, recent);
         if (rolled == null) continue;
+        recent.add(rolled.kind);
         const event = createEvent(rolled, known, now);
         insert.run(
             city.id,

@@ -1,4 +1,4 @@
-import {DRIVES, EVENTS} from "@shared/balancing.js";
+import {DRIVES, EVENTS, RESPONSE_MINUTES} from "@shared/balancing.js";
 import {cityFacts} from "@shared/events.js";
 import {api} from "../api.js";
 import {formatNumber, language, t} from "../i18n.js";
@@ -130,6 +130,34 @@ export function describeEffect(effect) {
     return {text: `${label}: ${amount}`, good: COSTS.includes(effect.key) ? change < 0 : change > 0};
 }
 
+/**
+ * What an answer to the newspaper does, line by line: what it costs, a change of the company policy, whether
+ * the report is over and the effects it brings for a while. `good` is null for things that are both.
+ *
+ * @returns {{text: string, good: boolean|null}[]}
+ */
+export function describeResponse(option) {
+    const lines = [];
+    if (option.cost > 0) {
+        lines.push({text: t("events.consequences.cost", {money: formatNumber(option.cost)}), good: false});
+    }
+    const {wage, security} = option.policy ?? {};
+    if (wage != null) {
+        const sign = wage > 0 ? "+" : "−";
+        lines.push({text: t("events.consequences.wage", {sign, value: Math.abs(wage)}), good: null});
+    }
+    if (security != null) {
+        lines.push({text: t(`events.consequences.${security > 0 ? "moreSecurity" : "lessSecurity"}`), good: null});
+    }
+    if (option.endsEvent) lines.push({text: t("events.consequences.ends"), good: true});
+    for (const effect of option.effects ?? []) {
+        const {text, good} = describeEffect(effect);
+        lines.push({text: t("events.consequences.forHours", {effect: text, hours: RESPONSE_MINUTES}), good});
+    }
+    if (!option.endsEvent) lines.push({text: t("events.consequences.goesOn"), good: null});
+    return lines;
+}
+
 function questValue(goal, value) {
     return SHARES.includes(goal) ? `${formatNumber(value * 100)} %` : formatNumber(value);
 }
@@ -251,15 +279,24 @@ export class EventsView {
         const answers = this.popup.querySelector(".event-answers");
         answers.replaceChildren();
         const open = paper && event.response == null && entry.responses != null;
-        answers.classList.toggle("hidden", !open);
+        const answered = paper && event.response != null;
+        answers.classList.toggle("hidden", !open && !answered);
         this.popup.querySelector(".event-ok").classList.toggle("hidden", open);
+        if (answered) {
+            const answer = t(`events.responses.${event.response}`);
+            answers.appendChild(el("p", ["font-bold"], t("events.answered", {answer})));
+        }
         if (!open) return;
         answers.appendChild(el("p", ["font-bold"], t("events.answer")));
+        // every answer says what it does, so the choice isn't a guess
         for (const [key, option] of Object.entries(entry.responses)) {
-            const button = el("button", ["outlined", "small"]);
+            const button = el("button", ["outlined", "answer"]);
             button.type = "button";
-            const cost = option.cost ? ` (${formatNumber(option.cost)})` : "";
-            button.textContent = t(`events.responses.${key}`) + cost;
+            const consequences = el("ul");
+            for (const {text, good} of describeResponse(option)) {
+                consequences.appendChild(el("li", good == null ? [] : [good ? "text-win" : "text-lose"], text));
+            }
+            button.append(el("b", [], t(`events.responses.${key}`)), consequences);
             button.disabled = (option.cost ?? 0) > (this.city?.money ?? 0);
             button.addEventListener("click", async () => {
                 await this.onAction("POST", `/city/events/${event.id}/respond`, {response: key});

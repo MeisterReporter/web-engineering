@@ -48,17 +48,6 @@
     object-fit: cover;
 }
 
-/* a small sign on the clip: these are real scenes of the game */
-.feature-media .scene-label {
-    position: absolute;
-    left: 0.6rem;
-    top: 0.6rem;
-    padding: 0.15rem 0.45rem;
-    font-size: 0.65rem;
-    color: var(--color-black);
-    background: var(--color-bus);
-}
-
 .feature-text {
     display: flex;
     flex-direction: column;
@@ -92,21 +81,6 @@
     color: var(--color-mute);
     line-height: 1.8;
     max-width: 34rem;
-}
-
-.feature-closing {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2rem;
-    padding: 5rem 1.5rem 6rem;
-    text-align: center;
-    border-top: 4px solid var(--color-line);
-}
-
-.feature-closing h2 {
-    font-size: clamp(1.6rem, 4vw, 2.6rem);
-    font-weight: 700;
 }
 
 /* The compact navigation at the right edge: an icon per feature, the one on screen is marked. It is gone while

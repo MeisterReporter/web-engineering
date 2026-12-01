@@ -1448,6 +1448,8 @@ export const EVENT_CHANCE = 0.6;
 export const EVENT_GRACE_SLOTS = 1;
 /** After a long time offline only this many slots are rolled, so the player isn't flooded with events. */
 export const EVENT_CATCH_UP = 2;
+/** The same kind of event comes again at the earliest after this many minutes (game hours). */
+export const EVENT_REPEAT_MINUTES = 240;
 /** Countries that can visit the city. */
 export const VISITORS = ["japan", "france", "brazil", "canada", "india", "norway", "kenya", "mexico"];
 

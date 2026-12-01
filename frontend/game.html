@@ -4,6 +4,12 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
         <title data-i18n="game.title"></title>
+        <meta name="theme-color" content="#101528" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <link rel="apple-touch-icon" href="/img/app-icon-180.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
@@ -107,6 +113,15 @@
                     data-i18n-attr="title"
                 >
                     <img src="/img/icons/quest.png" alt="" />
+                </button>
+                <button
+                    class="icon-button panel-toggle"
+                    for="help-panel"
+                    id="help-button"
+                    data-i18n="tutorials.title"
+                    data-i18n-attr="title"
+                >
+                    <img src="/img/icons/help.png" alt="" />
                 </button>
                 <button
                     class="icon-button panel-toggle"
@@ -301,6 +316,13 @@
             <h2 class="font-bold" data-i18n="quests.title"></h2>
             <p class="text-mute hint" data-i18n="quests.hint"></p>
             <div class="quest-list flex flex-col gap-3"></div>
+        </div>
+
+        <div id="help-panel" class="side-panel right hidden">
+            <button class="icon-button close"><img src="/img/icons/close.png" alt="" /></button>
+            <h2 class="font-bold" data-i18n="tutorials.title"></h2>
+            <p class="text-mute hint" data-i18n="tutorials.hint"></p>
+            <ul class="tutorial-list flex flex-col gap-2"></ul>
         </div>
 
         <div id="staff-window" class="side-panel window hidden">
@@ -514,7 +536,7 @@
                 <p class="event-text"></p>
                 <ul class="event-effects"></ul>
                 <div class="event-quest"></div>
-                <div class="event-answers flex flex-wrap gap-2 hidden"></div>
+                <div class="event-answers flex flex-col gap-2 hidden"></div>
                 <button class="rounded bus event-ok self-center"><span data-i18n="events.ok"></span></button>
             </div>
         </div>

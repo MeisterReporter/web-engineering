@@ -33,6 +33,7 @@ import {VehiclePreview} from "./vehiclepreview.js";
 import {drawLogo} from "./vehiclemodel.js";
 import {SidePanel} from "../components/panels.js";
 import "../components/slider.js";
+import {keepFullscreen} from "./fullscreen.js";
 import {EventsView} from "./events.js";
 import {Dialog} from "./dialog.js";
 import {Tutorials} from "./tutorial.js";
@@ -210,6 +211,11 @@ class Game {
         document
             .querySelector("#fleet-window .tab[for=fleet-tenders]")
             .addEventListener("click", () => this.tutorials.notify("tenders"));
+        // the tutorials to look at again
+        const help = document.getElementById("help-panel");
+        help.addEventListener("panel-open", () =>
+            this.tutorials.fillList(help.querySelector(".tutorial-list"), () => SidePanel.close(help)),
+        );
         this.events = new EventsView({
             popup: document.getElementById("event-popup"),
             panel: document.getElementById("events-panel"),
@@ -232,6 +238,7 @@ class Game {
         this.soundscape = new Soundscape();
         this.cues = new Cues();
         this.listenForSounds();
+        keepFullscreen();
         // the title screen with its montage comes first, the city loads behind it
         this.titleScreen = new TitleScreen(document.getElementById("title-screen"), {
             songTime: () => (sound.song?.mood === "title" && !sound.song.audio.paused ? sound.songTime : null),

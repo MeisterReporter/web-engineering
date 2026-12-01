@@ -5,16 +5,13 @@ import {getImageSize, startFrameLoop} from "../util.js";
  * A button that animates through a series of frames when hovered over.
  */
 export class AnimatedButton extends CSSComponent {
-    lastFrame = null;
-
     constructor() {
         super("animated-button");
     }
 
     modifyElement(domElement) {
-        if (this.lastFrame != null) {
-            this.lastFrame.remove();
-        }
+        // a resize builds the button again, the frame from before goes (only the one of this button)
+        domElement.querySelector(":scope > .frame")?.remove();
 
         const fps = domElement.attributes.getNamedItem("fps")?.value ?? 30;
         const size = domElement.attributes.getNamedItem("size")?.value ?? 1;
@@ -27,7 +24,6 @@ export class AnimatedButton extends CSSComponent {
         }
 
         let frame = document.createElement("img");
-        this.lastFrame = frame;
         frame.classList.add("animated-button");
         frame.classList.add("frame");
         frame.src = frames[0].src;

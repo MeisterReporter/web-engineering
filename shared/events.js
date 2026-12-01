@@ -103,16 +103,19 @@ const GOALS = {
  * @param {number} slot
  * @param {Object} facts - See cityFacts.
  * @param {number} year
+ * @param {Set<string>} [recent] - Kinds that came a short time ago, they don't come again so soon.
  * @returns {{kind: string, params: Object}|null}
  */
-export function rollEvent(seed, slot, facts, year) {
+export function rollEvent(seed, slot, facts, year, recent = new Set()) {
     if (slot < EVENT_GRACE_SLOTS) return null;
     const random = createRandom(Math.imul(seed, 31) + slot * 104729);
     if (random() >= EVENT_CHANCE) return null;
     const kinds = Object.keys(EVENTS).filter((kind) => {
+        if (recent.has(kind) || EVENTS[kind].weight === 0) return false;
         const requires = EVENTS[kind].requires;
         return requires == null || REQUIREMENTS[requires](facts, year);
     });
+    if (kinds.length === 0) return null;
     let roll = random() * kinds.reduce((sum, kind) => sum + EVENTS[kind].weight, 0);
     const kind = kinds.find((k) => (roll -= EVENTS[k].weight) < 0) ?? kinds.at(-1);
     const params = kind === "state_visit" ? {country: pick(random, VISITORS)} : {};

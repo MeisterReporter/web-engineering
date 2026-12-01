@@ -295,6 +295,7 @@
     "landing": {
         "title": "ÖPNV Empire",
         "login": "Log in",
+        "toGame": "Play",
         "tagline": "City - Transport - Rush",
         "headline1": "Build your network.",
         "headline2": "Withstand the rush.",
@@ -303,9 +304,7 @@
         "footer": "ÖPNV Empire - Always under construction",
         "language": "Deutsch",
         "features": {
-            "scene": "Game scene",
             "nav": "Features",
-            "closing": "Ready for the rush?",
             "city": {
                 "short": "City",
                 "eyebrow": "Real terrain",
@@ -825,6 +824,16 @@
         },
         "paper": "The City Herald",
         "answer": "What does the company say?",
+        "answered": "The company answered: {answer}",
+        "consequences": {
+            "cost": "Costs {money} coins",
+            "wage": "Wages {sign}{value} % for good: better mood, but higher wage costs",
+            "moreSecurity": "Security one level higher for good, it needs security people in the staff",
+            "lessSecurity": "Security one level lower for good",
+            "ends": "The report is over at once, its effects end",
+            "forHours": "{effect} for {hours} h",
+            "goesOn": "The effects of the report go on"
+        },
         "responses": {
             "raise": "Raise wages by 10 %",
             "negotiate": "Negotiate",
@@ -966,7 +975,9 @@
         "kalle": "Kalle Kurbel, operations manager",
         "ada": "Dr. Ada Volt, engineer",
         "rita": "Rita Rasant, reporter",
-        "moneta": "Gustav Moneta, investor"
+        "moneta": "Gustav Moneta, investor",
+        "kungel": "Konrad Kungel, lobbyist",
+        "spin": "Vera Schönfärber, PR advisor"
     },
     "tutorial": {
         "next": "Continue",
@@ -1036,7 +1047,7 @@
         },
         "newspaper": {
             "1": "Rita Rasant of the City Herald! When I write about your company you can answer. Every answer has consequences, saying nothing too.",
-            "2": "With money you can buy a counter story. It helps the opinion, but don't overdo it."
+            "2": "Vera Schönfärber, PR. Between us: a statement costs nothing, and with money you buy a counter story. People believe what they read last."
         },
         "grid": {
             "1": "Dr. Ada Volt, energy. Some buildings have no power: the power plant only supplies its surroundings. Substations bring the power further into the city.",
@@ -1056,14 +1067,57 @@
             "1": "A hotel! Click it to set the room prices. Guests rate friendliness, cleanliness and price, for that you need reception and cleaning staff."
         },
         "politics": {
-            "1": "Gustav Moneta. Your company is big enough for the city council in the town hall now. Five people can be won over with donations, gifts or promises, with the majority you push laws through.",
-            "2": "Rita here. But careful: if I find out, I'll write about it!"
+            "1": "Konrad Kungel, a pleasure. I know everybody in the town hall. Your company is big enough for the city council now: five people sit there, whoever has three of them on his side makes the laws.",
+            "2": "A donation works well, a gift is cheaper and gets noticed less. The greedy ones want more. A promise costs nothing, but keep it or you're done. And their affection fades, so stay on it.",
+            "3": "Rita here. And if I find out, it's in the City Herald the next morning!"
         },
         "company": {
             "1": "In the headquarters you set the wages. Upgrade them and you also decide on bans and security staff."
         },
         "headquarters": {
             "1": "First of all your company needs headquarters. You find them under Supply, put them anywhere in the city."
+        },
+        "opinion": {
+            "1": "Darling, people don't like your company at all right now. The passengers notice it too, they are less satisfied.",
+            "2": "Bans people like and enough security staff polish the picture. We handle the rest with answers in the City Herald, bought ones if need be."
+        },
+        "scandal": {
+            "1": "Annoying. Somebody in the town hall talked. Donations get noticed sooner than gifts, remember that.",
+            "2": "No panic, we can fix that. A counter story in the City Herald, and in a week nobody talks about it any more."
+        }
+    },
+    "tutorials": {
+        "title": "Tutorials",
+        "hint": "Look again at the tutorials that already came up in the game.",
+        "busy": "Watch the running tutorial to the end first.",
+        "names": {
+            "welcome": "Welcome",
+            "camera": "The camera",
+            "headquarters": "The headquarters",
+            "roads": "Building roads",
+            "stops": "Stops",
+            "line": "The first line",
+            "depot": "The depot",
+            "order": "Ordering vehicles",
+            "crew": "Staff",
+            "timetable": "The timetable",
+            "events": "Events",
+            "newspaper": "The City Herald",
+            "grid": "The power grid",
+            "access": "Paths to the buildings",
+            "network": "The network plan",
+            "energy": "Power and energy",
+            "fuel": "Fuel",
+            "stored": "Stored vehicles",
+            "satisfaction": "Satisfaction",
+            "opinion": "Public opinion",
+            "year": "The years go by",
+            "lab": "The lab",
+            "company": "The company policy",
+            "hotel": "Hotels",
+            "politics": "The city council",
+            "scandal": "Scandals",
+            "tenders": "Tenders"
         }
     },
     "grid": {

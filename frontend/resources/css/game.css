@@ -1938,6 +1938,38 @@ canvas.blueprint {
     border-color: var(--color-black);
 }
 
+/* an answer is a button with its consequences below the name */
+.event-answers .answer {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+    width: 100%;
+    padding: 0.6rem 0.8rem;
+    text-align: left;
+}
+
+.event-answers .answer ul {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.event-answers .answer li::before {
+    content: "› ";
+}
+
+.event-card.newspaper .event-answers .answer:hover:not(:disabled) {
+    background: #e2d8bf;
+}
+
+.event-answers .answer:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
 .policy {
     display: flex;
     flex-direction: column;
@@ -1946,6 +1978,38 @@ canvas.blueprint {
 
 .policy input[type="range"] {
     width: 100%;
+}
+
+/* the tutorials to look at again: the character that starts it and its name */
+.tutorial-entry {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.4rem 0.6rem;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+    background: var(--color-panel);
+    border: 3px solid transparent;
+}
+
+.tutorial-entry:hover:not(:disabled),
+.tutorial-entry:focus-visible {
+    border-color: var(--color-bus);
+    outline: none;
+}
+
+.tutorial-entry:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.tutorial-entry img {
+    width: 32px;
+    height: 40px;
+    flex-shrink: 0;
+    image-rendering: pixelated;
 }
 
 .quest-entry {
