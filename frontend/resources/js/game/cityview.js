@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import {BUILDINGS} from "@shared/balancing.js";
-import {objectSize, Occupancy} from "@shared/grid.js";
+import {footprint, objectSize, Occupancy} from "@shared/grid.js";
 import {accessibleBuildings, needsAccess} from "@shared/access.js";
 import {isGridPart, PowerGrid} from "@shared/powergrid.js";
 import {curveGeometry, isCurve} from "@shared/tracks.js";
@@ -125,6 +125,132 @@ function conformToTerrain(object, terrain) {
             position.setXYZ(i, vertex.x, vertex.y, vertex.z);
         }
         geometry.computeVertexNormals();
+        child.geometry = geometry;
+    });
+}
+
+// The lowest part of a building lies on the ground: its plate and the foot of its walls follow the terrain,
+// everything above stands straight. The plates are cut into pieces of at most this size first, so they
+// follow the terrain between the corners of the cells too.
+const BASE_LAYER = 0.1;
+const BASE_PIECE = 0.3;
+// ground that varies less than this under a building counts as flat, the model stays as it is
+const FLAT = 0.02;
+// open places without walls: everything on them follows the ground, the trees and benches too
+const OPEN_PLACES = ["park_small", "park", "park_large", "solar_park"];
+const subdivided = new WeakMap();
+
+/**
+ * The geometry of a model with the triangles of its lowest layer cut in four, as often as needed for
+ * pieces of BASE_PIECE. All of them the same number of times, so no cracks open when they are bent.
+ * Positions, normals and texture coordinates are interpolated. Kept for every geometry.
+ */
+function subdivideBase(geometry) {
+    if (subdivided.has(geometry)) return subdivided.get(geometry);
+    const source = geometry.index != null ? geometry.toNonIndexed() : geometry;
+    const names = ["position", "normal", "uv"].filter((name) => source.attributes[name] != null);
+    // all values of a vertex: [[x, y, z], [nx, ny, nz], [u, v]]
+    const corner = (i) =>
+        names.map((name) => {
+            const {array, itemSize} = source.attributes[name];
+            return [...array.slice(i * itemSize, (i + 1) * itemSize)];
+        });
+    const position = source.attributes.position;
+    const low = (i) => position.getY(i) <= BASE_LAYER;
+    let longest = 0;
+    for (let i = 0; i < position.count; i += 3) {
+        if (!(low(i) && low(i + 1) && low(i + 2))) continue;
+        for (const [a, b] of [
+            [i, i + 1],
+            [i + 1, i + 2],
+            [i + 2, i],
+        ]) {
+            longest = Math.max(
+                longest,
+                Math.hypot(position.getX(a) - position.getX(b), position.getZ(a) - position.getZ(b)),
+            );
+        }
+    }
+    const levels = longest > BASE_PIECE ? Math.ceil(Math.log2(longest / BASE_PIECE)) : 0;
+    if (levels === 0) {
+        subdivided.set(geometry, geometry);
+        return geometry;
+    }
+    const out = names.map(() => []);
+    const push = (triangle) => triangle.forEach((v) => v.forEach((values, k) => out[k].push(...values)));
+    const middle = (a, b) => a.map((values, k) => values.map((value, j) => (value + b[k][j]) / 2));
+    const split = (triangle, level) => {
+        if (level === 0) {
+            push(triangle);
+            return;
+        }
+        const [a, b, c] = triangle;
+        const ab = middle(a, b);
+        const bc = middle(b, c);
+        const ca = middle(c, a);
+        split([a, ab, ca], level - 1);
+        split([ab, b, bc], level - 1);
+        split([ca, bc, c], level - 1);
+        split([ab, bc, ca], level - 1);
+    };
+    for (let i = 0; i < position.count; i += 3) {
+        const triangle = [corner(i), corner(i + 1), corner(i + 2)];
+        split(triangle, low(i) && low(i + 1) && low(i + 2) ? levels : 0);
+    }
+    const result = new THREE.BufferGeometry();
+    names.forEach((name, k) => {
+        result.setAttribute(name, new THREE.Float32BufferAttribute(out[k], source.attributes[name].itemSize));
+    });
+    subdivided.set(geometry, result);
+    return result;
+}
+
+/**
+ * Lets the lowest layer of a building follow the terrain (see BASE_LAYER), on open places like parks all of
+ * it. Only on ground that isn't flat, every changed mesh gets its own geometry then.
+ *
+ * @param {THREE.Object3D} group - At the height of the building's ground.
+ * @param {Object} object - The building, for its cells.
+ */
+function settleOnGround(group, object, terrain) {
+    const whole = OPEN_PLACES.includes(object.type);
+    let lowest = Infinity;
+    let highest = -Infinity;
+    for (const cell of footprint(object.type, object.x, object.y, object.rot)) {
+        for (const [dx, dy] of [
+            [0, 0],
+            [1, 0],
+            [0, 1],
+            [1, 1],
+        ]) {
+            const height = terrain.heightAt(cell.x + dx * 0.999, cell.y + dy * 0.999);
+            lowest = Math.min(lowest, height);
+            highest = Math.max(highest, height);
+        }
+    }
+    if (highest - lowest < FLAT) return;
+    group.updateMatrixWorld(true);
+    const base = group.position.y;
+    group.traverse((child) => {
+        if (!child.isMesh) return;
+        child.geometry.computeBoundingBox();
+        const bottom = child.geometry.boundingBox.clone().applyMatrix4(child.matrixWorld).min.y;
+        if (!whole && bottom - base > BASE_LAYER) return;
+        const geometry = subdivideBase(child.geometry).clone();
+        const position = geometry.attributes.position;
+        const inverse = child.matrixWorld.clone().invert();
+        for (let i = 0; i < position.count; i++) {
+            vertex.fromBufferAttribute(position, i).applyMatrix4(child.matrixWorld);
+            const above = vertex.y - base;
+            if (!whole && above > BASE_LAYER) continue;
+            // a hair above the terrain, so the plate doesn't flicker with it
+            vertex.y = terrain.heightAt(vertex.x, vertex.z) + above + 0.004;
+            vertex.applyMatrix4(inverse);
+            position.setXYZ(i, vertex.x, vertex.y, vertex.z);
+        }
+        geometry.computeVertexNormals();
+        geometry.computeBoundingBox();
+        geometry.computeBoundingSphere();
         child.geometry = geometry;
     });
 }
@@ -522,6 +648,8 @@ export class CityView {
         const mesh = this.model(modelName(object.type, object.level, variantOf(object)));
         mesh.rotation.y = -object.rot * (Math.PI / 2);
         group.add(mesh);
+        // on a slope the plate of the building lies on the ground instead of cutting into it
+        settleOnGround(group, object, this.terrain);
         if (object.type === "wind_turbine") {
             // the head turns into the wind, the rotor turns in it
             const head = new THREE.Group();

@@ -338,11 +338,7 @@ export class People {
         }
         const [w, h] = objectSize(object.type, object.rot);
         const center = {x: object.x + w / 2, y: object.y + h / 2};
-        // the platform lies on the highest corner of the ground under the station, like the model
-        let ground = -Infinity;
-        for (const cell of footprint(object.type, object.x, object.y, object.rot)) {
-            ground = Math.max(ground, this.terrain.cellY(cell.x, cell.y));
-        }
+        // the platform follows the ground like the plate of every building
         const top = STATION_TOP[object.type] ?? 0;
         const angle = (-(object.rot ?? 0) * Math.PI) / 2;
         const cos = Math.cos(angle);
@@ -351,7 +347,9 @@ export class People {
             // the model looks along -z, its y is the game's -z
             const lx = mx;
             const lz = -my;
-            return {x: center.x + lx * cos + lz * sin, y: center.y - lx * sin + lz * cos, height: ground + top};
+            const x = center.x + lx * cos + lz * sin;
+            const y = center.y - lx * sin + lz * cos;
+            return {x, y, height: this.terrain.heightAt(x, y) + top};
         });
     }
 
