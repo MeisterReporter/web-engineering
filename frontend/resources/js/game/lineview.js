@@ -79,6 +79,8 @@ export class LineView {
     fleet = null;
     shown = [];
     night = 0;
+    // the routes of the lines as colored paths on the map, the player can hide them
+    routesVisible = true;
 
     /**
      * @param {import("./terrain.js").Terrain} terrain
@@ -244,7 +246,20 @@ export class LineView {
         }
         const geometry = new THREE.BufferGeometry().setFromPoints(points);
         const material = new THREE.LineBasicMaterial({color: themeColor(LINE_COLORS[line.type])});
-        return new THREE.Line(geometry, material);
+        const path = new THREE.Line(geometry, material);
+        path.userData.route = true;
+        path.visible = this.routesVisible;
+        return path;
+    }
+
+    /**
+     * Shows or hides the routes of all lines on the map.
+     */
+    showRoutes(visible) {
+        this.routesVisible = visible;
+        for (const child of this.group.children) {
+            if (child.userData.route) child.visible = visible;
+        }
     }
 
     /**
@@ -287,10 +302,13 @@ export class LineView {
 
     /**
      * Moves the vehicles in normal play.
+     *
+     * @param {number} dt
+     * @param {((vehicle: Object, stopId: number) => void)|null} onStop - A vehicle is at a stop.
      */
-    animate(dt) {
+    animate(dt, onStop = null) {
         if (this.fleet == null) return;
-        this.fleet.step(dt, null);
+        this.fleet.step(dt, onStop == null ? null : (vehicle, stop) => onStop(vehicle, vehicle.line.stops[stop]));
         this.render(this.fleet.vehicles);
     }
 }

@@ -1,7 +1,8 @@
 import * as THREE from "three";
 
 const PITCH = THREE.MathUtils.degToRad(55);
-const MIN_DISTANCE = 12;
+// close enough to see the people in the streets
+const MIN_DISTANCE = 6;
 const MAX_DISTANCE = 90;
 const PAN_SPEED = 30;
 const ROTATE_DURATION = 250;

@@ -1523,7 +1523,8 @@
         "access": "Show ways",
         "power": "Show power",
         "accessHint": "Green: people get there. Red: no way there, build a road or a footpath. Grey: needs no way.",
-        "powerHint": "Green: has power. Red: no power or not connected. Yellow: the power grid with all cables, the circles show how far the substations reach."
+        "powerHint": "Green: has power. Red: no power or not connected. Yellow: the power grid with all cables, the circles show how far the substations reach.",
+        "routes": "Show or hide the lines on the map"
     },
     "title": {
         "play": "Play",

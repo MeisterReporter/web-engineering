@@ -1523,7 +1523,8 @@
         "access": "Wege anzeigen",
         "power": "Strom anzeigen",
         "accessHint": "Grün: Die Leute kommen hin. Rot: Kein Weg dorthin, bau eine Straße oder einen Fußweg. Grau: Braucht keinen Weg.",
-        "powerHint": "Grün: Hat Strom. Rot: Kein Strom oder nicht angeschlossen. Gelb: Das Stromnetz mit allen Kabeln, die Kreise zeigen, wie weit die Umspannwerke reichen."
+        "powerHint": "Grün: Hat Strom. Rot: Kein Strom oder nicht angeschlossen. Gelb: Das Stromnetz mit allen Kabeln, die Kreise zeigen, wie weit die Umspannwerke reichen.",
+        "routes": "Linien auf der Karte zeigen oder ausblenden"
     },
     "title": {
         "play": "Spielen",

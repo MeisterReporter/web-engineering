@@ -4,6 +4,7 @@ import {objectSize, Occupancy} from "@shared/grid.js";
 import {accessibleBuildings, needsAccess} from "@shared/access.js";
 import {isGridPart, PowerGrid} from "@shared/powergrid.js";
 import {curveGeometry, isCurve} from "@shared/tracks.js";
+import {receiveGroundLight} from "./groundlight.js";
 import {themeColor} from "./theme.js";
 
 const NEIGHBOURS = [
@@ -159,6 +160,8 @@ export class CityView {
         this.occupancy = new Occupancy(objects);
         for (const object of objects) {
             const mesh = this.createMesh(object);
+            // the light of lamps and windows falls on what lies on the ground: roads, paths, gardens
+            mesh.traverse((child) => child.isMesh && receiveGroundLight(child.material));
             mesh.userData.objectId = object.id;
             this.meshes.set(object.id, mesh);
             this.group.add(mesh);

@@ -20,12 +20,14 @@ function shade(hex, factor) {
 }
 
 class Pixels {
-    constructor() {
-        this.cells = new Array(W * H).fill(null);
+    constructor(w = W, h = H) {
+        this.w = w;
+        this.h = h;
+        this.cells = new Array(w * h).fill(null);
     }
 
     px(x, y, color) {
-        if (x >= 0 && x < W && y >= 0 && y < H) this.cells[y * W + x] = color;
+        if (x >= 0 && x < this.w && y >= 0 && y < this.h) this.cells[y * this.w + x] = color;
     }
 
     rect(x0, y0, x1, y1, color) {
@@ -34,10 +36,11 @@ class Pixels {
 
     /** A dark line around everything, like the other pixel pictures. */
     outline() {
+        const {w, h} = this;
         const copy = [...this.cells];
-        for (let y = 0; y < H; y++) {
-            for (let x = 0; x < W; x++) {
-                if (copy[y * W + x] != null) continue;
+        for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+                if (copy[y * w + x] != null) continue;
                 const near = [
                     [1, 0],
                     [-1, 0],
@@ -45,10 +48,22 @@ class Pixels {
                     [0, -1],
                 ].some(([dx, dy]) => {
                     const c =
-                        x + dx >= 0 && x + dx < W && y + dy >= 0 && y + dy < H ? copy[(y + dy) * W + x + dx] : null;
+                        x + dx >= 0 && x + dx < w && y + dy >= 0 && y + dy < h ? copy[(y + dy) * w + x + dx] : null;
                     return c != null && c !== OUTLINE;
                 });
-                if (near) this.cells[y * W + x] = OUTLINE;
+                if (near) this.cells[y * w + x] = OUTLINE;
+            }
+        }
+    }
+
+    /** Paints the pixels into a canvas context at a place. */
+    paint(context, left, top) {
+        for (let y = 0; y < this.h; y++) {
+            for (let x = 0; x < this.w; x++) {
+                const color = this.cells[y * this.w + x];
+                if (color == null) continue;
+                context.fillStyle = color;
+                context.fillRect(left + x, top + y, 1, 1);
             }
         }
     }
@@ -230,13 +245,113 @@ export function drawPortrait(canvas, look) {
     canvas.height = H;
     const context = canvas.getContext("2d");
     context.clearRect(0, 0, W, H);
-    for (let y = 0; y < H; y++) {
-        for (let x = 0; x < W; x++) {
-            const color = p.cells[y * W + x];
-            if (color == null) continue;
-            context.fillStyle = color;
-            context.fillRect(x, y, 1, 1);
-        }
+    p.paint(context, 0, 0);
+    return canvas;
+}
+
+// The same people small and whole for the city: 12 x 18 pixels with the outline, the same cube head, the
+// top they wear and legs that walk. Frames: standing, two steps, from the front and from the back, and
+// sitting (only head and shoulders, for the windows of the vehicles).
+export const WALKER = {
+    width: 12,
+    height: 18,
+    frames: ["front", "front1", "front2", "back", "back1", "back2", "seated"],
+};
+const PANTS = ["#2c3a63", "#3a3d4a", "#5a4632", "#1c1a22"];
+
+function walkerHair(p, look, back) {
+    const color = HAIR_COLORS[look.hairColor];
+    const top = shade(color, 1.15);
+    const hair = look.hair;
+    if (hair === 0) return;
+    if (hair === 8) {
+        // mohawk
+        p.rect(5, 0, 6, 3, color);
+        return;
     }
+    if (hair === 4) {
+        for (const x of [3, 5, 7]) p.rect(x, 1, x, 3, color);
+        return;
+    }
+    p.rect(4, 2, 8, 2, top);
+    p.rect(3, 3, 7, 3, color);
+    if (back) p.rect(3, 4, 7, hair === 2 || hair === 5 ? 8 : 6, color);
+    if (hair === 2 || hair === 5) {
+        p.rect(3, 4, 3, 8, color);
+        p.rect(7, 4, 7, 8, color);
+    }
+    if (hair === 3) p.rect(5, 0, 6, 1, color);
+    if (hair === 7) p.rect(back ? 5 : 9, 4, back ? 5 : 9, back ? 9 : 7, color);
+    if (hair === 6) p.rect(3, 4, 4, 4, color);
+}
+
+function walkerHat(p, look) {
+    if (look.hat === 0) return;
+    const color = look.hat === 3 ? "#1a1a20" : TOP_COLORS[(look.topColor + 3) % TOP_COLORS.length];
+    p.rect(3, 1, 8, 3, color);
+    if (look.hat === 1) p.rect(2, 4, 4, 4, shade(color, 0.7));
+    if (look.hat === 2) p.px(5, 0, shade(color, 1.2));
+    if (look.hat === 3) p.rect(3, 3, 8, 3, "#ffbf3c");
+}
+
+function walkerFrame(look, frame) {
+    const p = new Pixels(WALKER.width, WALKER.height);
+    const skin = SKINS[look.skin];
+    const back = frame.startsWith("back");
+    const step = frame.endsWith("1") ? 1 : frame.endsWith("2") ? -1 : 0;
+    const color = TOP_COLORS[look.topColor];
+    // head: front face, the top face going back to the right and the side face
+    p.rect(3, 3, 7, 8, skin);
+    p.rect(4, 2, 8, 2, shade(skin, 1.1));
+    p.rect(8, 3, 8, 7, shade(skin, 0.75));
+    if (!back) {
+        if (look.glasses > 0) p.rect(3, 5, 7, 5, look.glasses === 1 ? OUTLINE : "#ffbf3c");
+        p.px(4, 5, OUTLINE);
+        p.px(6, 5, OUTLINE);
+        if (look.beard > 0) p.rect(4, 7, 6, 8, HAIR_COLORS[look.hairColor]);
+    }
+    walkerHair(p, look, back);
+    walkerHat(p, look);
+    // the top and the arms that swing while walking
+    p.rect(3, 9, 7, 12, color);
+    if (look.top === 2 && !back) p.rect(5, 9, 5, 11, WHITE);
+    p.rect(2, 9 + Math.max(step, 0), 2, 11 + Math.max(step, 0), shade(color, 0.85));
+    p.rect(8, 9 + Math.max(-step, 0), 8, 11 + Math.max(-step, 0), shade(color, 0.85));
+    p.px(2, 12 + Math.max(step, 0), skin);
+    p.px(8, 12 + Math.max(-step, 0), skin);
+    if (frame === "seated") {
+        // only the head and the shoulders are seen through a window
+        for (let y = 12; y < WALKER.height; y++) p.rect(0, y, WALKER.width - 1, y, null);
+        p.outline();
+        return p;
+    }
+    // legs: the one in front is longer, the shoes are dark
+    const pants = PANTS[(look.top + look.skin) % PANTS.length];
+    const left = 15 + (step > 0 ? 1 : 0) - (step < 0 ? 1 : 0);
+    const right = 15 + (step < 0 ? 1 : 0) - (step > 0 ? 1 : 0);
+    p.rect(3, 13, 4, left - 1, pants);
+    p.rect(6, 13, 7, right - 1, pants);
+    p.rect(3, left, 4, left, OUTLINE);
+    p.rect(6, right, 7, right, OUTLINE);
+    p.outline();
+    return p;
+}
+
+/**
+ * Draws the people of the city into one picture: a row per look, a column per frame (WALKER.frames).
+ *
+ * @param {Object[]} looks
+ * @returns {HTMLCanvasElement}
+ */
+export function drawWalkers(looks) {
+    const canvas = document.createElement("canvas");
+    canvas.width = WALKER.width * WALKER.frames.length;
+    canvas.height = WALKER.height * looks.length;
+    const context = canvas.getContext("2d");
+    looks.forEach((look, row) => {
+        WALKER.frames.forEach((frame, column) => {
+            walkerFrame(look, frame).paint(context, column * WALKER.width, row * WALKER.height);
+        });
+    });
     return canvas;
 }

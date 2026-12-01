@@ -84,6 +84,31 @@ function logoDecal(anchor, logo) {
     return decal;
 }
 
+// trains have a seat this often along the car
+const TRAIN_SEAT_EVERY = 0.13;
+
+/**
+ * The seats along a vehicle unit where people can be seen in the windows: for buses the window segments,
+ * for trains along the car. Both sides, side 1 is right. z along the unit like the model (forward is -z).
+ *
+ * @returns {{side: number, z: number}[]}
+ */
+function seatsOf(type, unit) {
+    const places = [];
+    if (type === "bus") {
+        for (const part of unit.parts) {
+            if (part.name.endsWith("_seg_window")) places.push(-(part.y + 0.04));
+        }
+    } else if (type === "train" && unit.parts.some((part) => /^train_(car|cab)/.test(part.name))) {
+        const count = Math.floor((unit.length * 0.7) / TRAIN_SEAT_EVERY);
+        for (let i = 0; i < count; i++) places.push((i - (count - 1) / 2) * TRAIN_SEAT_EVERY);
+    }
+    return places.flatMap((z) => [
+        {side: 1, z},
+        {side: -1, z},
+    ]);
+}
+
 /**
  * Builds the 3D model of a vehicle from its parts.
  *
@@ -106,6 +131,9 @@ export function buildVehicle(vehicle, logo) {
             for (const anchor of unit.logos) group.add(logoDecal(anchor, logo));
         }
         group.userData.length = unit.length;
+        group.userData.seats = seatsOf(vehicle.design.type, unit);
+        // half the width, the people in the windows sit just outside of it
+        group.userData.side = new THREE.Box3().setFromObject(group).max.x;
         return group;
     });
 }

@@ -15,6 +15,7 @@ import {pickLocation} from "./worldmap.js";
 import {BuildMenu} from "./buildmenu.js";
 import {ObjectPanel} from "./objectpanel.js";
 import {LineView} from "./lineview.js";
+import {People} from "./people.js";
 import {BUILDINGS, VEHICLES} from "@shared/balancing.js";
 import {gameYear} from "@shared/era.js";
 import {gameMinute} from "@shared/timetable.js";
@@ -75,6 +76,8 @@ const PRESS_SLOP = 8;
 const CANCELLING = ["build", "move", "demolish"];
 // map views with their own button
 const VIEWS = ["access", "power"];
+// whether the routes of the lines are shown on the map
+const ROUTES_KEY = "routes";
 // effects that are needed at once, they are loaded when the sound starts
 const QUICK_SOUNDS = ["ui_click", "ui_tab", "ui_open", "ui_close", "ui_error", "ui_toast", "build_place", "build_road"];
 // the music of the night starts when it is this dark
@@ -112,7 +115,12 @@ class Game {
                 this.testMode.update(dt);
                 this.updateHealth(this.testMode.health);
             } else {
-                this.lineView?.animate(dt);
+                // the people at the stops get on and off
+                this.lineView?.animate(dt, (vehicle, stop) => this.people?.vehicleAtStop(vehicle, stop));
+            }
+            if (this.lineView != null) {
+                const {shown, meshes} = this.lineView;
+                this.people?.animate(dt, this.scene.camera, shown, meshes, !this.testMode?.active);
             }
             this.effects?.animate(dt, time);
             this.lineView?.smoke(dt);
@@ -255,6 +263,7 @@ class Game {
                 .getElementById(`view-${view}`)
                 .addEventListener("click", () => this.setView(this.view === view ? null : view));
         }
+        document.getElementById("toggle-routes").addEventListener("click", () => this.showRoutes(!this.routesVisible));
         // another window closed the one of the building, then it isn't selected any more
         document.getElementById("object-panel").addEventListener("panel-close", () => {
             if (this.selected != null) this.select(null);
@@ -389,17 +398,32 @@ class Game {
      */
     showWorld(world, seed) {
         if (this.terrain != null) {
-            this.scene.scene.remove(this.terrain.group, this.cityView.group, this.lineView.group, this.effects.group);
+            this.scene.scene.remove(
+                this.terrain.group,
+                this.cityView.group,
+                this.lineView.group,
+                this.effects.group,
+                this.people.group,
+            );
         }
         this.terrain = new Terrain(world, seed);
         this.cityView = new CityView(this.terrain, model);
         this.lineView = new LineView(this.terrain, this.particles);
+        this.showRoutes(this.routesVisible);
         this.effects = new CityEffects(this.terrain, this.particles);
-        this.scene.scene.add(this.terrain.group, this.cityView.group, this.lineView.group, this.effects.group);
+        this.people = new People(this.terrain);
+        this.scene.scene.add(
+            this.terrain.group,
+            this.cityView.group,
+            this.lineView.group,
+            this.effects.group,
+            this.people.group,
+        );
         this.scene.pickables = [this.terrain.mesh];
         this.cityView.update(world.objects);
         this.lineView.update(world, world.logo ?? null);
         this.effects.update(world);
+        this.people.update(world);
     }
 
     setCity(city) {
@@ -418,6 +442,7 @@ class Game {
         this.cityView.update(this.city.objects);
         this.lineView.update(this.city, this.user.logo);
         this.effects.update(this.city);
+        this.people.update(this.city);
         this.updateWindows();
         this.events.update(this.city, this.testMode?.active || this.titleOpen || this.dialog.open);
         this.buildMenu.update(this.stats, this.city.money);
@@ -491,6 +516,7 @@ class Game {
         this.scene.setDaylight(day);
         this.terrain?.setLight(day.color);
         this.particles.setLight(day.color);
+        this.people?.setLight(day.color);
         this.effects?.setNight(night, day.color);
         this.lineView?.setNight(night, time);
         setGlow(night);
@@ -583,6 +609,25 @@ class Game {
      *
      * @param {"access"|"power"|null} view
      */
+    /** The routes of the lines on the map, the browser remembers whether they are shown. */
+    get routesVisible() {
+        try {
+            return localStorage.getItem(ROUTES_KEY) !== "hidden";
+        } catch {
+            return true;
+        }
+    }
+
+    showRoutes(visible) {
+        try {
+            localStorage.setItem(ROUTES_KEY, visible ? "shown" : "hidden");
+        } catch {
+            // only for this time then
+        }
+        this.lineView?.showRoutes(visible);
+        document.getElementById("toggle-routes").classList.toggle("active", visible);
+    }
+
     setView(view) {
         this.view = view;
         this.cityView.setView(view);

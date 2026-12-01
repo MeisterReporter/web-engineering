@@ -3,6 +3,7 @@ import {BUILDINGS, GRID_SIZE} from "@shared/balancing.js";
 import {objectSize} from "@shared/grid.js";
 import {pollutionGrid} from "@shared/pollution.js";
 import {isCurve} from "@shared/tracks.js";
+import {groundLightUniforms, paintGroundLight} from "./groundlight.js";
 import {themeColor} from "./theme.js";
 
 // Places in the models (x, height, z, the models look along -z) where something comes out, per level
@@ -117,30 +118,6 @@ const smogFragmentShader = /* glsl */ `
     }
 `;
 
-const poolVertexShader = /* glsl */ `
-    varying vec2 vUv;
-    varying vec3 vColor;
-    void main() {
-        vUv = uv;
-        vColor = instanceColor;
-        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
-    }
-`;
-
-const poolFragmentShader = /* glsl */ `
-    uniform float uNight;
-    varying vec2 vUv;
-    varying vec3 vColor;
-
-    void main() {
-        float r = length(vUv - 0.5) * 2.0;
-        // rings of light instead of a smooth fade, like in a pixel picture
-        float light = floor(clamp(1.0 - r, 0.0, 1.0) * 4.0) / 4.0;
-        if (light <= 0.0 || uNight <= 0.0) discard;
-        gl_FragColor = vec4(vColor * light * uNight, 1.0);
-    }
-`;
-
 /**
  * Everything in the city that moves by itself or shines: smoke of chimneys, steam of the cooling towers,
  * spray at the hydro plants, gusts of wind at the wind turbines, smog over dirty districts and the street
@@ -167,14 +144,6 @@ export class CityEffects {
         this.smogTexture.magFilter = THREE.LinearFilter;
         this.smogTexture.minFilter = THREE.LinearFilter;
         this.smogLayers = [0.5, 1.3].map((height, layer) => this.createSmogLayer(height, layer));
-        this.poolMaterial = new THREE.ShaderMaterial({
-            vertexShader: poolVertexShader,
-            fragmentShader: poolFragmentShader,
-            uniforms: {uNight: {value: 0}},
-            transparent: true,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false,
-        });
         this.lampOff = themeColor("--color-line");
         this.lampOn = themeColor("--color-bus-light");
         this.lampHeadMaterial = new THREE.MeshBasicMaterial({color: this.lampOff});
@@ -266,6 +235,7 @@ export class CityEffects {
 
     /**
      * Street lamps at every second road cell and the light that falls out of houses, shops and stations.
+     * Returns the lamp posts, the light itself is painted on the ground (groundlight.js).
      */
     createLights(objects) {
         const lamps = [];
@@ -307,22 +277,8 @@ export class CityEffects {
             });
             result.push(post, head);
         }
-        if (pools.length > 0) {
-            const mesh = new THREE.InstancedMesh(
-                new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-                this.poolMaterial,
-                pools.length,
-            );
-            const matrix = new THREE.Matrix4();
-            pools.forEach((pool, i) => {
-                const y = this.terrain.heightAt(pool.x, pool.z) + 0.05;
-                matrix.makeScale(pool.radius * 2, 1, pool.radius * 2).setPosition(pool.x, y, pool.z);
-                mesh.setMatrixAt(i, matrix);
-                mesh.setColorAt(i, pool.color);
-            });
-            mesh.renderOrder = 1;
-            result.push(mesh);
-        }
+        // the light lies on the ground and the roads, not on the buildings
+        paintGroundLight(pools);
         for (const mesh of result) mesh.userData.lights = true;
         return result;
     }
@@ -332,7 +288,7 @@ export class CityEffects {
      */
     setNight(night, light) {
         this.night = night;
-        this.poolMaterial.uniforms.uNight.value = night;
+        groundLightUniforms.uNight.value = night;
         this.lampHeadMaterial.color.copy(this.lampOff).lerp(this.lampOn, night);
         for (const layer of this.smogLayers) layer.material.uniforms.uLight.value.copy(light);
     }

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {CELL_METERS, GRID_SIZE, HEIGHT_EXAGGERATION, MAX_RELIEF, SEA_LEVEL} from "@shared/balancing.js";
 import {cellHeight, cellSlope, isWater} from "@shared/terrain.js";
+import {groundLightChunk, groundLightUniforms, setGroundHeights} from "./groundlight.js";
 import {themeColor} from "./theme.js";
 
 // Ground types, same order as the tiles in /img/terrain.png
@@ -51,6 +52,7 @@ const fragmentShader = /* glsl */ `
     varying float vHeight;
     varying vec2 vCell;
     varying vec3 vNormal2;
+    ${groundLightChunk}
 
     void main() {
         vec2 cell = vCell / ${GRID_SIZE}.0;
@@ -88,6 +90,8 @@ const fragmentShader = /* glsl */ `
 
         gl_FragColor = vec4(color, 1.0);
         #include <colorspace_fragment>
+        // lamps and windows at night
+        gl_FragColor.rgb += groundLight(vCell);
     }
 `;
 
@@ -197,6 +201,7 @@ export class Terrain {
 
         this.mesh = new THREE.Mesh(this.createGeometry(), this.createMaterial());
         this.mesh.receiveShadow = true;
+        setGroundHeights((x, z) => this.heightAt(x, z));
         this.group.add(this.mesh);
         this.group.add(this.createWater());
     }
@@ -319,6 +324,7 @@ export class Terrain {
                 uAtlas: {value: atlas},
                 uBlocked: {value: this.blockedTexture},
                 uLight: {value: new THREE.Color(1, 1, 1)},
+                ...groundLightUniforms,
             },
         });
         return this.material;
