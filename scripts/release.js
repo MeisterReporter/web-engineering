@@ -41,15 +41,15 @@ function dosTime(date) {
 /**
  * A plain zip file: every file deflated, names in UTF-8, then the central directory.
  */
-function zip(files) {
+function zip(files, extra = {}) {
     const parts = [];
     const directory = [];
     let offset = 0;
-    for (const name of files) {
-        const data = fs.readFileSync(path.join(root, name));
+    for (const name of [...files, ...Object.keys(extra)]) {
+        const data = extra[name] != null ? Buffer.from(extra[name]) : fs.readFileSync(path.join(root, name));
         const packed = zlib.deflateRawSync(data, {level: 9});
         const crc = zlib.crc32(data);
-        const {time, day} = dosTime(fs.statSync(path.join(root, name)).mtime);
+        const {time, day} = dosTime(extra[name] != null ? new Date() : fs.statSync(path.join(root, name)).mtime);
         const fileName = Buffer.from(name, "utf8");
 
         const local = Buffer.alloc(30);
@@ -87,8 +87,9 @@ function zip(files) {
     const size = directory.reduce((sum, part) => sum + part.length, 0);
     const end = Buffer.alloc(22);
     end.writeUInt32LE(0x06054b50, 0);
-    end.writeUInt16LE(files.length, 8);
-    end.writeUInt16LE(files.length, 10);
+    const count = files.length + Object.keys(extra).length;
+    end.writeUInt16LE(count, 8);
+    end.writeUInt16LE(count, 10);
     end.writeUInt32LE(size, 12);
     end.writeUInt32LE(offset, 16);
     return Buffer.concat([...parts, ...directory, end]);
@@ -99,10 +100,13 @@ if (!fs.existsSync(path.join(root, "frontend", "dist", "index.html"))) {
     process.exit(1);
 }
 const files = INCLUDE.flatMap(collect);
+// npm on the server: no build scripts (better-sqlite3 brings its compiled files, there is no compiler on a
+// hosting) and no tools of the development
+const NPMRC = "ignore-scripts=true\nomit=dev\n";
 const now = new Date();
 const two = (n) => String(n).padStart(2, "0");
 const stamp = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}`;
 const target = path.join(outDir, `oepnv-empire-${stamp}.zip`);
 fs.mkdirSync(outDir, {recursive: true});
-fs.writeFileSync(target, zip(files));
-console.log(`${files.length} files packed into ${path.relative(root, target)}`);
+fs.writeFileSync(target, zip(files, {".npmrc": NPMRC}));
+console.log(`${files.length + 1} files packed into ${path.relative(root, target)}`);
