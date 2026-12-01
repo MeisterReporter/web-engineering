@@ -18,7 +18,9 @@ const db = openDatabase(path.resolve(rootDir, process.env.DATABASE_FILE ?? "back
 const app = createApp({
     db,
     sendMail: createMailer(process.env),
-    tiles: new TileLoader({cacheDir: path.join(rootDir, "backend", "cache", "tiles")}),
+    tiles: new TileLoader({
+        cacheDir: path.join(path.resolve(rootDir, process.env.CACHE_DIR ?? "backend/cache"), "tiles"),
+    }),
     appUrl: process.env.APP_URL ?? "http://localhost:" + PORT,
     secureCookies: process.env.NODE_ENV === "production",
 });

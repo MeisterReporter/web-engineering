@@ -4,6 +4,7 @@ package-lock.json
 
 # Build output
 frontend/dist/
+release/
 
 # Environment and local configuration
 .env

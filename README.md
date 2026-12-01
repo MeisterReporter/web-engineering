@@ -39,12 +39,34 @@ npm run dev
 
 Other scripts:
 - `npm run build` builds the frontend into `frontend/dist`, `npm start` serves it with express
+- `npm run release` builds the frontend and packs everything for the server into a zip, see Deployment
 - `npm test` runs the unit and api tests (vitest + supertest)
 - `npm run lint` / `npm run format` for eslint and prettier
 
 All gameplay numbers (costs, capacities, passenger types, vehicles, rewards) are in `shared/balancing.js`.
 
 Heights come from the AWS terrain tiles, rivers and lakes are found on the OpenStreetMap tiles (water color). Both are cached in `backend/cache/`.
+
+## Deployment with Plesk
+
+The game runs with the Node.js extension of Plesk (Phusion Passenger), everything is done in the panel, no SSH needed.
+
+1. `npm run release` builds the frontend and packs what the server needs into `release/oepnv-empire-<date>.zip` (backend, shared code, built frontend, language files, `package-lock.json`).
+2. In the file manager of the domain: upload the zip into `httpdocs` and extract it there. Next to `httpdocs` (not inside, so it can't be downloaded) create a folder `oepnv-data` for the database and the tile cache.
+3. Node.js of the domain:
+   - Node.js version 22 or newer
+   - Application Root `/httpdocs`, Document Root `/httpdocs/frontend/dist`
+   - Application Startup File `app.cjs` (Passenger loads CommonJS, it imports the ES module server)
+   - Application Mode `production`
+   - Custom environment variables:
+     - `APP_URL` = `https://<domain>` (for the links in the mails)
+     - `DATABASE_FILE` = `../oepnv-data/empire.db`
+     - `CACHE_DIR` = `../oepnv-data/cache`
+     - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` for the verification and password mails (a mailbox of the domain works)
+   - "NPM install", then "Restart App"
+4. SSL/TLS: a Let's Encrypt certificate and the redirect from http to https. In production the login cookie is only sent over https.
+
+The database is created with all tables on the first start. Updates: `npm run release`, upload and extract the new zip over the old files (`oepnv-data` stays untouched), "NPM install" if dependencies changed, "Restart App".
 
 # Tasks
 1. CSS Collisions: The CSS class `tab-pane` and `overlay` collide in the `position` property. The `tab-pane` class has a `position: relative;` while the `overlay` class has a `position: absolute;`. Here `position: absolute;` overrides `relative`, this is due to the declaration order inside the CSS file. The overlay class is implemented in `style.css`, while tap-pane is inside tabs.css. `tabs.css` is imported at the top of `styles.css`, therefore all its rules have a lower precedence than the rules defined later in the files itself. The solution would be to combine both classes inside a special rule and set the `position` that is required, instead of relying on the order of CSS files.
