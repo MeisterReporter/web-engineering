@@ -36,7 +36,9 @@
         "airport": "Airport",
         "hotel": "Hotel",
         "museum": "Museum",
+        "park_small": "Green patch",
         "park": "Park",
+        "park_large": "City park",
         "stadium": "Stadium",
         "residential": "House",
         "commercial": "Office",
@@ -80,17 +82,10 @@
         "inspect": "Info",
         "demolish": "Demolish",
         "undo": "Undo ({seconds})",
-        "rotateHint": "R or the arrow below rotates, Esc or the X cancels.",
         "rotate": "Rotate",
-        "drawHint": "Hold the mouse button and drag to build a stretch. The right mouse button moves the map.",
         "move": "Move",
-        "movePick": "Click a building to move it. Holding the mouse on a building works without this tool too.",
-        "moveHint": "Click the new place, R or the arrow below turns, Esc or the X cancels. Costs {fee}.",
         "cancel": "Cancel",
-        "rotateHintTouch": "Tap a place to see the preview and tap again to build. The arrow below rotates, the X cancels.",
-        "drawHintTouch": "Tap a cell to see the preview and tap again to build. One finger moves the map, the X below cancels.",
-        "movePickTouch": "Tap a building to move it. Holding a finger on a building works without this tool too.",
-        "moveHintTouch": "Tap the new place to see the preview and tap again to put it there. The arrow below turns, the X cancels. Costs {fee}."
+        "confirm": "Confirm"
     },
     "object": {
         "level": "Level {level} / {max}",
@@ -860,7 +855,9 @@
         "airport": "Airport and hangar for planes.",
         "hotel": "Tourists stay here and like to ride.",
         "museum": "Attracts tourists.",
+        "park_small": "A tree, a bench and flowers on one cell.",
         "park": "A bit of green, fun.",
+        "park_large": "Big park with a pond, a band stand and many trees, draws day trippers.",
         "stadium": "Many fans at once.",
         "residential": "Normal house, every one looks a bit different.",
         "house_small": "Few residents, but needs no power: solar on the roof.",
@@ -1520,14 +1517,47 @@
         "title": "Competition"
     },
     "views": {
-        "access": "Show ways",
-        "power": "Show power",
-        "accessHint": "Green: people get there. Red: no way there, build a road or a footpath. Grey: needs no way.",
-        "powerHint": "Green: has power. Red: no power or not connected. Yellow: the power grid with all cables, the circles show how far the substations reach.",
-        "routes": "Show or hide the lines on the map"
+        "access": "Paths",
+        "power": "Power",
+        "routes": "Lines"
     },
     "title": {
         "play": "Play",
         "soundHint": "Tap or click anywhere for sound"
+    },
+    "keys": {
+        "undo": "Ctrl Z"
+    },
+    "modes": {
+        "movePick": "Pick a building",
+        "moveFee": "Costs {fee}",
+        "moveBlocked": "Doesn't fit here",
+        "demolishPick": "Mark what has to go",
+        "demolishMarked": "{count} marked · +{refund} back",
+        "keys": {
+            "pick": "pick a building",
+            "jump": "put here",
+            "drag": "move",
+            "mark": "mark",
+            "markMany": "drag: many",
+            "preview": "preview",
+            "buildAgain": "again: build",
+            "build": "build",
+            "draw": "drag: track",
+            "straight": "straight"
+        }
+    },
+    "legend": {
+        "access": {
+            "reached": "Reachable",
+            "cut": "No way",
+            "free": "Needs none"
+        },
+        "power": {
+            "supplied": "Has power",
+            "unsupplied": "No power",
+            "grid": "Lines",
+            "reach": "Reach"
+        }
     }
 }

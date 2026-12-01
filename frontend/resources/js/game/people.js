@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import {BUILDINGS, GRID_SIZE} from "@shared/balancing.js";
 import {accessibleBuildings} from "@shared/access.js";
-import {footprint} from "@shared/grid.js";
+import {footprint, objectSize} from "@shared/grid.js";
 import {createRandom} from "@shared/random.js";
 import {LOOKS} from "@shared/staff.js";
 import {curveGeometry, isCurve} from "@shared/tracks.js";
@@ -35,12 +35,18 @@ const PER_PLACE = 2;
 const SPAWN_RATE = 6;
 // at most this many wait at one stop, more don't fit
 const MAX_WAITING = 8;
+// people per second who come to a stop from somewhere that isn't seen, at the busiest time
+const ARRIVALS = 0.08;
 // share of the people on board that get off at a stop
 const ALIGHT = [0.2, 0.5];
 // heads in the windows: quad size and how high they are, per vehicle type (the seats along the vehicle and
 // its width come from vehiclemodel.js)
 const HEAD_SIZE = 0.085;
-const SEAT_HEIGHT = {bus: 0.15, train: 0.15};
+const SEAT_HEIGHT = {bus: 0.15, train: 0.15, plane: 0.1};
+// the windows of planes are smaller
+const HEAD_SCALE = {plane: 0.6};
+// the floor of the platforms of the stations above their ground
+const STATION_TOP = {train_station: 0.09, airport: 0.04};
 const WINDOW_FIRST = 2;
 const FRAMES = Object.fromEntries(WALKER.frames.map((name, index) => [name, index]));
 // rows of the seated frame that are shown in a window: head and shoulders
@@ -82,7 +88,7 @@ const KINDS = {
     home: ["residential", "house_small", "apartment", "villa", "highrise", "hotel", "hotel_budget", "hotel_luxury"],
     work: ["commercial", "industrial", "town_hall", "supermarket"],
     shop: ["supermarket", "bookstore", "hairdresser", "kiosk", "commercial"],
-    leisure: ["museum", "park", "stadium", "cinema"],
+    leisure: ["museum", "park_small", "park", "park_large", "stadium", "cinema"],
 };
 
 const vertexShader = /* glsl */ `
@@ -243,25 +249,27 @@ export class People {
         this.stops = new Map();
         const served = new Set((city.lines ?? []).flatMap((line) => line.stops));
         for (const object of accessibleBuildings(objects)) {
-            if (object.type === "bus_stop") continue;
+            if (BUILDINGS[object.type].station != null) continue;
             const doors = this.doorsOf(object);
             if (doors.length === 0) continue;
-            const station = BUILDINGS[object.type].station;
-            if (station != null) {
-                // the people go in and wait inside the station
-                if (served.has(object.id)) this.stops.set(object.id, {object, station, doors, waiting: [], inside: 0});
-                continue;
-            }
             for (const [kind, types] of Object.entries(KINDS)) {
                 if (types.includes(object.type)) this.places[kind].push({object, doors});
             }
         }
-        // bus stops lie on the road, the people wait on the sidewalk next to it
+        // bus stops lie on the road, the people wait on the sidewalk next to it. At stations they go in and
+        // wait on the platform or in front of the terminal, also at stations nobody can walk to: the
+        // passengers come from places that aren't seen then.
         for (const object of objects) {
-            if (object.type !== "bus_stop" || !served.has(object.id)) continue;
-            const doors = [{cell: {x: object.x, y: object.y}, point: {x: object.x + 0.5, y: object.y + 0.5}}];
-            const spot = this.waitingSpot(object);
-            this.stops.set(object.id, {object, station: "bus", doors, waiting: [], inside: 0, spot});
+            const station = BUILDINGS[object.type].station;
+            if (station == null || !served.has(object.id)) continue;
+            if (object.type === "bus_stop") {
+                const doors = [{cell: {x: object.x, y: object.y}, point: {x: object.x + 0.5, y: object.y + 0.5}}];
+                const spots = this.busSpots(object);
+                this.stops.set(object.id, {object, station, doors, waiting: [], spots, spot: spots[0]});
+            } else {
+                const doors = this.doorsOf(object);
+                this.stops.set(object.id, {object, station, doors, waiting: [], spots: this.stationSpots(object)});
+            }
         }
 
         const placeCount = this.places.home.length + this.places.work.length + this.places.shop.length;
@@ -299,15 +307,52 @@ export class People {
         return doors;
     }
 
-    /** Where the people wait at a bus stop: on the sidewalk at the side of the road. */
-    waitingSpot(object) {
+    /** Where the people wait at a bus stop: next to each other on the platform at the side of the road. */
+    busSpots(object) {
         const walkable = (x, y) => x >= 0 && x < GRID_SIZE && this.walkable[cellIndex(x, y)] > 0;
         const along = walkable(object.x + 1, object.y) || walkable(object.x - 1, object.y);
         // across the road from the shelter is the other side
         const side = object.rot >= 2 ? -1 : 1;
-        return along
-            ? {x: object.x + 0.5, y: object.y + 0.5 + side * SIDEWALK, alongX: true}
-            : {x: object.x + 0.5 + side * SIDEWALK, y: object.y + 0.5, alongX: false};
+        const ground = this.terrain.heightAt(object.x + 0.5, object.y + 0.5) + PLATFORM_TOP;
+        return Array.from({length: MAX_WAITING}, (_, i) => {
+            const place = (i - (MAX_WAITING - 1) / 2) * 0.09;
+            return along
+                ? {x: object.x + 0.5 + place, y: object.y + 0.5 + side * SIDEWALK, height: ground}
+                : {x: object.x + 0.5 + side * SIDEWALK, y: object.y + 0.5 + place, height: ground};
+        });
+    }
+
+    /**
+     * Where the people wait at a train station (on the platform at its ends, next to the building) and at an
+     * airport (in front of the terminal). The places are in the coordinates of the models, turned like them.
+     */
+    stationSpots(object) {
+        const level = object.level ?? 1;
+        const local = [];
+        if (object.type === "train_station") {
+            const end = {1: 0.7, 2: 1.0, 3: 1.2}[level] + 0.1;
+            for (let y = end; y <= 1.4; y += 0.1) local.push([0.02, y], [0.02, -y]);
+        } else {
+            const front = {1: 0.63, 2: 0.68, 3: 0.73}[level];
+            for (let x = -0.6; x <= 0.35; x += 0.11) local.push([x, front]);
+        }
+        const [w, h] = objectSize(object.type, object.rot);
+        const center = {x: object.x + w / 2, y: object.y + h / 2};
+        // the platform lies on the highest corner of the ground under the station, like the model
+        let ground = -Infinity;
+        for (const cell of footprint(object.type, object.x, object.y, object.rot)) {
+            ground = Math.max(ground, this.terrain.cellY(cell.x, cell.y));
+        }
+        const top = STATION_TOP[object.type] ?? 0;
+        const angle = (-(object.rot ?? 0) * Math.PI) / 2;
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        return local.slice(0, MAX_WAITING * 2).map(([mx, my]) => {
+            // the model looks along -z, its y is the game's -z
+            const lx = mx;
+            const lz = -my;
+            return {x: center.x + lx * cos + lz * sin, y: center.y - lx * sin + lz * cos, height: ground + top};
+        });
     }
 
     /** The streets are not empty when the city opens: people are already on their way. */
@@ -315,8 +360,7 @@ export class People {
         const target = this.target();
         for (let i = 0; i < target; i++) this.spawn(this.random());
         for (const stop of this.stops.values()) {
-            if (stop.spot == null) continue;
-            const count = Math.floor(this.random() * 3 * this.activity());
+            const count = Math.floor(this.random() * 4 * this.activity());
             for (let i = 0; i < count; i++) this.addWaiting(stop, this.newWalker([], null));
         }
     }
@@ -375,7 +419,7 @@ export class People {
      * Sends a person from one place (or stop) to another over the roads and paths.
      */
     send(start, goal, progress = 0) {
-        if (this.walkers.length >= MAX_PEOPLE) return;
+        if (this.walkers.length >= MAX_PEOPLE || start.doors.length === 0 || goal.doors.length === 0) return;
         const from = start.doors[Math.floor(this.random() * start.doors.length)];
         const to = goal.doors[Math.floor(this.random() * goal.doors.length)];
         const cells = this.findWay(from.cell, to.cell);
@@ -446,15 +490,12 @@ export class People {
     }
 
     addWaiting(stop, walker) {
-        if (stop.spot == null) {
-            stop.inside++;
-            return;
-        }
-        if (stop.waiting.length >= MAX_WAITING) return;
-        // next to each other along the sidewalk
-        const place = (stop.waiting.length - (MAX_WAITING - 1) / 2) * 0.09;
-        walker.x = stop.spot.x + (stop.spot.alongX ? place : 0);
-        walker.y = stop.spot.y + (stop.spot.alongX ? 0 : place);
+        const spot = stop.spots[stop.waiting.length];
+        // more don't fit, they walk on
+        if (spot == null) return;
+        walker.x = spot.x;
+        walker.y = spot.y;
+        walker.height = spot.height;
         walker.points = [];
         walker.waiting = stop;
         walker.dx = 0;
@@ -481,10 +522,9 @@ export class People {
                 const goal = this.pickPlace(AFTER_RIDE[part]) ?? this.pickPlace("home");
                 if (goal != null) this.send(stop, goal);
             }
-            const on = stop.waiting.length + stop.inside;
+            const on = stop.waiting.length;
             for (const walker of stop.waiting) this.walkers.splice(this.walkers.indexOf(walker), 1);
             stop.waiting = [];
-            stop.inside = 0;
             // and some who came from places nobody sees
             riders += on + Math.round(this.random() * 3 * this.activity());
         }
@@ -507,6 +547,10 @@ export class People {
         for (; this.carry >= 1; this.carry--) {
             if (this.walkers.length < this.target()) this.spawn();
         }
+        // and some come to the stops from places that aren't seen
+        for (const stop of this.stops.values()) {
+            if (this.random() < dt * ARRIVALS * this.activity()) this.addWaiting(stop, this.newWalker([], null));
+        }
         const view = new THREE.Vector3();
         camera.getWorldDirection(view);
         let count = 0;
@@ -523,8 +567,8 @@ export class People {
             const back = moving && walker.dx * view.x + walker.dy * view.z > 0;
             const step = moving ? Math.floor(walker.phase) % 4 : 0;
             const frame = (back ? FRAMES.back : FRAMES.front) + [0, 1, 0, 2][step];
-            const top = walker.waiting != null ? PLATFORM_TOP : ROAD_TOP;
-            this.offsets.setXYZ(count, walker.x, this.terrain.heightAt(walker.x, walker.y) + top, walker.y);
+            const height = walker.height ?? this.terrain.heightAt(walker.x, walker.y) + ROAD_TOP;
+            this.offsets.setXYZ(count, walker.x, height, walker.y);
             this.frames.setXY(count, frame, walker.look);
             count++;
         }
@@ -593,7 +637,10 @@ export class People {
                 const place = seats[(i * 7 + vehicle.id * 3) % seats.length];
                 place.unit.updateMatrix();
                 const out = place.unit.userData.side + 0.002;
-                seat.makeRotationY((place.side * Math.PI) / 2).setPosition(place.side * out, height, place.z);
+                const scale = HEAD_SCALE[vehicle.type] ?? 1;
+                seat.makeRotationY((place.side * Math.PI) / 2)
+                    .scale(new THREE.Vector3(scale, scale, scale))
+                    .setPosition(place.side * out, height, place.z);
                 matrix.multiplyMatrices(place.unit.matrix, seat);
                 this.heads.setMatrixAt(count, matrix);
                 this.rows.setX(count, (vehicle.id * 13 + i * 5) % LOOK_COUNT);

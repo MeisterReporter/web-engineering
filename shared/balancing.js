@@ -217,6 +217,17 @@ export const BUILDINGS = {
         powerUse: 1.5,
         unlock: [{type: "building", id: "hotel"}],
     },
+    // parks in three sizes: a green patch for one cell, the park and the big city park
+    park_small: {
+        category: "destination",
+        size: [1, 1],
+        cost: 300,
+        upkeep: 0.3,
+        capacity: 15,
+        fun: 0.35,
+        health: 30,
+        maxLevel: 2,
+    },
     park: {
         category: "destination",
         size: [2, 2],
@@ -226,6 +237,17 @@ export const BUILDINGS = {
         fun: 0.5,
         health: 80,
         maxLevel: 2,
+    },
+    park_large: {
+        category: "destination",
+        size: [3, 3],
+        cost: 2600,
+        upkeep: 2.2,
+        capacity: 180,
+        fun: 0.65,
+        health: 260,
+        maxLevel: 3,
+        unlock: [{type: "value", min: 30000}],
     },
     stadium: {
         category: "destination",
@@ -1435,6 +1457,9 @@ export const SATISFACTION_DEMAND = {min: 0.6, range: 0.8};
 export const POLLUTION_SCALE = 40000;
 /** At the worst air the buildings bring this share less income, nobody wants to live there. */
 export const POLLUTION_INCOME_MALUS = 0.15;
+
+/** The parks in their sizes, they count the same for tasks and visitors. */
+export const PARKS = ["park_small", "park", "park_large"];
 
 // Random events. Every slot of EVENT_SLOT_MINUTES has the chance EVENT_CHANCE for an event.
 // minutes: how long the effects last (real minutes = game hours). money: paid once when it starts.

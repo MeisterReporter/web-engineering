@@ -216,33 +216,119 @@
 
         <div id="hud-bottom" class="hud-bar">
             <div class="tools">
-                <button class="icon-button tool" id="tool-inspect" data-i18n="tools.inspect" data-i18n-attr="title">
+                <button
+                    class="icon-button tool"
+                    id="tool-inspect"
+                    data-i18n="tools.inspect"
+                    data-i18n-attr="data-tip"
+                    data-key="1"
+                >
                     <img src="/img/icons/inspect.png" alt="" />
                 </button>
-                <button class="icon-button tool" id="tool-demolish" data-i18n="tools.demolish" data-i18n-attr="title">
+                <button
+                    class="icon-button tool"
+                    id="tool-demolish"
+                    data-i18n="tools.demolish"
+                    data-i18n-attr="data-tip"
+                    data-key="2"
+                >
                     <img src="/img/icons/demolish.png" alt="" />
                 </button>
-                <button class="icon-button tool" id="tool-move" data-i18n="tools.move" data-i18n-attr="title">
+                <button
+                    class="icon-button tool"
+                    id="tool-move"
+                    data-i18n="tools.move"
+                    data-i18n-attr="data-tip"
+                    data-key="3"
+                >
                     <img src="/img/icons/move.png" alt="" />
                 </button>
-                <button class="icon-button" id="view-access" data-i18n="views.access" data-i18n-attr="title">
+                <button
+                    class="icon-button"
+                    id="view-access"
+                    data-i18n="views.access"
+                    data-i18n-attr="data-tip"
+                    data-key="4"
+                >
                     <img src="/img/icons/footpath.png" alt="" />
                 </button>
-                <button class="icon-button" id="view-power" data-i18n="views.power" data-i18n-attr="title">
+                <button
+                    class="icon-button"
+                    id="view-power"
+                    data-i18n="views.power"
+                    data-i18n-attr="data-tip"
+                    data-key="5"
+                >
                     <img src="/img/icons/power.png" alt="" />
                 </button>
-                <button class="icon-button" id="toggle-routes" data-i18n="views.routes" data-i18n-attr="title">
+                <button
+                    class="icon-button"
+                    id="toggle-routes"
+                    data-i18n="views.routes"
+                    data-i18n-attr="data-tip"
+                    data-key="6"
+                >
                     <img src="/img/icons/lines.png" alt="" />
                 </button>
-                <button class="icon-button hidden" id="rotate-button" data-i18n="tools.rotate" data-i18n-attr="title">
+                <button
+                    class="icon-button hidden"
+                    id="rotate-button"
+                    data-i18n="tools.rotate"
+                    data-i18n-attr="data-tip"
+                    data-key="R"
+                >
                     <img src="/img/icons/rotate.png" alt="" />
                 </button>
-                <button class="icon-button hidden" id="cancel-button" data-i18n="tools.cancel" data-i18n-attr="title">
+                <button
+                    class="icon-button hidden"
+                    id="cancel-button"
+                    data-i18n="tools.cancel"
+                    data-i18n-attr="data-tip"
+                    data-key="Esc"
+                >
                     <img src="/img/icons/close.png" alt="" />
                 </button>
-                <button class="icon-button hidden" id="undo-button">
+                <button class="icon-button hidden" id="undo-button" data-key="Strg Z">
                     <img src="/img/icons/undo.png" alt="" /><b class="countdown"></b>
                 </button>
+            </div>
+            <!-- moving and demolishing: what to do, the keys and the buttons to confirm or stop, instead of the
+                 build menu -->
+            <div id="mode-bar" class="hidden">
+                <img class="mode-icon" alt="" />
+                <div class="mode-text">
+                    <div class="mode-head"><b class="mode-title"></b><span class="mode-status"></span></div>
+                    <ul class="key-hints"></ul>
+                </div>
+                <div class="mode-actions">
+                    <button
+                        class="icon-button"
+                        id="mode-rotate"
+                        data-i18n="tools.rotate"
+                        data-i18n-attr="data-tip"
+                        data-key="R"
+                    >
+                        <img src="/img/icons/rotate.png" alt="" />
+                    </button>
+                    <button
+                        class="icon-button confirm"
+                        id="mode-confirm"
+                        data-i18n="tools.confirm"
+                        data-i18n-attr="data-tip"
+                        data-key="Enter"
+                    >
+                        <img src="/img/icons/confirm.png" alt="" />
+                    </button>
+                    <button
+                        class="icon-button"
+                        id="mode-cancel"
+                        data-i18n="tools.cancel"
+                        data-i18n-attr="data-tip"
+                        data-key="Esc"
+                    >
+                        <img src="/img/icons/close.png" alt="" />
+                    </button>
+                </div>
             </div>
             <div class="tab-pane" id="build-menu">
                 <div class="tabs"></div>
@@ -558,6 +644,8 @@
         </div>
 
         <div id="toast" class="hidden"></div>
+        <!-- what the colors of a view mean -->
+        <ul id="view-legend" class="hidden"></ul>
 
         <div id="world-map-overlay" class="fullscreen-overlay hidden">
             <p class="p-4" data-i18n="game.mapHint"></p>

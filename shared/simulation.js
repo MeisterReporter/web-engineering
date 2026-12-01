@@ -9,8 +9,9 @@ import {
     MAX_GROUPS,
     NETWORK_HEALTH_SHARE,
     OVERLOAD_DAMAGE,
-    PASSENGER_BUDGET,
+    PARKS,
     PASSENGERS,
+    PASSENGER_BUDGET,
     SIM_TICK,
     TEST_SECONDS,
     WAIT_DAMAGE,
@@ -170,9 +171,9 @@ export class Simulation {
         if (type === "commuter") {
             candidates = ofTypes("commercial", "industrial");
         } else if (type === "tourist") {
-            candidates = ofTypes("hotel", "museum", "park", "stadium");
+            candidates = ofTypes("hotel", "museum", ...PARKS, "stadium");
         } else if (type === "fans") {
-            const venues = ofTypes("stadium", "park", "museum");
+            const venues = ofTypes("stadium", ...PARKS, "museum");
             if (venues.length > 0) {
                 const best = venues.reduce((a, b) => (b.capacity > a.capacity ? b : a));
                 return best.object;

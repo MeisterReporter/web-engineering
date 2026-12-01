@@ -175,6 +175,195 @@ button:disabled {
     background: var(--color-bus-dark);
 }
 
+/* The short name of a button of the bottom bar over it, and the key that does the same in its corner. Only
+   where there is a mouse, a finger would leave them standing. */
+#hud-bottom [data-tip] {
+    position: relative;
+}
+
+@media (hover: hover) {
+    #hud-bottom [data-tip]::after,
+    #hud-bottom [data-key]::before {
+        position: absolute;
+        z-index: 20;
+        visibility: hidden;
+        pointer-events: none;
+        white-space: nowrap;
+        font-size: 10px;
+        line-height: 1;
+    }
+
+    #hud-bottom [data-tip]::after {
+        content: attr(data-tip);
+        left: 50%;
+        bottom: calc(100% + 12px);
+        transform: translateX(-50%);
+        padding: 0.4rem 0.6rem;
+        color: var(--color-ink);
+        background: var(--color-black);
+        box-shadow:
+            -3px 0 0 var(--color-line-hi),
+            3px 0 0 var(--color-line-hi),
+            0 -3px 0 var(--color-line-hi),
+            0 3px 0 var(--color-line-hi);
+    }
+
+    #hud-bottom [data-key]::before {
+        content: attr(data-key);
+        top: -8px;
+        right: -8px;
+        padding: 0.15rem 0.3rem;
+        font-size: 8px;
+        color: var(--color-black);
+        background: var(--color-bus);
+        box-shadow: 0 2px 0 var(--color-bus-dark);
+    }
+
+    #hud-bottom [data-tip]:hover::after,
+    #hud-bottom [data-key]:hover::before {
+        visibility: visible;
+    }
+}
+
+/* keys and gestures as small signs: a key cap or a picture, then what it does */
+.key-hints {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1rem;
+    font-size: 10px;
+    color: var(--color-mute);
+}
+
+.key-hints li {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    white-space: nowrap;
+}
+
+.key-hints kbd {
+    padding: 0.15rem 0.35rem;
+    font: inherit;
+    font-size: 9px;
+    color: var(--color-ink);
+    background: var(--color-bg);
+    box-shadow:
+        0 0 0 2px var(--color-line-hi),
+        0 4px 0 0 var(--color-line-hi);
+}
+
+.key-hints img {
+    width: 16px;
+    height: 16px;
+    @apply pixel-icon;
+}
+
+#toast .key-hints {
+    color: var(--color-ink);
+}
+
+/* moving and demolishing: instead of the build menu, what to do and the buttons to confirm or stop */
+#mode-bar {
+    display: flex;
+    flex-grow: 1;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+    margin: 0.5rem 0;
+    padding: 0.75rem 1rem;
+    background: var(--color-panel);
+    box-shadow:
+        -4px 0 0 var(--color-line),
+        4px 0 0 var(--color-line),
+        0 -4px 0 var(--color-line),
+        0 4px 0 var(--color-line);
+}
+
+#mode-bar .mode-icon {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    @apply pixel-icon;
+}
+
+#mode-bar .mode-text {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    gap: 0.6rem;
+    min-width: 0;
+}
+
+#mode-bar .mode-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+}
+
+#mode-bar .mode-title {
+    font-size: 14px;
+    color: var(--color-bus);
+}
+
+#mode-bar .mode-status {
+    font-size: 11px;
+}
+
+#mode-bar .mode-status.bad {
+    color: var(--color-lose);
+}
+
+#mode-bar .mode-actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 0.5rem;
+}
+
+#mode-bar .mode-actions img {
+    width: 32px;
+    height: 32px;
+}
+
+#mode-confirm:not(:disabled) {
+    border-color: var(--color-win);
+}
+
+/* what the colors of a view mean, under the bar at the top */
+#view-legend {
+    position: fixed;
+    top: calc(var(--hud-top) + 0.75rem);
+    left: 1rem;
+    z-index: 9;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    font-size: 11px;
+    background: var(--color-black);
+    box-shadow: var(--shadow-pixel);
+}
+
+#view-legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+#view-legend .swatch {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 2px var(--color-black);
+}
+
+#view-legend .swatch.ring {
+    background: transparent !important;
+    border: 2px solid var(--color-bus);
+    border-radius: 50%;
+}
+
 .build-item.locked img {
     filter: grayscale(1) brightness(0.6);
 }
@@ -458,6 +647,27 @@ body.testing #object-panel {
 
     #hud-bottom .tools {
         padding: 0.5rem 0 0;
+    }
+
+    #mode-bar {
+        flex-wrap: wrap;
+        gap: 0.5rem 0.75rem;
+        padding: 0.5rem 0.75rem;
+    }
+
+    /* the title says the same, the room is needed */
+    #mode-bar .mode-icon {
+        display: none;
+    }
+
+    #mode-bar .mode-actions {
+        margin-left: auto;
+    }
+
+    #view-legend {
+        left: 0.5rem;
+        padding: 0.5rem 0.75rem;
+        font-size: 9px;
     }
 
     .build-item {

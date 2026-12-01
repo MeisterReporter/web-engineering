@@ -4,6 +4,8 @@ import {sound} from "./sound.js";
 
 // how far around the middle of the view the surroundings and the vehicles are heard, in cells
 const HEARING = 14;
+// how much green a park brings to the sound around it
+const PARK_GREEN = {park_small: 2, park: 4, park_large: 8};
 // seconds between two looks at what is around the camera (water, houses), the vehicles are every frame
 const LOOK_SECONDS = 0.5;
 // the camera this far away hears the city from above: more wind, less of the streets
@@ -109,7 +111,7 @@ export class Soundscape {
             if (d > HEARING) continue;
             const category = BUILDINGS[object.type].category;
             if (category === "city") houses++;
-            if (object.type === "park") parks += 4;
+            parks += PARK_GREEN[object.type] ?? 0;
         }
         const share = clamp(water / Math.max(cells, 1) / 0.5);
         const built = clamp(houses / 40);

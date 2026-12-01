@@ -24,6 +24,9 @@ const PULSE_SPEED = 4;
 // the preview of a building before it is built
 const GHOST_OPACITY = 0.6;
 const GHOST_RED = new THREE.Color(1, 0.25, 0.2);
+// buildings that are moved away or demolished: how red and how much they shine through
+const MARK_RED = 0.85;
+const MARK_OPACITY = 0.6;
 // the signs that float above buildings without power or without a way to them
 const SIGN_SIZE = 0.7;
 const SIGN_LIFT = 0.45;
@@ -134,6 +137,7 @@ export class CityView {
     meshes = new Map();
     rotors = [];
     highlights = new THREE.Group();
+    marked = new Set();
     signs = new THREE.Group();
     pulse = 0;
     time = 0;
@@ -177,6 +181,55 @@ export class CityView {
         this.access = accessibleBuildings(objects);
         this.updateSigns();
         this.applyView();
+        // the new meshes are marked again
+        const marked = [...this.marked];
+        this.marked.clear();
+        this.mark(marked);
+    }
+
+    /**
+     * Buildings that are about to go, because they are moved away or demolished: they turn reddish and
+     * shine through a bit. An empty list gives them back their own look.
+     *
+     * @param {number[]} ids
+     */
+    mark(ids) {
+        const wanted = new Set(ids);
+        if (wanted.size === this.marked.size && ids.every((id) => this.marked.has(id))) return;
+        // the colors of a view lie over the own materials, they come again afterwards
+        const view = this.view;
+        this.view = null;
+        this.applyView();
+        for (const [id, mesh] of this.meshes) {
+            const was = this.marked.has(id);
+            if (was === wanted.has(id)) continue;
+            mesh.traverse((child) => {
+                if (!child.isMesh) return;
+                if (!was) {
+                    child.userData.own = child.material;
+                    child.material = this.markedMaterial(child.material);
+                } else if (child.userData.own != null) {
+                    child.material = child.userData.own;
+                    delete child.userData.own;
+                }
+            });
+        }
+        this.marked = new Set([...wanted].filter((id) => this.meshes.has(id)));
+        this.view = view;
+        this.applyView();
+    }
+
+    markedMaterial(material) {
+        this.markedMaterials ??= new Map();
+        if (!this.markedMaterials.has(material)) {
+            const red = material.clone();
+            red.color = red.color.clone().lerp(GHOST_RED, MARK_RED);
+            red.transparent = true;
+            red.opacity = MARK_OPACITY;
+            red.depthWrite = false;
+            this.markedMaterials.set(material, red);
+        }
+        return this.markedMaterials.get(material);
     }
 
     /** Signs float above the buildings that need power and have none, or that nobody can walk to. */

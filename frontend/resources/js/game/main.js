@@ -1,7 +1,7 @@
 import {api, ApiError} from "../api.js";
 import {applyTranslations, formatNumber, language, setLanguage, t} from "../i18n.js";
 import {initTabPane} from "../components/tabs.js";
-import {UNDO_SECONDS} from "@shared/balancing.js";
+import {DEMOLISH_REFUND, UNDO_SECONDS} from "@shared/balancing.js";
 import {buildCost, buildingStats, cityStats, isMovable, moveFee} from "@shared/buildings.js";
 import {checkPlacement, isUnderground, objectSize, Occupancy} from "@shared/grid.js";
 import {GameScene} from "./scene.js";
@@ -42,6 +42,7 @@ import {stationNames} from "./network.js";
 import {sound} from "./sound.js";
 import {Cues, Soundscape} from "./soundscape.js";
 import {TitleScreen} from "./titlescreen.js";
+import {fillKeyHints, fillLegend, ModeBar} from "./modebar.js";
 
 const TOAST_DURATION = 3000;
 
@@ -73,7 +74,24 @@ const STATION_REFRESH = 5;
 const LONG_PRESS_MS = 600;
 const PRESS_SLOP = 8;
 // tools that the cancel button (and Esc) ends
-const CANCELLING = ["build", "move", "demolish"];
+// the build mode has its cancel button next to the tools, moving and demolishing are ended with the check
+// mark or the cross of the mode bar, the build menu waits meanwhile
+const CANCELLING = ["build"];
+const CONFIRMED = ["move", "demolish"];
+// what the colors of the views mean
+const LEGENDS = {
+    access: [
+        {color: "--color-win", key: "reached"},
+        {color: "--color-lose", key: "cut"},
+        {color: "--color-mute", key: "free"},
+    ],
+    power: [
+        {color: "--color-win", key: "supplied"},
+        {color: "--color-lose", key: "unsupplied"},
+        {color: "--color-bus", key: "grid"},
+        {color: "--color-bus", key: "reach", ring: true},
+    ],
+};
 // map views with their own button
 const VIEWS = ["access", "power"];
 // whether the routes of the lines are shown on the map
@@ -88,8 +106,9 @@ class Game {
     stats = null;
     terrain = null;
     hover = null;
-    // {mode: "build", type, rot} | {mode: "demolish"} | {mode: "inspect"} | {mode: "line", type, stops}
-    // | {mode: "move", object, rot, others}: others is the occupancy without the object
+    // {mode: "build", type, rot} | {mode: "demolish", marked} | {mode: "inspect"} | {mode: "line", type, stops}
+    // | {mode: "move", object, rot, others, target}: others is the occupancy without the object, target the
+    // corner of the new place
     tool = {mode: "inspect"};
     undoUntil = 0;
     // actions are sent one after another, so fast clicks (e.g. for a road) don't get lost
@@ -102,10 +121,12 @@ class Game {
                 this.hover = cell;
                 this.updateFootprint();
             },
-            // on touch one finger moves the map, so only the mouse draws
-            canPaint: (event) =>
-                event.pointerType === "mouse" && this.tool.mode === "build" && isStraightTrack(this.tool.type),
-            onPaint: (phase, cell, event) => this.paintTrack(phase, cell, event),
+            canPaint: (event) => this.canDrag(event),
+            onPaint: (phase, cell, event) => {
+                if (this.tool.mode === "move") this.dragMoving(phase, cell);
+                else if (this.tool.mode === "demolish") this.paintDemolish(phase, cell);
+                else this.paintTrack(phase, cell, event);
+            },
         });
         this.particles = new Particles();
         this.scene.scene.add(this.particles.points);
@@ -278,11 +299,21 @@ class Game {
         );
 
         document.getElementById("tool-inspect").addEventListener("click", () => this.setTool({mode: "inspect"}));
-        document.getElementById("tool-demolish").addEventListener("click", () => this.setTool({mode: "demolish"}));
-        document.getElementById("tool-move").addEventListener("click", () => {
-            this.setTool({mode: "move", object: null});
-            this.toast(t(this.touch ? "tools.movePickTouch" : "tools.movePick"));
+        document
+            .getElementById("tool-demolish")
+            .addEventListener("click", () => this.setTool({mode: "demolish", marked: new Set()}));
+        document
+            .getElementById("tool-move")
+            .addEventListener("click", () => this.setTool({mode: "move", object: null}));
+        this.modeBar = new ModeBar(document.getElementById("mode-bar"), {
+            onRotate: () => this.rotate(),
+            onConfirm: () => this.confirm(),
+            onCancel: () => this.cancel(),
         });
+        // the short names of the buttons are their labels too
+        document.getElementById("undo-button").dataset.key = t("keys.undo");
+        for (const button of document.querySelectorAll("[data-tip]"))
+            button.setAttribute("aria-label", button.dataset.tip);
         const canvas = document.getElementById("game-canvas");
         canvas.addEventListener("pointerdown", (e) => this.pressStart(e));
         canvas.addEventListener("pointermove", (e) => {
@@ -303,6 +334,11 @@ class Game {
             if (e.target instanceof HTMLInputElement) return;
             if (e.key === "Escape") {
                 this.cancel();
+            } else if (e.key === "Enter" && CONFIRMED.includes(this.tool.mode)) {
+                this.confirm();
+            } else if (/^[1-6]$/.test(e.key) && !e.ctrlKey && !e.altKey) {
+                // the tools and views have their numbers
+                document.querySelector(`#hud-bottom .tools [data-key="${e.key}"]`)?.click();
             } else if (e.key.toLowerCase() === "r") {
                 this.rotate();
             } else if (e.key === "z" && e.ctrlKey) {
@@ -443,6 +479,7 @@ class Game {
         this.lineView.update(this.city, this.user.logo);
         this.effects.update(this.city);
         this.people.update(this.city);
+        this.updateModeBar();
         this.updateWindows();
         this.events.update(this.city, this.testMode?.active || this.titleOpen || this.dialog.open);
         this.buildMenu.update(this.stats, this.city.money);
@@ -602,6 +639,7 @@ class Game {
         if (this.tool.mode !== "build" && this.tool.object == null) return;
         this.tool.rot = (this.tool.rot + 1) % 4;
         this.updateFootprint();
+        this.updateModeBar();
     }
 
     /**
@@ -634,7 +672,9 @@ class Game {
         for (const name of VIEWS) {
             document.getElementById(`view-${name}`).classList.toggle("active", view === name);
         }
-        if (view != null) this.toast(t(`views.${view}Hint`));
+        // the legend stays while the view is on
+        const legend = LEGENDS[view]?.map((entry) => ({...entry, text: t(`legend.${view}.${entry.key}`)}));
+        fillLegend(document.getElementById("view-legend"), legend ?? null);
     }
 
     /**
@@ -734,10 +774,145 @@ class Game {
         }
     }
 
-    /** Stops building or moving and lets go of the selected building, like Esc. */
+    /** Stops building, moving or demolishing and lets go of the selected building, like Esc. */
     cancel() {
         this.setTool({mode: "inspect"});
         this.select(null);
+    }
+
+    /**
+     * The check mark of the mode bar: puts the building on its new place, or demolishes the marked ones.
+     */
+    confirm() {
+        const tool = this.tool;
+        if (tool.mode === "move" && tool.object != null && this.moveValid()) {
+            const {object, target, rot} = tool;
+            this.setTool({mode: "inspect"});
+            this.action("POST", `/city/objects/${object.id}/move`, object.id, {...target, rot});
+        } else if (tool.mode === "demolish" && tool.marked.size > 0) {
+            const ids = [...tool.marked];
+            this.setTool({mode: "inspect"});
+            for (const id of ids) this.action("DELETE", `/city/objects/${id}`);
+        }
+    }
+
+    /** Whether the building that is moved fits on its new place and the move can be paid. */
+    moveValid() {
+        const {object, rot, others, target} = this.tool;
+        if (object == null || target == null) return false;
+        const placement = checkPlacement({field: this.city, occupancy: others, type: object.type, ...target, rot});
+        return placement.error == null && moveFee(object) <= this.city.money;
+    }
+
+    /**
+     * The mode bar of moving and demolishing: what to do now, the keys or gestures and the buttons.
+     */
+    updateModeBar() {
+        const tool = this.tool;
+        if (!CONFIRMED.includes(tool.mode)) {
+            this.modeBar.show(null);
+            return;
+        }
+        const point = this.touch ? "tap" : "click";
+        const keys = this.touch
+            ? []
+            : [
+                  ["Enter", t("tools.confirm")],
+                  ["Esc", t("tools.cancel")],
+              ];
+        if (tool.mode === "move" && tool.object == null) {
+            this.modeBar.show({
+                icon: "move",
+                title: t("tools.move"),
+                status: t("modes.movePick"),
+                hints: [[point, t("modes.keys.pick")]],
+                canConfirm: false,
+            });
+        } else if (tool.mode === "move") {
+            const valid = this.moveValid();
+            const place = this.touch
+                ? [
+                      ["drag", t("modes.keys.drag")],
+                      ["tap", t("modes.keys.jump")],
+                  ]
+                : [
+                      ["click", t("modes.keys.jump")],
+                      ["R", t("tools.rotate")],
+                  ];
+            this.modeBar.show({
+                icon: "move",
+                title: `${t("tools.move")}: ${t(`buildings.${tool.object.type}`)}`,
+                status: valid ? t("modes.moveFee", {fee: formatNumber(moveFee(tool.object))}) : t("modes.moveBlocked"),
+                bad: !valid,
+                hints: [...place, ...keys],
+                canConfirm: valid,
+                canRotate: true,
+            });
+        } else {
+            const marked = this.city.objects.filter((o) => tool.marked.has(o.id));
+            const refund = marked.reduce((sum, o) => sum + o.spent * DEMOLISH_REFUND, 0);
+            const many = this.touch ? [] : [["click", t("modes.keys.markMany")]];
+            this.modeBar.show({
+                icon: "demolish",
+                title: t("tools.demolish"),
+                status:
+                    marked.length === 0
+                        ? t("modes.demolishPick")
+                        : t("modes.demolishMarked", {count: marked.length, refund: formatNumber(refund)}),
+                hints: [[point, t("modes.keys.mark")], ...many, ...keys],
+                canConfirm: marked.length > 0,
+            });
+        }
+    }
+
+    /**
+     * Whether a press on the map drags something instead of moving the map: the building that is moved
+     * (pressed on its new place), the marking of buildings to demolish and roads and rails with the mouse.
+     */
+    canDrag(event) {
+        const tool = this.tool;
+        if (tool.mode === "move" && tool.target != null) {
+            const cell = this.scene.cellAt(event);
+            const [w, h] = objectSize(tool.object.type, tool.rot);
+            const {x, y} = tool.target;
+            return cell != null && cell.x >= x && cell.y >= y && cell.x < x + w && cell.y < y + h;
+        }
+        // on touch one finger moves the map, so only the mouse draws and marks
+        if (event.pointerType !== "mouse") return false;
+        return tool.mode === "demolish" || (tool.mode === "build" && isStraightTrack(tool.type));
+    }
+
+    /** The building that is moved follows the finger or the mouse, held where it was grabbed. */
+    dragMoving(phase, cell) {
+        const tool = this.tool;
+        if (phase === "start" && cell != null) tool.grab = {x: cell.x - tool.target.x, y: cell.y - tool.target.y};
+        if (cell == null || tool.grab == null) return;
+        const target = {x: cell.x - tool.grab.x, y: cell.y - tool.grab.y};
+        if (target.x !== tool.target.x || target.y !== tool.target.y) {
+            tool.target = target;
+            this.updateFootprint();
+            this.updateModeBar();
+        }
+        if (phase === "end") tool.grab = null;
+    }
+
+    /** Dragging with the mouse in the demolish mode marks (or unmarks) everything on the way. */
+    paintDemolish(phase, cell) {
+        const object = cell == null ? null : this.objectAt(cell);
+        if (phase === "start") this.marking = object == null || !this.tool.marked.has(object.id);
+        if (object == null) return;
+        if (this.marking) this.tool.marked.add(object.id);
+        else this.tool.marked.delete(object.id);
+        this.showMarks();
+    }
+
+    /** The buildings that are about to go are reddish: the one that is moved, the ones to demolish. */
+    showMarks() {
+        const tool = this.tool;
+        const ids =
+            tool.mode === "demolish" ? [...tool.marked] : tool.mode === "move" && tool.object ? [tool.object.id] : [];
+        this.cityView?.mark(ids);
+        this.updateModeBar();
     }
 
     async changeLand() {
@@ -753,41 +928,69 @@ class Game {
 
     setTool(tool) {
         this.tool = tool;
-        if (tool.mode !== "build" && this.buildMenu.selected != null) {
-            this.buildMenu.select(null);
-            return;
-        }
+        // leaving the build mode lets go of the building in the menu, without starting a mode of its own
+        if (tool.mode !== "build" && this.buildMenu.selected != null) this.buildMenu.clear();
         document.getElementById("tool-inspect").classList.toggle("active", tool.mode === "inspect");
         document.getElementById("tool-demolish").classList.toggle("active", tool.mode === "demolish");
         document.getElementById("tool-move").classList.toggle("active", tool.mode === "move");
-        const rotating = tool.mode === "build" || (tool.mode === "move" && tool.object != null);
-        document.getElementById("rotate-button").classList.toggle("hidden", !rotating);
+        document.getElementById("rotate-button").classList.toggle("hidden", tool.mode !== "build");
         document.getElementById("cancel-button").classList.toggle("hidden", !CANCELLING.includes(tool.mode));
+        // moving and demolishing take the place of the build menu until they end
+        document.getElementById("build-menu").classList.toggle("hidden", CONFIRMED.includes(tool.mode));
         this.updateDraft();
-        this.terrain?.showGrid(tool.mode === "build", (x, y) => this.cityView.occupancy.get(x, y) != null);
+        this.terrain?.showGrid(
+            tool.mode === "build" || (tool.mode === "move" && tool.object != null),
+            (x, y) => (tool.others ?? this.cityView.occupancy).get(x, y) != null,
+        );
         this.updateFootprint();
-        if (tool.mode === "build") {
-            const hint = isStraightTrack(tool.type) ? "tools.drawHint" : "tools.rotateHint";
-            this.toast(t(this.touch ? `${hint}Touch` : hint));
+        this.showMarks();
+        if (tool.mode === "build") this.showBuildKeys(tool);
+    }
+
+    /** The keys of the build mode as small signs in the toast. */
+    showBuildKeys(tool) {
+        let hints;
+        if (this.touch) {
+            hints = [
+                ["tap", t("modes.keys.preview")],
+                ["tap", t("modes.keys.buildAgain")],
+            ];
+        } else if (isStraightTrack(tool.type)) {
+            hints = [
+                ["click", t("modes.keys.draw")],
+                ["Shift", t("modes.keys.straight")],
+                ["Esc", t("tools.cancel")],
+            ];
+        } else {
+            hints = [
+                ["click", t("modes.keys.build")],
+                ["R", t("tools.rotate")],
+                ["Esc", t("tools.cancel")],
+            ];
         }
+        const list = document.createElement("ul");
+        list.className = "key-hints";
+        fillKeyHints(list, hints);
+        this.toast(list);
     }
 
     updateFootprint() {
         if (this.terrain == null || this.testMode?.active) return;
         const cell = this.hover;
-        if (cell == null) {
+        if (cell == null && !(this.tool.mode === "move" && this.tool.object != null)) {
             this.terrain.clearFootprint();
             this.cityView.showReach(null);
             this.cityView.showGhost(null);
             return;
         }
         if (this.tool.mode === "move" && this.tool.object != null) {
-            const {object, rot, others} = this.tool;
+            // the building stays where it was put, the pointer only moves it with a click or by dragging
+            const {object, rot, target} = this.tool;
             const [w, h] = objectSize(object.type, rot);
-            const placement = checkPlacement({field: this.city, occupancy: others, type: object.type, ...cell, rot});
-            const valid = placement.error == null && moveFee(object) <= this.city.money;
-            this.terrain.setFootprint(cell.x, cell.y, w, h, valid);
-            this.cityView.showGhost({...object, ...cell, rot}, valid);
+            const valid = this.moveValid();
+            this.terrain.setFootprint(target.x, target.y, w, h, valid);
+            this.cityView.showGhost({...object, ...target, rot}, valid);
+            this.cityView.showReach(null);
             return;
         }
         if (this.tool.mode === "build") {
@@ -828,8 +1031,7 @@ class Game {
 
     click(cell, event) {
         // on touch there is no hover, so the first tap only shows where the building would go
-        const placing = this.tool.mode === "build" || (this.tool.mode === "move" && this.tool.object != null);
-        if (event?.pointerType === "touch" && placing && cell != null) {
+        if (event?.pointerType === "touch" && this.tool.mode === "build" && cell != null) {
             if (this.hover?.x !== cell.x || this.hover?.y !== cell.y) {
                 this.hover = cell;
                 this.updateFootprint();
@@ -855,14 +1057,20 @@ class Game {
             const {type, rot} = this.tool;
             this.action("POST", "/city/objects", null, {type, x: cell.x, y: cell.y, rot});
         } else if (this.tool.mode === "demolish") {
-            if (object != null) this.action("DELETE", `/city/objects/${object.id}`);
+            // marked first, the check mark demolishes them all
+            if (object == null) return;
+            if (this.tool.marked.has(object.id)) this.tool.marked.delete(object.id);
+            else this.tool.marked.add(object.id);
+            sound.play("ui_click", {volume: 0.5});
+            this.showMarks();
         } else {
             this.select(object);
         }
     }
 
     /**
-     * In the move tool the first click picks a building up, the second puts it down.
+     * In the move tool the first click picks a building up, every other one puts it there (with the middle
+     * on the cell). The check mark puts it down for real.
      */
     moveClick(cell, object) {
         const {object: moving, rot} = this.tool;
@@ -870,16 +1078,18 @@ class Game {
             if (object != null && isMovable(object.type)) this.pickUp(object);
             return;
         }
-        this.setTool({mode: "inspect"});
-        this.action("POST", `/city/objects/${moving.id}/move`, moving.id, {x: cell.x, y: cell.y, rot});
+        const [w, h] = objectSize(moving.type, rot);
+        this.tool.target = {x: cell.x - Math.floor((w - 1) / 2), y: cell.y - Math.floor((h - 1) / 2)};
+        sound.play("ui_click", {volume: 0.5});
+        this.updateFootprint();
+        this.updateModeBar();
     }
 
     pickUp(object) {
         this.select(null);
         sound.play("move_pickup");
         const others = new Occupancy(this.city.objects.filter((o) => o.id !== object.id));
-        this.setTool({mode: "move", object, rot: object.rot, others});
-        this.toast(t(this.touch ? "tools.moveHintTouch" : "tools.moveHint", {fee: formatNumber(moveFee(object))}));
+        this.setTool({mode: "move", object, rot: object.rot, others, target: {x: object.x, y: object.y}});
     }
 
     /**
@@ -1048,15 +1258,19 @@ class Game {
         const left = Math.ceil((this.undoUntil - performance.now()) / 1000);
         button.classList.toggle("hidden", left <= 0);
         if (left > 0) {
-            button.title = t("tools.undo", {seconds: left});
+            button.dataset.tip = t("tools.undo", {seconds: left});
             button.querySelector(".countdown").textContent = left;
         }
     }
 
+    /**
+     * @param {string|HTMLElement} message - Text, or something to show like key hints.
+     * @param {"info"|"error"|"success"} [type]
+     */
     toast(message, type = "info") {
         sound.play({error: "ui_error", success: "ui_success"}[type] ?? "ui_toast", {volume: 0.7});
         const toast = document.getElementById("toast");
-        toast.textContent = message;
+        toast.replaceChildren(message);
         toast.className = type;
         clearTimeout(this.toastTimer);
         this.toastTimer = setTimeout(() => toast.classList.add("hidden"), TOAST_DURATION);

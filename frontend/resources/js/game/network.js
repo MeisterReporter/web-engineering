@@ -11,7 +11,7 @@ const ROUTE_COLORS = 8;
 const DAY = 24 * 60;
 // a stop is named after a place like this when it is this close
 const LANDMARK_RADIUS = 4;
-const LANDMARKS = ["airport", "stadium", "museum", "cinema", "hotel", "park", "supermarket", "highrise"];
+const LANDMARKS = ["airport", "stadium", "museum", "cinema", "hotel", "park_large", "park", "supermarket", "highrise"];
 
 /**
  * CSS variable with the color of a line, the lines get the colors one after another.

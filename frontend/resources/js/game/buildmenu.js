@@ -98,11 +98,20 @@ export class BuildMenu {
     }
 
     select(type) {
+        this.mark(type);
+        this.onSelect(type);
+    }
+
+    /** Lets go of the selected building without telling anybody, another mode takes over. */
+    clear() {
+        this.mark(null);
+    }
+
+    mark(type) {
         this.selected = type;
         for (const [key, button] of this.buttons) {
             button.classList.toggle("active", key === type);
         }
-        this.onSelect(type);
     }
 
     /**

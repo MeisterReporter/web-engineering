@@ -36,7 +36,9 @@
         "airport": "Flughafen",
         "hotel": "Hotel",
         "museum": "Museum",
+        "park_small": "Grün\u00adfläche",
         "park": "Park",
+        "park_large": "Stadt\u00adpark",
         "stadium": "Stadion",
         "residential": "Wohnhaus",
         "commercial": "Büro",
@@ -80,17 +82,10 @@
         "inspect": "Info",
         "demolish": "Abreißen",
         "undo": "Rückgängig ({seconds})",
-        "rotateHint": "R oder der Pfeil unten dreht, Esc oder das X bricht ab.",
         "rotate": "Drehen",
-        "drawHint": "Maustaste gedrückt halten und ziehen, um eine Strecke zu bauen. Rechte Maustaste verschiebt die Karte.",
         "move": "Verschieben",
-        "movePick": "Klick auf ein Gebäude, um es zu verschieben. Lange auf ein Gebäude drücken geht auch ohne dieses Werkzeug.",
-        "moveHint": "Klick auf den neuen Platz, R oder der Pfeil unten dreht, Esc oder das X bricht ab. Kostet {fee}.",
         "cancel": "Abbrechen",
-        "rotateHintTouch": "Tippe auf einen Platz für die Vorschau und noch einmal zum Bauen. Der Pfeil unten dreht, das X bricht ab.",
-        "drawHintTouch": "Tippe auf ein Feld für die Vorschau und noch einmal zum Bauen. Ein Finger verschiebt die Karte, das X unten bricht ab.",
-        "movePickTouch": "Tippe auf ein Gebäude, um es zu verschieben. Lange auf ein Gebäude drücken geht auch ohne dieses Werkzeug.",
-        "moveHintTouch": "Tippe auf den neuen Platz für die Vorschau und noch einmal zum Abstellen. Der Pfeil unten dreht, das X bricht ab. Kostet {fee}."
+        "confirm": "Bestätigen"
     },
     "object": {
         "level": "Level {level} / {max}",
@@ -860,7 +855,9 @@
         "airport": "Flughafen und Hangar für Flugzeuge.",
         "hotel": "Touristen wohnen hier und fahren gern mit.",
         "museum": "Zieht Touristen an.",
+        "park_small": "Ein Baum, eine Bank und Blumen auf einem Feld.",
         "park": "Ein bisschen Grün, macht Spaß.",
+        "park_large": "Großer Park mit Teich, Musikpavillon und vielen Bäumen, zieht Ausflügler an.",
         "stadium": "Viele Fans auf einmal.",
         "residential": "Normales Wohnhaus, jedes sieht etwas anders aus.",
         "house_small": "Wenige Bewohner, braucht aber keinen Strom: Solar auf dem Dach.",
@@ -1520,14 +1517,47 @@
         "title": "Wettkampf"
     },
     "views": {
-        "access": "Wege anzeigen",
-        "power": "Strom anzeigen",
-        "accessHint": "Grün: Die Leute kommen hin. Rot: Kein Weg dorthin, bau eine Straße oder einen Fußweg. Grau: Braucht keinen Weg.",
-        "powerHint": "Grün: Hat Strom. Rot: Kein Strom oder nicht angeschlossen. Gelb: Das Stromnetz mit allen Kabeln, die Kreise zeigen, wie weit die Umspannwerke reichen.",
-        "routes": "Linien auf der Karte zeigen oder ausblenden"
+        "access": "Wege",
+        "power": "Strom",
+        "routes": "Linien"
     },
     "title": {
         "play": "Spielen",
         "soundHint": "Tippe oder klicke irgendwo für Ton"
+    },
+    "keys": {
+        "undo": "Strg Z"
+    },
+    "modes": {
+        "movePick": "Wähle ein Gebäude",
+        "moveFee": "Kostet {fee}",
+        "moveBlocked": "Passt hier nicht hin",
+        "demolishPick": "Markiere, was weg soll",
+        "demolishMarked": "{count} markiert · +{refund} zurück",
+        "keys": {
+            "pick": "Gebäude wählen",
+            "jump": "hierhin",
+            "drag": "verschieben",
+            "mark": "markieren",
+            "markMany": "Ziehen: mehrere",
+            "preview": "Vorschau",
+            "buildAgain": "nochmal: bauen",
+            "build": "bauen",
+            "draw": "Ziehen: Strecke",
+            "straight": "gerade"
+        }
+    },
+    "legend": {
+        "access": {
+            "reached": "Erreichbar",
+            "cut": "Kein Weg",
+            "free": "Braucht keinen"
+        },
+        "power": {
+            "supplied": "Hat Strom",
+            "unsupplied": "Kein Strom",
+            "grid": "Leitungen",
+            "reach": "Reichweite"
+        }
     }
 }

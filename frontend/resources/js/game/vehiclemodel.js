@@ -84,8 +84,13 @@ function logoDecal(anchor, logo) {
     return decal;
 }
 
-// trains have a seat this often along the car
+// trains have a seat this often along the car, planes along the cabin
 const TRAIN_SEAT_EVERY = 0.13;
+const PLANE_SEAT_EVERY = 0.09;
+// a plane is this much longer than its cabin (see planeParts in shared/vehicles.js)
+const PLANE_NOSE_AND_TAIL = 0.6;
+// the parts that make the body: the people in the windows sit just outside of it, not on the wings
+const BODY_ROLES = ["segment", "car", "cab", "fuselage"];
 
 /**
  * The seats along a vehicle unit where people can be seen in the windows: for buses the window segments,
@@ -102,6 +107,13 @@ function seatsOf(type, unit) {
     } else if (type === "train" && unit.parts.some((part) => /^train_(car|cab)/.test(part.name))) {
         const count = Math.floor((unit.length * 0.7) / TRAIN_SEAT_EVERY);
         for (let i = 0; i < count; i++) places.push((i - (count - 1) / 2) * TRAIN_SEAT_EVERY);
+    } else if (type === "plane") {
+        // along the cabin, not in the cockpit and the tail
+        const fuselage = unit.parts.find((part) => part.role === "fuselage");
+        const cabin = unit.length - PLANE_NOSE_AND_TAIL;
+        for (let y = fuselage.y + PLANE_SEAT_EVERY; y < fuselage.y + cabin - PLANE_SEAT_EVERY; y += PLANE_SEAT_EVERY) {
+            places.push(-y);
+        }
     }
     return places.flatMap((z) => [
         {side: 1, z},
@@ -132,8 +144,12 @@ export function buildVehicle(vehicle, logo) {
         }
         group.userData.length = unit.length;
         group.userData.seats = seatsOf(vehicle.design.type, unit);
-        // half the width, the people in the windows sit just outside of it
-        group.userData.side = new THREE.Box3().setFromObject(group).max.x;
+        // half the width of the body, the people in the windows sit just outside of it
+        const body = new THREE.Box3();
+        group.children.forEach((child, index) => {
+            if (BODY_ROLES.includes(unit.parts[index]?.role)) body.expandByObject(child);
+        });
+        group.userData.side = body.isEmpty() ? new THREE.Box3().setFromObject(group).max.x : body.max.x;
         return group;
     });
 }

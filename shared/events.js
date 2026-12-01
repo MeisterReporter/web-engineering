@@ -7,6 +7,7 @@ import {
     EVENTS,
     MANY_BANS,
     MORALE,
+    PARKS,
     VEHICLES,
     VISITORS,
 } from "./balancing.js";
@@ -59,7 +60,7 @@ export function cityFacts({objects, vehicles, lines, policy: raw}, rates) {
         bans: banCount(policy),
         stops: objects.filter((o) => BUILDINGS[o.type].station != null).length,
         electric: stats.filter((s) => DRIVES[s.type][s.drive].energy === "power").length,
-        parks: objects.filter((o) => o.type === "park").length,
+        parks: objects.filter((o) => PARKS.includes(o.type)).length,
         staff: rates.staff == null ? 0 : Object.values(rates.staff.have).reduce((a, b) => a + b, 0),
     };
 }
